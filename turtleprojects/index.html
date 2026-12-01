@@ -1938,17 +1938,17 @@ for i in range(4):
     var inkGlow=0;
     function setGlow(level){
       if(typeof level==="string"){
-        var named={off:0,soft:1,bright:2};
+        var named={off:0,soft:3,bright:9};
         level=Object.prototype.hasOwnProperty.call(named,level.toLowerCase())?named[level.toLowerCase()]:NaN;
       }
-      if(level!==0&&level!==1&&level!==2)
-        throw new Sk.builtin.ValueError('glow() needs 0, 1, or 2 (off, soft, bright).');
+      if(!Number.isInteger(level)||level<0||level>9)
+        throw new Sk.builtin.ValueError('glow() needs a whole number from 0 (off) to 9 (brightest).');
       inkGlow=level;
       if(window.TurtleNeon)window.TurtleNeon.setCodeControlled(true);
       return none();
     }
     function inkShadow(target,color){
-      target.shadowBlur=inkGlow===2?24:inkGlow===1?10:0;
+      target.shadowBlur=[0,3,6,9,13,17,22,28,35,44][inkGlow];
       target.shadowColor=inkGlow?color:"transparent";
       target.shadowOffsetX=0;
       target.shadowOffsetY=0;
@@ -1958,7 +1958,6 @@ for i in range(4):
       ctx.lineJoin = "round";
       ctx.lineWidth = Math.max(.5, Number(state.size) || 1);
       ctx.strokeStyle = state.color;
-      inkShadow(ctx,ctx.strokeStyle);
     }
 
     function drawSegment(x1,y1,x2,y2){
@@ -1967,9 +1966,22 @@ for i in range(4):
       ctx.beginPath();
       ctx.moveTo(px(x1),py(y1));
       ctx.lineTo(px(x2),py(y2));
-      ctx.stroke();
-      ctx.shadowBlur=0;
-      ctx.shadowColor="transparent";
+      // A wider translucent halo makes even a one-pixel pen visibly glow.
+      // Restore the context before painting the original crisp line.
+      if(inkGlow){
+        ctx.save();
+        inkShadow(ctx,ctx.strokeStyle);
+        ctx.lineWidth += inkGlow*1.3;
+        ctx.globalAlpha *= .12+inkGlow*.065;
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        inkShadow(ctx,ctx.strokeStyle);
+        ctx.stroke();
+        ctx.restore();
+      }else{
+        ctx.stroke();
+      }
     }
 
     function recordFillPoint(){
