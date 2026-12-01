@@ -31,11 +31,40 @@
   document.body.append(filters);
 
   let current = 'off';
+  let codeControlled = false;
+  const originalTitle=control.title;
+  const codeOption=document.createElement('option');
+  codeOption.value='code';
+  codeOption.textContent='By code';
+  control.append(codeOption);
+  codeOption.hidden=true;
+  let unitButtonState=null;
+  function renderLevel(){
+    codeOption.hidden=!codeControlled;
+    control.value=codeControlled?'code':current;
+    control.disabled=codeControlled;
+    control.title=codeControlled?'glow() controls individual marks in this run. Change the code and run again.':originalTitle;
+    canvas.style.filter=codeControlled||current==='off'?'none':'url("#turtle-neon-'+current+'")';
+  }
+  function setCodeControlled(active){
+    active=!!active;
+    if(active===codeControlled)return;
+    codeControlled=active;
+    const button=document.getElementById('unit1NeonBtn');
+    if(button){
+      if(active){
+        unitButtonState={text:button.textContent,title:button.title,disabled:button.disabled};
+        button.textContent='✨ By code';button.title='glow() controls this drawing';button.disabled=true;
+      }else if(unitButtonState){
+        button.textContent=unitButtonState.text;button.title=unitButtonState.title;button.disabled=unitButtonState.disabled;unitButtonState=null;
+      }
+    }
+    renderLevel();
+  }
   function setLevel(level) {
     if (!levels.has(level)) return false;
     current = level;
-    control.value = level;
-    canvas.style.filter = level === 'off' ? 'none' : 'url("#turtle-neon-' + level + '")';
+    renderLevel();
     if (storageKey) try { localStorage.setItem(storageKey, level); } catch {}
     return true;
   }
@@ -43,5 +72,5 @@
   if (storageKey) try { saved = localStorage.getItem(storageKey) || 'off'; } catch {}
   setLevel(levels.has(saved) ? saved : 'off');
   control.addEventListener('change', () => setLevel(control.value));
-  window.TurtleNeon = { setLevel, getLevel: () => current };
+  window.TurtleNeon = { setLevel, setCodeControlled, getLevel: () => current };
 })();
