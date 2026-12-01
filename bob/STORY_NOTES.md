@@ -1,6 +1,6 @@
 # Bob: the original premise
 
-Story 1 is the user's original. Preserve every line. The narrator is hungry and loves his friend Bob. Bob is a little lamb afraid he might become lunch. The narrator keeps choosing ordinary food. Bob never eats people or takes over their lives.
+Story 1 is the user's original. Preserve every line. The narrator is hungry and loves his friend Bob. Bob is a little lamb afraid he might become lunch. The narrator keeps choosing ordinary food. Bob never eats people or takes over their lives. Story 15 is the explicit exception to Bob's survival: he is eaten at Thanksgiving, and Big T the turkey becomes the main character from then on. Bob does not return.
 
 The audience is middle school. Write in plain lowercase with the original's calm, unsettling voice. Let Bob's increasingly desperate self-preservation supply the absurdity. Show the consequence, leave room for a pause, and do not explain the joke. Keep it clean and non-graphic.
 
@@ -20,6 +20,8 @@ The audience is middle school. Write in plain lowercase with the original's calm
 12. Bob finds a steamroller and drives it, never having driven one. A cow runs from him, yelling that it will eat him. Bob looks back, the steamroller goes in the ditch, and Bob comes out flat as a pancake. The narrator loves pancakes.
 13. At a school bus drill, the bus driver licks his lips, holds a fork and wears a napkin. Bob practices the emergency exit from outside the bus and walks home. The bus follows at four miles an hour.
 14. The narrator orders pizza on doordash. The toppings menu offers lamb. Bob takes the phone, leaves the driver a note, calls the driver to say he is a lamb, and tips forty percent through the mail slot.
+
+15. Thanksgiving: Bob brings Big T, a turkey, expecting to be safe. The narrator eats Bob at dinner. Big T survives and inherits the recurring ending. Keep the death offscreen and non-graphic.
 
 ## Visual and delivery continuity
 
