@@ -209,7 +209,7 @@
       button.setAttribute('aria-label', 'Example ' + (index + 1) + ': ' + example.label);
       button.title = example.label + (example.previewNote ? ' · Preview ' + example.previewNote.toLowerCase() : '');
       const art = document.createElement('span'); art.className = 'example-art'; art.setAttribute('aria-hidden','true');
-      const preview = previewAtlas.examples[current.id + '/' + example.id];
+      const preview = example.preview || previewAtlas.examples[current.id + '/' + example.id];
       if (preview?.image) {
         art.classList.add('drawing-preview');
         art.style.backgroundImage = 'url("' + preview.image + '")';
