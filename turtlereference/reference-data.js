@@ -117,6 +117,13 @@ window.TURTLE_REFERENCE = (() => {
     'bgcolor("midnightblue")\ncolor("gold")\npensize(4)\ncircle(60)', 'A gold circle on a dark blue background.',
     'Try "lavender" with a "purple" pen.', 'The grid is a display guide. Switch Show grid off to see the plain background.',
     {related:['color','clear','reset']});
+  add('glow', 'glow()', 'Pen & color', 'glow(0)\nglow(1)\nglow(2)',
+    'Control exactly which parts of your drawing light up. The glow follows the current ink color and stays at that level until you change it.',
+    [['0','Off: normal ink.'],['1','Soft: a gentle halo.'],['2','Bright: a stronger halo.']],
+    "speed(0)\nbgcolor(\"black\")\nhideturtle()\npenup()\ngoto(-100, -35)\npendown()\ncolor(\"cyan\")\npensize(5)\nglow(0)\ncircle(35)\npenup()\ngoto(0, -35)\npendown()\nglow(1)\ncircle(35)\npenup()\ngoto(100, -35)\npendown()\nglow(2)\ncircle(35)\nglow(0)", 'Three cyan circles: normal, soft glow, and bright glow.',
+    'Change the first glow(0) to glow(2). Then try a different color.',
+    'Put glow() before the marks you want to affect. Earlier marks keep their appearance. For filled shapes, the fill uses the level at end_fill(). The first glow() takes control from the whole-drawing Neon setting. A new run starts with normal ink in code-controlled mode. This is a custom command for this website.',
+    {related:['color','bgcolor','pensize','circle','fill']});
   add('circle', 'circle()', 'Shapes & fills', 'circle(radius, extent, steps)',
     'Draw a circle or part of a circle. You can use just the radius for a complete, smooth circle.',
     [['radius', 'Distance from center to edge. Positive curves left of the turtle; negative curves right.'], ['extent (optional)', 'How much to draw in degrees. 90 is a quarter; 180 is a half; 360 is a whole circle.'], ['steps (optional)', 'Number of straight sides. Leave it out for a smooth circle.']],
