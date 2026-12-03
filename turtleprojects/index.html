@@ -1704,7 +1704,7 @@ for i in range(4):
   var TURTLE_ERROR_NAMES=[
     "forward","backward","left","right","goto","setposition","setx","sety",
     "penup","pendown","pensize","speed","circle","color","pencolor",
-    "fillcolor","bgcolor","glow","begin_fill","end_fill","shape","clear","reset",
+    "fillcolor","bgcolor","glow","opacity","begin_fill","end_fill","shape","clear","reset",
     "dot","stamp","hideturtle","showturtle","setheading","write","onclick","getscreen"
   ];
 
@@ -1935,6 +1935,49 @@ for i in range(4):
     function pyNum(v){ return Sk.ffi.remapToPy(v); }
 
     // Selective glow is part of the ink, and only affects future marks.
+    // Composite each translucent motion once, so animation frames and arc
+    // segments cannot build up extra opacity at their shared endpoints.
+    var inkOpacity=9;
+    function setOpacity(level){
+      if(typeof level!=="number"||!Number.isInteger(level)||level<0||level>9)
+        throw new Sk.builtin.ValueError("opacity() needs a whole number from 0 (transparent) to 9 (fully visible).");
+      inkOpacity=level;
+      return none();
+    }
+    function inkCanvas(){
+      var canvas=document.createElement("canvas");
+      canvas.width=drawCanvas.width;canvas.height=drawCanvas.height;
+      return canvas;
+    }
+    var opacityBase=null,opacityLayer=null;
+    function translucentMotion(update){
+      if(!opacityBase){opacityBase=inkCanvas();opacityLayer=inkCanvas();}
+      var main=ctx,base=opacityBase.getContext("2d"),layer=opacityLayer.getContext("2d"),alpha=inkOpacity/9;
+      base.clearRect(0,0,opacityBase.width,opacityBase.height);
+      base.drawImage(drawCanvas,0,0);
+      layer.clearRect(0,0,opacityLayer.width,opacityLayer.height);
+      return function(t){
+        ctx=layer;
+        try{update(t);}finally{ctx=main;}
+        main.save();
+        main.globalAlpha=1;
+        main.globalCompositeOperation="source-over";
+        main.shadowBlur=0;main.shadowColor="transparent";
+        main.clearRect(0,0,drawCanvas.width,drawCanvas.height);
+        main.drawImage(opacityBase,0,0);
+        main.globalAlpha=alpha;
+        main.drawImage(opacityLayer,0,0);
+        main.restore();
+      };
+    }
+    function stampWithOpacity(){
+      if(inkOpacity===0)return;
+      if(inkOpacity===9){drawSpriteOn(ctx,true);return;}
+      var canvas=inkCanvas(),layer=canvas.getContext("2d");
+      drawSpriteOn(layer,true);
+      ctx.save();ctx.globalAlpha=inkOpacity/9;
+      ctx.drawImage(canvas,0,0);ctx.restore();
+    }
     var inkGlow=0;
     function setGlow(level){
       if(typeof level==="string"){
@@ -1961,7 +2004,7 @@ for i in range(4):
     }
 
     function drawSegment(x1,y1,x2,y2){
-      if(!state.penDown) return;
+      if(!state.penDown||inkOpacity===0) return;
       configureLine();
       ctx.beginPath();
       ctx.moveTo(px(x1),py(y1));
@@ -2110,6 +2153,7 @@ for i in range(4):
     }
 
     function animate(kind,amount,update,label){
+      if(kind==="move"&&state.penDown&&inkOpacity>0&&inkOpacity<9)update=translucentMotion(update);
       if(!Number.isFinite(amount) || amount === 0){
         update(1);
         return Promise.resolve(none());
@@ -2293,6 +2337,8 @@ for i in range(4):
     }
 
     function reset(){
+      inkOpacity=9;
+      ctx.globalAlpha=1;
       inkGlow=0;
       ctx.shadowBlur=0;
       ctx.shadowColor="transparent";
@@ -2340,6 +2386,7 @@ for i in range(4):
         ctx.closePath();
         ctx.globalCompositeOperation="source-over";
         ctx.fillStyle=state.fillColor;
+        ctx.globalAlpha=inkOpacity/9;
         inkShadow(ctx,ctx.fillStyle);
         ctx.fill();
         ctx.restore();
@@ -2366,6 +2413,7 @@ for i in range(4):
       ctx.beginPath();
       ctx.arc(px(state.x),py(state.y),Math.abs(size)/2,0,Math.PI*2);
       ctx.fillStyle=color ? String(color) : state.color;
+      ctx.globalAlpha=inkOpacity/9;
       inkShadow(ctx,ctx.fillStyle);
       ctx.fill();
       ctx.restore();
@@ -2382,6 +2430,7 @@ for i in range(4):
       if(["left","center","right"].indexOf(alignment)<0)alignment="left";
       ctx.save();
       ctx.fillStyle=state.color;
+      ctx.globalAlpha=inkOpacity/9;
       ctx.font=size+"px "+JSON.stringify(family);
       ctx.textBaseline="middle";
       ctx.textAlign=alignment;
@@ -2535,6 +2584,7 @@ for i in range(4):
       fn1("pensize",function(v){state.size=Math.max(.5,Number(v)||1);return none();});
       Sk.builtins.width=Sk.builtins.pensize;
       fn1("glow",setGlow);
+      fn1("opacity",setOpacity);
       fn0("begin_fill",beginFill);
       fn0("end_fill",endFill);
       fn0("clear",clear);
@@ -2548,7 +2598,7 @@ for i in range(4):
       dotFn.co_argcount=2;
       dotFn.$defaults=[Sk.builtin.none.none$];
       Sk.builtins.dot=new Sk.builtin.func(dotFn);
-      fn0("stamp",function(){drawSpriteOn(ctx,true);});
+      fn0("stamp",stampWithOpacity);
       fn0("hideturtle",function(){state.visible=false;refreshSprite();});
       Sk.builtins.ht=Sk.builtins.hideturtle;
       fn0("showturtle",function(){state.visible=true;refreshSprite();});
