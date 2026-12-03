@@ -124,6 +124,13 @@ window.TURTLE_REFERENCE = (() => {
     'Change the middle glow(4) to glow(1), then glow(7). Try pensize(1) too.',
     'Put glow() before forward(), backward(), goto(), circle(), or other drawing commands. Earlier marks keep their glow. For filled shapes, the fill uses the level at end_fill(). The first glow() takes control from the whole-drawing Neon setting. Each run begins with normal ink in code-controlled mode. This is a custom command for this website.',
     {related:['forward','color','bgcolor','pensize','circle','fill']});
+  add('opacity', 'opacity()', 'Pen & color', 'opacity(level)',
+    'Choose how visible the next lines and shapes will be. There are 10 whole-number levels from 0 to 9. Each new program starts at level 9.',
+    [['0','Completely transparent (0%). Tracy still moves.'],['1–3','Faint (about 11–33%).'],['4–6','Partly transparent (about 44–67%).'],['7–8','Mostly visible (about 78–89%).'],['9','Fully visible (100%). The default.']],
+    "speed(0)\nhideturtle()\ncolor(\"royalblue\")\npensize(12)\n\nfor level in range(10):\n    y = 162 - level * 36\n    penup()\n    goto(-160, y)\n    opacity(9)\n    write(level, font=(\"Arial\", 14))\n    goto(-125, y)\n    opacity(level)\n    pendown()\n    forward(270)\n\nopacity(9)", 'Ten labeled rows, from invisible to fully visible blue ink.',
+    'Try opacity(2) before a circle, then opacity(9) before another circle.',
+    'Opacity affects future lines, circles, fills, dots, text and stamps. It does not change existing marks, the background or Tracy’s cursor. A fill uses the level at end_fill(). Use opacity(9) to restore full visibility. This is a custom command for this website.',
+    {related:['glow','color','pensize','circle','fill','dot']});
   add('circle', 'circle()', 'Shapes & fills', 'circle(radius, extent, steps)',
     'Draw a circle or part of a circle. You can use just the radius for a complete, smooth circle.',
     [['radius', 'Distance from center to edge. Positive curves left of the turtle; negative curves right.'], ['extent (optional)', 'How much to draw in degrees. 90 is a quarter; 180 is a half; 360 is a whole circle.'], ['steps (optional)', 'Number of straight sides. Leave it out for a smooth circle.']],
