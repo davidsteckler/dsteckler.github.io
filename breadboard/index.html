@@ -6,7 +6,7 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:12px 16px;background:#1a8f5a;color:#fff}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;opacity:.9}
 .wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px}
-.board{flex:1 1 600px;max-width:880px;align-self:flex-start;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002}
+.board{flex:1 1 700px;max-width:1080px;align-self:flex-start;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002}
 .side{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002}
 .card h2{margin:0 0 8px;font-size:1rem}
@@ -27,7 +27,7 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 </style></head><body>
 <header><h1>Breadboard Simulator</h1><p>Build circuits, wire up the GPIO pins, and run the code. Hover any hole to see what it is connected to.</p></header>
 <div class="wrap">
-<div class="board"><svg id="svg" viewBox="0 0 830 625"></svg></div>
+<div class="board"><svg id="svg" viewBox="-195 0 1025 625"></svg></div>
 <div class="side">
  <div class="card"><h2>1. Choose a project</h2>
   <select id="proj"></select>
@@ -61,8 +61,8 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 </div></div>
 <script>
 const S=document.getElementById('svg'),NS='http://www.w3.org/2000/svg';
-const HL=['3V3','GP2','GP3','GP4','GND','GP17','GP27','GP22','3V3','GP10','GP9','GP11','GND'];
-const HR=['5V','5V','GND','GP14','GP15','GP18','GND','GP23','GP24','GND','GP25','GP8','GP7'];
+const HL=['3V3','GP2','GP3','GP4','GND','GP17','GP27','GP22','3V3','GP10','GP9','GP11','GND','GP0','GP5','GP6','GP13','GP19','GP26','GND'];
+const HR=['5V','5V','GND','GP14','GP15','GP18','GND','GP23','GP24','GND','GP25','GP8','GP7','GP1','GND','GP12','GND','GP16','GP20','GP21'];
 const COLS='abcdefghij',ROWS=25;
 const cx=c=>{const i=COLS.indexOf(c);return i<5?335+i*22:470+(i-5)*22};
 const ry=r=>70+(r-1)*22;
@@ -129,9 +129,9 @@ function render(){
  S.innerHTML='';
  const hb=hover?base(hover):null;
  // Pi header
- el('rect',{x:10,y:60,width:200,height:370,rx:14,fill:'#1a8f5a'});
- el('rect',{x:138,y:72,width:50,height:346,rx:4,fill:'#444'});
- for(let i=0;i<13;i++)for(const s of['L','R']){
+ drawPi();
+ el('rect',{x:138,y:72,width:50,height:528,rx:4,fill:'#222'});
+ for(let i=0;i<HL.length;i++)for(const s of['L','R']){
   const id='P:'+s+i,[x,y]=pos(id),l=label(id),gp=l.startsWith('GP');
   const tx=s==='L'?36:91;
   if(gp){const on=!running&&manual[l];const bg=el('rect',{x:tx-3,y:y-9,width:42,height:18,rx:4,fill:on?'#ffe24a':'#0003',style:'cursor:pointer'});
@@ -216,6 +216,29 @@ function drawPart(p,par=S){
   el('circle',{cx:x1+11,cy:(y1+y2)/2,r:9,fill:p.down?'#700':'#c22',stroke:'#500'},g);
   for(const id of legs(p))pin(id);
  }
+}
+// ---------- Raspberry Pi 5 (GPIO header on the right edge, USB/Ethernet at the bottom) ----------
+function drawPi(){
+ const R=(a,t)=>{const e=el('rect',a);if(t){const x=+a.x+ +a.width/2,y=+a.y+ +a.height/2;el('text',{x,y:y+3,'font-size':8,fill:'#ddd','text-anchor':'middle','font-family':'monospace'}).textContent=t}return e};
+ // ports sticking out of the board edges (drawn first, board on top)
+ R({x:-178,y:70,width:30,height:34,rx:6,fill:'#bbb',stroke:'#777'});               // USB-C power
+ R({x:-180,y:150,width:30,height:28,rx:3,fill:'#c9c9c9',stroke:'#777'});            // micro HDMI 0
+ R({x:-180,y:215,width:30,height:28,rx:3,fill:'#c9c9c9',stroke:'#777'});            // micro HDMI 1
+ R({x:-160,y:560,width:72,height:60,rx:3,fill:'#c8c8c8',stroke:'#777'});            // Ethernet
+ R({x:-78,y:560,width:58,height:60,rx:3,fill:'#c8c8c8',stroke:'#777'});R({x:-70,y:607,width:42,height:8,fill:'#2a6bff'});R({x:-70,y:607,width:42,height:14,fill:'#2a6bff'}); // USB 3
+ R({x:-10,y:560,width:58,height:60,rx:3,fill:'#c8c8c8',stroke:'#777'});R({x:-2,y:607,width:42,height:8,fill:'#222'});R({x:-2,y:607,width:42,height:14,fill:'#222'});   // USB 2
+ // the board
+ el('rect',{x:-165,y:30,width:380,height:575,rx:16,fill:'#1a8f5a',stroke:'#11683f','stroke-width':2});
+ for(const [x,y] of [[-140,55],[-140,560],[190,48]]){el('circle',{cx:x,cy:y,r:10,fill:'#e8c33a'});el('circle',{cx:x,cy:y,r:5,fill:'#fff'})}
+ R({x:-115,y:180,width:80,height:62,rx:3,fill:'#1d1d1d'},'RAM');
+ R({x:-115,y:290,width:90,height:90,rx:4,fill:'#b9bcc0',stroke:'#888'});el('text',{x:-70,y:338,'font-size':10,fill:'#333','text-anchor':'middle','font-weight':700}).textContent='BCM2712';
+ R({x:-90,y:430,width:56,height:56,rx:3,fill:'#1d1d1d'},'RP1');
+ R({x:-150,y:280,width:22,height:70,fill:'#eee',stroke:'#999'});R({x:-150,y:370,width:22,height:70,fill:'#eee',stroke:'#999'}); // camera/display connectors
+ R({x:-60,y:34,width:90,height:16,fill:'#eee',stroke:'#999'});                    // PCIe
+ R({x:-150,y:140,width:14,height:14,rx:3,fill:'#333'});el('circle',{cx:-143,cy:147,r:4,fill:'#777'}); // power button
+ R({x:-20,y:255,width:22,height:12,fill:'#eee',stroke:'#999'});                     // fan header
+ el('text',{x:-125,y:95,'font-size':14,fill:'#fff','font-weight':700}).textContent='Raspberry Pi 5';
+ el('text',{x:-125,y:110,'font-size':9,fill:'#cfe'}).textContent='40-pin GPIO header →';
 }
 // ---------- parts palette (drag onto board) ----------
 function palette(){
