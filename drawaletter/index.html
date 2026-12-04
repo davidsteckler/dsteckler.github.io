@@ -773,7 +773,7 @@ function highlightGuideLines(){
   function mark(index,cls){marked.push({cm:cm,handle:cm.addLineClass(index,"background",cls),cls:cls})}
   var p=progress(cm);
   var blocked=!!steps[step].extra&&!p.earlier;
-  $("dependencyNotice").hidden=!blocked;$("codeSample").classList.toggle("blocked",blocked);$("runStage").disabled=blocked;
+  $("dependencyNotice").hidden=!blocked;$("codeSample").classList.remove("blocked");$("runStage").disabled=false;
   if(blocked)$("dependencyText").textContent="Step "+(p.missing+1)+" is missing. Running these lines by themselves can send Tracy outside the 400 × 400 world.";
   p.indices.forEach(function(i){mark(i,"letter-typed-line")});
   if(p.earlier&&!p.complete&&p.next<cm.lineCount())mark(p.next,"letter-current-line");
@@ -785,6 +785,7 @@ function highlightGuideLines(){
 $("editorScrollTop").addEventListener("click",function(){if(cmRef){cmRef.scrollTo(null,0);cmRef.focus()}});
 $("editorScrollStep").addEventListener("click",function(){if(cmRef){var p=progress(cmRef),line=Math.min(p.next,cmRef.lineCount()-1);cmRef.scrollIntoView({line:line,ch:0},35);cmRef.focus()}});
 $("turtle").addEventListener("load",function(){wantScroll=true;scheduleGuideHighlight()});
+window.addEventListener("message",function(e){if(e.origin!==location.origin||e.source!==$("turtle").contentWindow)return;var d=e.data||{};if(d.type!=="pythoncourse-run-complete"||d.lesson!==frameLesson||!d.run||!d.run.ok||!cmRef||String(d.code)!==cmRef.getValue())return;var p=progress(cmRef);if(!p.complete)return;marks[markKey(step)]=true;try{localStorage.setItem("drawaletter-step-marks-v3",JSON.stringify(marks))}catch(e){}render();$("editorGuideMessage").textContent="✓ Step complete! You can manually uncheck it in the guide.";});
 $("runStage").addEventListener("click",function(){try{var run=$("turtle").contentDocument.getElementById("runBtn");if(run&&!run.disabled){run.click();return}}catch(e){}tell("Press Run in the Turtle workspace.")});
 (function initSplitters(){
  var layout=document.querySelector(".layout"),guide=document.querySelector(".guidebody"),art=document.querySelector(".steps .art"),key="drawaletter-panel-sizes-v4",saved={};
