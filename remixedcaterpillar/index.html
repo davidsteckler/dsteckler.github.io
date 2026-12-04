@@ -485,6 +485,7 @@ steps.forEach(function(stage,i){
  label.appendChild(box);row.appendChild(button);row.appendChild(label);strip.appendChild(row);stepChecks.push(box);
 });
 function refreshStepMarks(){
+ $("progressBar").style.width=(steps.filter(function(_,i){return stepMarks[i]===true}).length/steps.length*100)+"%";
  stepChecks.forEach(function(box,i){var checked=stepMarks[i]===true;box.checked=checked;
   box.closest(".step-item").classList.toggle("is-done",checked);
   box.parentElement.title=checked?"Unmark this step":"Mark complete after checking your drawing";
@@ -539,7 +540,7 @@ function advance(d){
 function render(){
  var stage=steps[current],part=partInfo(),parts=stage.phases||[],p=partIndex();
  $("stepCount").textContent=String(current+1).padStart(2,"0")+" / "+steps.length;
- $("progressBar").style.width=((current+1)/steps.length*100)+"%";
+ $("progressBar").style.width=(steps.filter(function(_,i){return stepMarks[i]===true}).length/steps.length*100)+"%";
  $("stepTitle").textContent=parts.length?part.title:stage.title;
  $("stepDescription").textContent=stage.description;
  $("taskText").textContent=parts.length?"Type these commands and run your program. "+part.task:stage.task;
