@@ -6,7 +6,7 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:12px 16px;background:#1a8f5a;color:#fff}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;opacity:.9}
 .wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px}
-.board{flex:1 1 620px;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002}
+.board{flex:1 1 420px;max-width:600px;align-self:flex-start;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002}
 .side{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002}
 .card h2{margin:0 0 8px;font-size:1rem}
@@ -19,10 +19,12 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 #warn{color:#b00020;font-weight:600;min-height:1.2em}
 .hint{color:var(--muted);font-size:.85rem}
 .hole{cursor:pointer}
+.flow{stroke-dasharray:3 12;stroke-linecap:round;pointer-events:none}
+#ctab td{padding:2px 6px;border:1px solid #ddd}
 </style></head><body>
 <header><h1>Breadboard Simulator</h1><p>Build circuits, wire up the GPIO pins, and run the code. Hover any hole to see what it is connected to.</p></header>
 <div class="wrap">
-<div class="board"><svg id="svg" viewBox="0 0 660 740"></svg></div>
+<div class="board"><svg id="svg" viewBox="0 0 660 520"></svg></div>
 <div class="side">
  <div class="card"><h2>1. Choose a project</h2>
   <select id="proj"></select>
@@ -34,22 +36,31 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
  <div class="card"><h2>2. Tools</h2>
   <div class="tools" id="tools"></div>
   <div>LED colour: <select id="ledc"><option value="red">Red</option><option value="#f5a300">Amber</option><option value="#19c040">Green</option><option value="#3a7bff">Blue</option></select></div>
+  <div>Resistor: <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select></div>
   <p class="hint" id="toolhint"></p>
  </div>
  <div class="card"><h2>Output</h2><div id="warn"></div><div id="console"></div></div>
- <div class="card"><h2>How a breadboard works</h2><p class="hint">
+ <div class="card"><h2>Reading resistor colour bands</h2>
+ <svg id="rsvg" viewBox="0 0 300 70" style="max-width:340px"></svg>
+ <div id="bandsel"></div>
+ <p id="rval" style="font-weight:700;font-size:1.1rem;margin:6px 0"></p>
+ <p class="hint">Hold the resistor with the <b>gold band on the right</b>. Read left to right:<br>
+ <b>Band 1</b> = first digit · <b>Band 2</b> = second digit · <b>Band 3</b> = multiplier (how many zeros) · <b>Gold</b> = ±5% tolerance.<br>
+ Example: red-red-brown = 2, 2, one zero → <b>220 Ω</b>. A bigger resistor lets less current through, so the LED is dimmer.</p>
+ <table style="font-size:.8rem;border-collapse:collapse" id="ctab"></table></div>
+<div class="card"><h2>How a breadboard works</h2><p class="hint">
  • Each numbered <b>row</b> of 5 holes (a–e) is joined by a metal strip inside. f–j is a separate strip.<br>
  • The gap in the middle splits the two halves.<br>
  • The long <b>+</b> and <b>−</b> rails run down the sides; use them for power and ground (GND).<br>
  • An LED has a long leg (+, anode) and short leg (−, cathode). Current only flows one way.<br>
  • Always add a <b>resistor</b> in series with an LED, or it will burn out!<br>
- • A button joins its two legs only while pressed.</p></div>
+ • A button joins its two legs only while pressed.<br>• When an LED lights, the moving white dashes on the wires show the current flowing: out of the GPIO/+ side, through the LED (long leg → short leg), through the resistor, and back to GND.</p></div>
 </div></div>
 <script>
 const S=document.getElementById('svg'),NS='http://www.w3.org/2000/svg';
 const HL=['3V3','GP2','GP3','GP4','GND','GP17','GP27','GP22','3V3','GP10','GP9','GP11','GND'];
 const HR=['5V','5V','GND','GP14','GP15','GP18','GND','GP23','GP24','GND','GP25','GP8','GP7'];
-const COLS='abcdefghij',ROWS=30;
+const COLS='abcdefghij',ROWS=20;
 const cx=c=>{const i=COLS.indexOf(c);return i<5?335+i*22:470+(i-5)*22};
 const ry=r=>70+(r-1)*22;
 const RAILX={'L+':275,'L-':297,'R+':598,'R-':620};
@@ -65,7 +76,7 @@ function base(id){
  const i=COLS.indexOf(id[0]);return 'row'+id.slice(1)+(i<5?'L':'R');
 }
 const label=id=>id.startsWith('P:')?(id[2]==='L'?HL:HR)[+id.slice(3)]:id;
-let parts=[],tool='wire',wStart=null,hover=null,running=false,prog=null,state={},t0=0,lastIn={};
+let manual={},drag=null,ptr=null;let parts=[],tool='wire',wStart=null,hover=null,running=false,prog=null,state={},t0=0,lastIn={};
 const WC=['#111','#2aa7df','#e33','#f90','#7b3','#a4c'];let wci=0;
 function legs(p){
  if(p.t==='wire')return [p.a,p.b];
@@ -87,16 +98,19 @@ function solve(outs){
   return id=>g(id.startsWith('N:')?id:base(id))};
  return {full:mk(true),direct:mk(false)};
 }
-let ledOn={},warnings=[];
+let ledOn={},warnings=[],flowNets=[],curFull=null;
 function simulate(){
- const outs=prog&&running?state.outs:{};
+ const outs=prog&&running?state.outs:manual;
  const {full,direct}=solve(outs);
- ledOn={};warnings=new Set();
+ ledOn={};flowNets=[];warnings=new Set();curFull=full;
  for(const p of parts){
   if(p.t!=='led')continue;const [a,k]=legs(p);
   if(full(a).hi&&full(k).lo){
    if(direct(a).hi&&direct(k).lo){p.burnt=true}
-   ledOn[p.id]=!p.burnt;}
+   let ohms=0;const A=full(a),K=full(k);
+   for(const q of parts)if(q.t==='res'){const n=full(legs(q)[0]);if(n===A||n===K)ohms+=q.v||220}
+   ledOn[p.id]=p.burnt?0:Math.max(.2,Math.min(1,220/Math.max(ohms,1)*0.95+0.05));
+   flowNets.push({hi:A,lo:K});}
   else if(full(k).hi&&full(a).lo)warnings.add('An LED is in backwards – the long leg (+) must face the power.');
   if(p.burnt)warnings.add('💥 An LED burnt out – no resistor! Delete it and add a resistor.');
  }
@@ -115,12 +129,16 @@ function render(){
  el('rect',{x:138,y:72,width:50,height:346,rx:4,fill:'#444'});
  for(let i=0;i<13;i++)for(const s of['L','R']){
   const id='P:'+s+i,[x,y]=pos(id),l=label(id),gp=l.startsWith('GP');
-  el('text',{x:s==='L'?40:95,y:y+5,'font-size':12,fill:gp?'#fff':'#cfe',  'font-weight':gp?700:400,'font-family':'monospace'}).textContent=l;
+  const tx=s==='L'?36:91;
+  if(gp){const on=!running&&manual[l];const bg=el('rect',{x:tx-3,y:y-9,width:42,height:18,rx:4,fill:on?'#ffe24a':'#0003',style:'cursor:pointer'});
+   const t=el('text',{x:tx,y:y+5,'font-size':12,fill:on?'#000':'#fff','font-weight':700,'font-family':'monospace',style:'cursor:pointer'});t.textContent=l;
+   bg.onclick=t.onclick=()=>{if(running)return msg('Stop the code to switch pins by hand.');manual[l]=manual[l]?0:1;msg(l+(manual[l]?' is ON (3.3V)':' is OFF'));tick()};}
+  else el('text',{x:tx,y:y+5,'font-size':12,fill:'#cfe','font-family':'monospace'}).textContent=l;
   hole(id,x,y,hb,'#ddd');}
  // board
- el('rect',{x:255,y:40,width:385,height:690,rx:6,fill:'#ece6da'});
- el('rect',{x:438,y:40,width:14,height:690,fill:'#6f6050'});
- for(const [k,x] of Object.entries(RAILX)){el('line',{x1:x+(k[1]==='+'?-9:9),y1:50,x2:x+(k[1]==='+'?-9:9),y2:720,stroke:k[1]==='+'?'#e33':'#36c','stroke-width':2});
+ el('rect',{x:255,y:40,width:385,height:470,rx:6,fill:'#ece6da'});
+ el('rect',{x:438,y:40,width:14,height:470,fill:'#6f6050'});
+ for(const [k,x] of Object.entries(RAILX)){el('line',{x1:x+(k[1]==='+'?-9:9),y1:50,x2:x+(k[1]==='+'?-9:9),y2:500,stroke:k[1]==='+'?'#e33':'#36c','stroke-width':2});
   el('text',{x:x-4,y:56,'font-size':13,fill:k[1]==='+'?'#e33':'#36c'}).textContent=k[1]==='+'?'+':'−';
   for(let r=1;r<=ROWS;r++)hole(k+':'+r,x,ry(r),hb);}
  for(const c of COLS)el('text',{x:cx(c)-4,y:58,'font-size':12,fill:'#555'}).textContent=c;
@@ -132,29 +150,43 @@ function render(){
   const d=`M${x1},${y1} Q${(x1+x2)/2},${Math.min(y1,y2)-40} ${x2},${y2}`;
   el('path',{d,stroke:'#0005','stroke-width':8,fill:'none'});
   const w=el('path',{d,stroke:p.c,'stroke-width':6,fill:'none','stroke-linecap':'round',style:'cursor:pointer'});
-  w.onclick=()=>{if(tool==='del')remove(p)}}
+  w.onclick=()=>{if(tool==='del')remove(p)};
+  if(curFull){const n=curFull(p.a),f=flowNets.find(z=>z.hi===n||z.lo===n);
+   if(f){const src=x=>x.startsWith('P:')||x.includes(':');
+    // current flows away from the power source on the + side, and back toward ground on the − side
+    let fwd=f.hi===n?src(p.a)||!src(p.b):!src(p.a)&&src(p.b);
+    const off=(performance.now()/25)%15*(fwd?-1:1);
+    el('path',{d,stroke:'#fff','stroke-width':4,fill:'none',class:'flow','stroke-dashoffset':off});}}}
+ if(drag&&ptr){const [x,y]=pos(drag);el('line',{x1:x,y1:y,x2:ptr[0],y2:ptr[1],stroke:WC[wci%WC.length],'stroke-width':6,'stroke-linecap':'round','pointer-events':'none',opacity:.8})}
  if(wStart){const [x,y]=pos(wStart);el('circle',{cx:x,cy:y,r:9,fill:'none',stroke:'#f0f','stroke-width':3})}
  if(hover)el('text',{x:265,y:30,'font-size':13,fill:'#333'}).textContent='Hole '+label(hover)+' – highlighted holes are connected to it inside the board';
 }
 function hole(id,x,y,hb,fill='#9a9488'){
  const lit=hb&&base(id)===hb;
- const h=el('rect',{x:x-6,y:y-6,width:12,height:12,rx:2,fill:lit?'#ffe24a':fill,stroke:lit?'#c90':'none',class:'hole'});
- h.onmouseenter=()=>{hover=id;render()};h.onmouseleave=()=>{if(hover===id){hover=null;render()}};
- h.onclick=()=>clickHole(id);
+ const h=el('rect',{'data-id':id,x:x-6,y:y-6,width:12,height:12,rx:2,fill:lit?'#ffe24a':fill,stroke:lit?'#c90':'none',class:'hole'});
+ h.onmouseenter=()=>{if(hover!==id){hover=id;render()}};h.onmouseleave=()=>{if(hover===id){hover=null;render()}};
+ h.onpointerdown=e=>{e.preventDefault();
+  if(tool==='wire'&&!wStart){if(used(id))return msg('That hole is already used.');S.setPointerCapture(e.pointerId);drag=id;ptr=pos(id)}
+  else clickHole(id)};
 }
 function drawPart(p){
- const [a,b]=legs(p),[x1,y1]=pos(a),[x2,y2]=pos(b);const g=el('g',{style:'cursor:pointer'});
+ const [a,b]=legs(p),[x1,y1]=pos(a),[x2,y2]=pos(b);const g=el('g',{style:'cursor:pointer;pointer-events:'+(tool==='del'||p.t==='btn'?'auto':'none')});
  g.onclick=()=>{if(tool==='del')remove(p)};
  if(p.t==='led'){
-  el('line',{x1,y1,x2:x1+14,y2:y1,stroke:'#999','stroke-width':3},g);el('line',{x1:x2,y1:y2,x2:x2+14,y2:y2-4,stroke:'#999','stroke-width':2},g);
-  const on=ledOn[p.id];
-  if(on)el('circle',{cx:x1+20,cy:(y1+y2)/2,r:22,fill:p.c,opacity:.35},g);
-  el('circle',{cx:x1+20,cy:(y1+y2)/2,r:12,fill:p.burnt?'#333':p.c,opacity:on?1:.45,stroke:'#0004'},g);
-  el('text',{x:x1+29,y:y1-2,'font-size':10,fill:'#333'},g).textContent='+';
+  const on=ledOn[p.id],mx=x1+22,my=(y1+y2)/2;
+  // long leg (+ anode) bends further, short leg (− cathode) is short
+  el('path',{d:`M${x1},${y1} L${mx-4},${my-6}`,stroke:'#aaa','stroke-width':3,fill:'none'},g);
+  el('path',{d:`M${x2},${y2} L${mx-4},${my+4}`,stroke:'#aaa','stroke-width':2,fill:'none'},g);
+  if(on)el('circle',{cx:mx,cy:my,r:24,fill:p.c,opacity:.4*on},g);
+  el('circle',{cx:mx,cy:my,r:12,fill:p.burnt?'#333':p.c,opacity:on?.35+.65*on:.4,stroke:'#0004'},g);
+  el('line',{x1:mx+8,y1:my-8,x2:mx+8,y2:my+8,stroke:'#0005','stroke-width':2},g); // flat edge = − side
+  el('text',{x:mx+16,y:y1+4,'font-size':9,fill:'#c00','font-weight':700},g).textContent='+ long';
+  el('text',{x:mx+16,y:y2+4,'font-size':9,fill:'#036','font-weight':700},g).textContent='− short';
  }else if(p.t==='res'){
   el('line',{x1,y1,x2,y2,stroke:'#999','stroke-width':3},g);
   el('rect',{x:x1-6,y:y1+14,width:12,height:y2-y1-28,rx:5,fill:'#d9b77e',stroke:'#a87'},g);
-  for(const [i,c] of ['#8b4513','#111','#8b4513'].entries())el('rect',{x:x1-6,y:y1+20+i*7,width:12,height:3,fill:c},g);
+  for(const [i,c] of [...bands(p.v||220).map(n=>BC[n][1]),'#c9a227'].entries())el('rect',{x:x1-6,y:y1+19+i*6,width:12,height:3,fill:c},g);
+  el('text',{x:x1+9,y:(y1+y2)/2+3,'font-size':9,fill:'#333'},g).textContent=fmt(p.v||220);
  }else if(p.t==='btn'){
   el('rect',{x:x1-10,y:y1-6,width:40,height:y2-y1+12,rx:4,fill:'#777'},g);
   const k=el('circle',{cx:x1+10,cy:(y1+y2)/2,r:14,fill:p.down?'#700':'#c22',stroke:'#500'},g);
@@ -162,6 +194,13 @@ function drawPart(p){
   g.onpointerdown=dn;
  }
 }
+let dragged=false;
+S.addEventListener('pointermove',e=>{if(!drag)return;const pt=S.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(S.getScreenCTM().inverse());ptr=[p.x,p.y];
+ const t=document.elementFromPoint(e.clientX,e.clientY);const nh=t&&t.dataset&&t.dataset.id||null;if(nh!==hover||1){hover=nh;render()}});
+S.addEventListener('pointerup',e=>{if(drag){const t=document.elementFromPoint(e.clientX,e.clientY),id=t&&t.dataset&&t.dataset.id;
+  if(id===drag){wStart=drag}
+  else if(id){if(used(id))msg('That hole is already used.');else{parts.push({t:'wire',a:drag,b:id,c:WC[wci++%WC.length],id:nid++});dragged=true;setTimeout(()=>dragged=false,0)}}
+  drag=null;ptr=null;tick()}});
 addEventListener('pointerup',()=>{let ch=false;for(const p of parts)if(p.down){p.down=false;ch=true}if(ch)tick()});
 // ---------- interaction ----------
 let nid=1;
@@ -174,7 +213,7 @@ function clickHole(id){
   if(id.includes(':'))return msg('Put components in the main area (a–j).');
   const r=+id.slice(1),span={led:1,res:3,btn:2}[tool];
   if(r+span>ROWS)return msg('Not enough room there.');
-  const p={t:tool,at:id,id:nid++,c:document.getElementById('ledc').value};
+  const p={t:tool,at:id,id:nid++,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value};
   if(legs(p).some(used))return msg('Those holes are already used.');
   parts.push(p);
  }
@@ -182,12 +221,12 @@ function clickHole(id){
 }
 function remove(p){parts=parts.filter(q=>q!==p);tick()}
 function msg(m){const c=document.getElementById('console');c.innerHTML+=m+'<br>';c.scrollTop=1e9}
-const TOOLS={wire:['〰 Wire','Click one hole/pin, then another, to connect a wire.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],btn:['🔘 Button','Click a hole. The button joins that row to the row 2 below when pressed.'],del:['🗑 Delete','Click a part or wire to remove it.']};
+const TOOLS={wire:['〰 Wire','Drag from a pin or hole to another hole to make a wire (or click one, then the other). Click a GP pin name to switch it ON/OFF by hand.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],btn:['🔘 Button','Click a hole. The button joins that row to the row 2 below when pressed.'],del:['🗑 Delete','Click a part or wire to remove it.']};
 const tb=document.getElementById('tools');
 for(const k in TOOLS){const b=document.createElement('button');b.textContent=TOOLS[k][0];b.onclick=()=>{tool=k;wStart=null;setTools()};b.dataset.k=k;tb.appendChild(b)}
 function setTools(){for(const b of tb.children)b.classList.toggle('on',b.dataset.k===tool);document.getElementById('toolhint').textContent=TOOLS[tool][1];render()}
 // ---------- projects ----------
-const W=(a,b,c)=>({t:'wire',a,b,c}),LED=(at,c)=>({t:'led',at,c}),RES=at=>({t:'res',at}),BTN=at=>({t:'btn',at});
+const W=(a,b,c)=>({t:'wire',a,b,c}),LED=(at,c)=>({t:'led',at,c}),RES=at=>({t:'res',at,v:220}),BTN=at=>({t:'btn',at});
 const GP2='P:L1',GND='P:R2',GP17='P:L5',GP27='P:L6',GP22='P:L7',V33='P:L0';
 const btnC=[W(GND,'L-:1','#111'),W('L-:2','a2','#111'),W(GP2,'a4','#2aa7df'),BTN('c2')];
 const ledAt=(pin,r,c,wc)=>[W(pin,'a'+r,wc),LED('c'+r,c),RES('e'+(r+1)),W('a'+(r+4),'L-:'+(r+4),'#111')];
@@ -220,7 +259,7 @@ while True:
         led.off()`,
   run(io){io.write('GP17',io.read('GP2')===0?1:0)}},
  {n:'5. Traffic lights',d:'Three LEDs on GP22 (red), GP27 (amber), GP17 (green) run through the UK traffic-light sequence.',
-  parts:[W(GND,'L-:1','#111'),...ledAt(GP22,8,'red','#e33'),...ledAt(GP27,14,'#f5a300','#f90'),...ledAt(GP17,20,'#19c040','#7b3')],
+  parts:[W(GND,'L-:1','#111'),...ledAt(GP22,6,'red','#e33'),...ledAt(GP27,11,'#f5a300','#f90'),...ledAt(GP17,16,'#19c040','#7b3')],
   code:`from gpiozero import TrafficLights
 from time import sleep
 lights = TrafficLights(22, 27, 17)
@@ -234,7 +273,7 @@ while True:
     lights.amber.off()`,
   run(io,t){const s=(t/1000)%8;const [r,a,g]=s<3?[1,0,0]:s<4?[1,1,0]:s<7?[0,0,1]:[0,1,0];io.write('GP22',r);io.write('GP27',a);io.write('GP17',g)}},
  {n:'6. Pedestrian crossing',d:'Traffic lights stay green until someone presses the button on GP2, then they change to red so people can cross.',
-  parts:[...btnC,...ledAt(GP22,8,'red','#e33'),...ledAt(GP27,14,'#f5a300','#f90'),...ledAt(GP17,20,'#19c040','#7b3')],
+  parts:[...btnC,...ledAt(GP22,6,'red','#e33'),...ledAt(GP27,11,'#f5a300','#f90'),...ledAt(GP17,16,'#19c040','#7b3')],
   code:`from gpiozero import TrafficLights, Button
 from time import sleep
 lights = TrafficLights(22, 27, 17)
@@ -264,6 +303,22 @@ document.getElementById('clear').onclick=()=>{parts=[];stop();tick()};
 document.getElementById('run').onclick=()=>{prog=PROJ[ps.value];state={outs:{}};t0=performance.now();running=true;msg('▶ Running '+prog.n);tick()};
 document.getElementById('stop').onclick=()=>stop();
 function stop(){if(running)msg('■ Stopped');running=false;state={outs:{}};tick()}
+const BC=[['Black','#111'],['Brown','#8b4513'],['Red','#d22'],['Orange','#f80'],['Yellow','#fd0'],['Green','#2a2'],['Blue','#25d'],['Violet','#93c'],['Grey','#888'],['White','#fff']];
+function bands(v){let m=0;while(v>=100){v/=10;m++}v=Math.round(v);return [Math.floor(v/10),v%10,m]}
+const fmt=v=>v>=1e6?v/1e6+'MΩ':v>=1000?v/1000+'kΩ':v+'Ω';
+let sel=[2,2,1];
+function drawGuide(){const r=document.getElementById('rsvg');r.innerHTML='';const E=(t,a)=>el(t,a,r);
+ E('line',{x1:0,y1:35,x2:300,y2:35,stroke:'#aaa','stroke-width':4});E('rect',{x:60,y:12,width:180,height:46,rx:20,fill:'#d9b77e',stroke:'#a87'});
+ sel.forEach((n,i)=>{E('rect',{x:90+i*30,y:12,width:14,height:46,fill:BC[n][1],stroke:'#0003'});E('text',{x:91+i*30,y:68,'font-size':9}).textContent=['1st','2nd','×'][i]});
+ E('rect',{x:205,y:12,width:12,height:46,fill:'#c9a227'});E('text',{x:202,y:68,'font-size':9}).textContent='gold';
+ const v=(sel[0]*10+sel[1])*10**sel[2];
+ document.getElementById('rval').textContent=`${BC[sel[0]][0]} ${BC[sel[1]][0]} ${BC[sel[2]][0]} = ${sel[0]}${sel[1]} × ${10**sel[2]} = ${fmt(v)} ±5%`;}
+const bs=document.getElementById('bandsel');
+['Band 1','Band 2','Multiplier'].forEach((n,i)=>{const s=document.createElement('select');s.style.margin='2px';
+ BC.forEach(([nm],j)=>{if(i===2&&j>6)return;const o=document.createElement('option');o.value=j;o.textContent=n+': '+nm;s.appendChild(o)});
+ s.value=sel[i];s.onchange=()=>{sel[i]=+s.value;drawGuide()};bs.appendChild(s)});
+document.getElementById('ctab').innerHTML='<tr><td><b>Colour</b></td><td><b>Digit</b></td><td><b>Multiplier</b></td></tr>'+BC.map(([n,c],i)=>`<tr><td><span style="display:inline-block;width:12px;height:12px;background:${c};border:1px solid #999;vertical-align:middle"></span> ${n}</td><td>${i}</td><td>×${(10**i).toLocaleString()}</td></tr>`).join('');
+drawGuide();
 // ---------- main loop ----------
 function tick(){
  if(running&&prog){
@@ -275,6 +330,6 @@ function tick(){
  }
  simulate();render();
 }
-setInterval(()=>{if(running)tick()},50);
-showProj();setTools();msg('Pick a project and click "Build it for me", or build your own!');
+setInterval(()=>{if(running||flowNets.length)tick()},60);
+showProj();setTools();msg('Pick a project and click "Build it for me", or build your own! Tip: click a GP pin name (like GP17) to turn it on and light your LED.');
 </script></body></html>
