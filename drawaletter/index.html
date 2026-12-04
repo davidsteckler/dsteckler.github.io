@@ -658,12 +658,12 @@ function render(){
  groups.forEach(function(indices){
   if(steps[indices[0]].extra&&!optionalHeader){var tag=document.createElement("div");tag.className="optional-label";tag.textContent="OPTIONAL FINISHING";nav.appendChild(tag);optionalHeader=true}
   if(indices.length===1){addStep(indices[0],false);return}
-  var active=indices.includes(step),group=document.createElement("button");group.type="button";group.className="rail-group"+(active?" active":"");group.setAttribute("aria-expanded",String(active));group.dataset.group=indices.join(",");
-  var arrow=document.createElement("span");arrow.textContent=active?"▾":"▸";group.appendChild(arrow);
+  var active=indices.includes(step),group=document.createElement("button");group.type="button";group.className="rail-group"+(active?" active":"");group.setAttribute("aria-expanded","true");group.dataset.group=indices.join(",");
+  var arrow=document.createElement("span");arrow.textContent="▾";group.appendChild(arrow);
   var name=document.createElement("span");name.className="group-name";name.textContent=steps[indices[0]].tab.replace(/ 1$/,"");group.appendChild(name);
   var count=document.createElement("span");count.className="group-count";group.appendChild(count);
   group.addEventListener("click",function(){if(!active){step=indices.find(function(i){return !marks[markKey(i)]})??indices[0];render()}});nav.appendChild(group);
-  if(active)indices.forEach(function(i){addStep(i,true)});
+  indices.forEach(function(i){addStep(i,true)});
  });refreshRail();
  var s=steps[step];
  $("stepTitle").textContent=s.title;$("stepInfo").textContent=s.desc;
