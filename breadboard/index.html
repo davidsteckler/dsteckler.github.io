@@ -86,7 +86,7 @@ function legs(p){
  const c=p.at[0],r=+p.at.slice(1);
  if(p.t==='led')return [p.at,c+(r+1)];
  if(p.t==='res')return [p.at,c+(r+3)];
- if(p.t==='btn')return [p.at,c+(r+2)];
+ if(p.t==='btn'){const i=COLS.indexOf(c),d=(i===4||i===9)?'?':COLS[i+1];return [p.at,c+(r+2),d+r,d+(r+2)]}
 }
 const used=id=>parts.some(p=>legs(p).includes(id));
 // ---------- electrical solve ----------
@@ -154,7 +154,8 @@ function render(){
   const d=`M${x1},${y1} Q${(x1+x2)/2},${Math.min(y1,y2)-40} ${x2},${y2}`;
   el('path',{d,stroke:'#0005','stroke-width':8,fill:'none'});
   const w=el('path',{d,stroke:p.c,'stroke-width':6,fill:'none','stroke-linecap':'round',style:'cursor:pointer'});
-  w.onpointerdown=e=>{if(tool==='del'){e.preventDefault();remove(p)}};
+  w.onpointerdown=e=>{e.preventDefault();if(tool==='del')return remove(p);selected=p;render()};
+  if(selected===p)el('path',{d,stroke:'#2a6bff','stroke-width':12,fill:'none',opacity:.45,'pointer-events':'none'});
   if(curFull){const n=curFull(p.a),f=flowNets.find(z=>z.hi===n||z.lo===n);
    if(f){const src=x=>x.startsWith('P:')||x.includes(':');
     // current flows away from the power source on the + side, and back toward ground on the − side
@@ -177,35 +178,43 @@ function hole(id,x,y,hb,fill='#9a9488'){
  const lit=hb&&base(id)===hb;
  const h=el('rect',{'data-id':id,x:x-6,y:y-6,width:12,height:12,rx:2,fill:lit?'#ffe24a':fill,stroke:lit?'#c90':'none',class:'hole'});
  h.onmouseenter=()=>{if(hover!==id){hover=id;render()}};h.onmouseleave=()=>{if(hover===id){hover=null;render()}};
- h.onpointerdown=e=>{e.preventDefault();
+ h.onpointerdown=e=>{e.preventDefault();selected=null;
   if(tool==='wire'&&!wStart){if(used(id))return msg('That hole is already used.');S.setPointerCapture(e.pointerId);drag=id;ptr=pos(id)}
   else clickHole(id)};
 }
 function drawPart(p,par=S){
  const [a,b]=legs(p),[x1,y1]=pos(a),[x2,y2]=pos(b);const g=el('g',{style:'cursor:'+(tool==='del'?'pointer':'move')},par);
  if(op&&op.p===p&&op.moved)g.setAttribute('opacity',.3);
+ const pin=(id,col='#cfcfcf')=>{const [x,y]=pos(id);el('rect',{x:x-4,y:y-4,width:8,height:8,rx:1,fill:col,stroke:'#333','stroke-width':1.5},g)};
+ if(selected===p&&!p.ghost){const L=legs(p).map(pos),xs=L.map(q=>q[0]),ys=L.map(q=>q[1]);
+  const x0=Math.min(...xs)-12,x1b=Math.max(...xs)+(p.t==='led'?40:p.t==='res'?34:12);
+  el('rect',{x:x0,y:Math.min(...ys)-12,width:x1b-x0,height:Math.max(...ys)-Math.min(...ys)+24,rx:6,fill:'#3a7bff22',stroke:'#2a6bff','stroke-width':2.5,'stroke-dasharray':'5 3','pointer-events':'none'},g)}
  if(!p.ghost)g.onpointerdown=e=>{if(tool==='del'){e.preventDefault();return remove(p)}
    startOp(e,{kind:'move',p});if(p.t==='btn'){p.down=true;tick()}};
  if(p.t==='led'){
   const on=ledOn[p.id],mx=x1+22,my=(y1+y2)/2;
   const leg=`M${x1},${y1} L${mx-4},${my-6}`,sleg=`M${mx-4},${my+4} L${x2},${y2}`;
-  el('path',{d:leg,stroke:'#aaa','stroke-width':3,fill:'none'},g);el('path',{d:sleg,stroke:'#aaa','stroke-width':2,fill:'none'},g);
+  el('path',{d:leg,stroke:'#888','stroke-width':4,fill:'none'},g);el('path',{d:sleg,stroke:'#888','stroke-width':3,fill:'none'},g);
   if(on)el('circle',{cx:mx,cy:my,r:24,fill:p.c,opacity:.4*on,'pointer-events':'none'},g);
   el('circle',{cx:mx,cy:my,r:12,fill:p.burnt?'#333':p.c,opacity:on?.35+.65*on:.4,stroke:'#0004'},g);
   el('line',{x1:mx+8,y1:my-8,x2:mx+8,y2:my+8,stroke:'#0005','stroke-width':2},g);
   if(on)flowEl(`${leg} L${mx-4},${my+4} L${x2},${y2}`,false,g,3);
+  pin(a,'#ff9c9c');pin(b,'#9cc4ff');
   el('text',{x:mx+16,y:y1+4,'font-size':9,fill:'#c00','font-weight':700,'pointer-events':'none'},g).textContent='+ long';
   el('text',{x:mx+16,y:y2+4,'font-size':9,fill:'#036','font-weight':700,'pointer-events':'none'},g).textContent='− short';
  }else if(p.t==='res'){
   el('line',{x1,y1,x2,y2,stroke:'#999','stroke-width':3},g);
-  el('rect',{x:x1-6,y:y1+14,width:12,height:y2-y1-28,rx:5,fill:'#d9b77e',stroke:'#a87'},g);
+  el('rect',{x:x1-6,y:y1+14,width:12,height:y2-y1-28,rx:5,fill:'#d9b77e',stroke:'#a87'},g);pin(a);pin(b);
   for(const [i,c] of [...bands(p.v||220).map(n=>BC[n][1]),'#c9a227'].entries())el('rect',{x:x1-6,y:y1+19+i*6,width:12,height:3,fill:c},g);
   el('text',{x:x1+9,y:(y1+y2)/2+3,'font-size':9,fill:'#333','pointer-events':'none'},g).textContent=fmt(p.v||220);
   if(!p.ghost&&curFull){const n=curFull(a);if(flowNets.some(z=>z.hi===n||z.lo===n)){
    const fwd=curDirect(a).hi||(!curDirect(b).hi&&curDirect(b).lo);flowEl(`M${x1},${y1} L${x2},${y2}`,!fwd,g,3)}}
  }else if(p.t==='btn'){
-  el('rect',{x:x1-10,y:y1-6,width:40,height:y2-y1+12,rx:4,fill:'#777'},g);
-  el('circle',{cx:x1+10,cy:(y1+y2)/2,r:14,fill:p.down?'#700':'#c22',stroke:'#500'},g);
+  const L=legs(p).map(pos);
+  for(const [x,y] of L)el('line',{x1:x,y1:y,x2:x1+11+(x>x1?6:-6),y2:(y1+y2)/2+(y>y1?8:-8),stroke:'#999','stroke-width':3},g);
+  el('rect',{x:x1-2,y:y1+6,width:26,height:y2-y1-12,rx:3,fill:'#555',stroke:'#222'},g);
+  el('circle',{cx:x1+11,cy:(y1+y2)/2,r:9,fill:p.down?'#700':'#c22',stroke:'#500'},g);
+  for(const id of legs(p))pin(id);
  }
 }
 // ---------- parts palette (drag onto board) ----------
@@ -254,10 +263,10 @@ function palette(){
  el('text',{x:X+10,y:596,'font-size':9,fill:'#555'}).textContent='Drag parts on the board to move';
  el('text',{x:X+10,y:608,'font-size':9,fill:'#555'}).textContent='them. Delete tool removes them.';
 }
-let dragged=false,op=null;
+let dragged=false,op=null,selected=null;
 const isHole=id=>id&&!id.includes(':')&&+id.slice(1)>=1;
 const usedBy=(id,ign)=>parts.some(q=>q!==ign&&legs(q).includes(id));
-function fits(p,ign){if(!isHole(p.at))return false;const L=legs(p);return L.every(l=>+l.slice(1)<=ROWS&&!usedBy(l,ign))}
+function fits(p,ign){if(!isHole(p.at))return false;const L=legs(p);return L.every(l=>COLS.includes(l[0])&&+l.slice(1)<=ROWS&&!usedBy(l,ign))}
 const svgPt=e=>{const pt=S.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(S.getScreenCTM().inverse());return [p.x,p.y]};
 const holeAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.dataset&&t.dataset.id||null};
 function startOp(e,o){e.preventDefault();e.stopPropagation();S.setPointerCapture(e.pointerId);ptr=svgPt(e);op={...o,sx:ptr[0],sy:ptr[1],moved:false}}
@@ -265,6 +274,7 @@ S.addEventListener('pointermove',e=>{if(!op)return;ptr=svgPt(e);
  if(!op.moved&&Math.hypot(ptr[0]-op.sx,ptr[1]-op.sy)>6){op.moved=true;if(op.p&&op.p.down)op.p.down=false}
  if(op.moved){hover=holeAt(e);render()}});
 S.addEventListener('pointerup',e=>{if(!op)return;const o=op;op=null;const id=holeAt(e);
+ if(!o.moved&&o.p)selected=o.p;
  if(o.moved&&id){
   if(o.kind==='new'){const p={t:o.type,at:id,id:nid++,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value};
    if(fits(p))parts.push(p);else msg(isHole(id)?'No room there – the holes are used or it goes off the board.':'Put parts in the main area (a–j).')}
@@ -295,9 +305,11 @@ function clickHole(id){
  }
  tick();
 }
-function remove(p){parts=parts.filter(q=>q!==p);tick()}
+function remove(p){parts=parts.filter(q=>q!==p);if(selected===p)selected=null;tick()}
+addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&selected&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();remove(selected)}
+ if(e.key==='Escape'){selected=null;render()}});
 function msg(m){const c=document.getElementById('console');c.innerHTML+=m+'<br>';c.scrollTop=1e9}
-const TOOLS={wire:['〰 Wire','Drag from a pin or hole to another hole to make a wire (or click one, then the other). Click a GP pin name to switch it ON/OFF by hand.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],btn:['🔘 Button','Click a hole. The button joins that row to the row 2 below when pressed.'],del:['🗑 Delete','Click a part or wire to remove it.']};
+const TOOLS={wire:['〰 Wire','Drag from a pin or hole to another hole to make a wire (or click one, then the other). Click a GP pin name to switch it ON/OFF by hand.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],btn:['🔘 Button','Click a hole. The button\'s 4 prongs go in 2 columns, 2 rows apart. Pressing it joins the top row to the bottom row.'],del:['🗑 Delete','Click a part or wire to remove it. Or click any part to select it (blue outline) and press the Delete key.']};
 document.getElementById('ledc').onchange=document.getElementById('resv').onchange=()=>render();
 const tb=document.getElementById('tools');
 for(const k in TOOLS){const b=document.createElement('button');b.textContent=TOOLS[k][0];b.onclick=()=>{tool=k;wStart=null;setTools()};b.dataset.k=k;tb.appendChild(b)}
