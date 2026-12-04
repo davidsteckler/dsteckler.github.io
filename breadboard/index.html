@@ -24,7 +24,14 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 @keyframes flow{to{stroke-dashoffset:-15}}
 .pal{cursor:grab}
 #ctab td{padding:2px 6px;border:1px solid #ddd}
-</style></head><body>
+#code{width:100%;height:230px;resize:vertical;background:#1e1e1e;color:#d4f5d4;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:8px;border:2px solid #333;tab-size:4;white-space:pre;overflow:auto}
+#code:focus{outline:none;border-color:#1a8f5a}
+.sw{display:inline-block;width:24px;height:24px;border-radius:50%;margin:3px;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px #999;vertical-align:middle}
+.sw.on{box-shadow:0 0 0 3px #2a6bff}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head><body>
 <header><h1>Breadboard Simulator</h1><p>Build circuits, wire up the GPIO pins, and run the code. Hover any hole to see what it is connected to.</p></header>
 <div class="wrap">
 <div class="board"><svg id="svg" viewBox="-318 -22 1150 812"></svg></div>
@@ -33,11 +40,13 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
   <select id="proj"></select>
   <div class="proj"><button id="load">Build it for me</button><button id="clear">Clear board</button></div>
   <p id="desc" class="hint"></p>
-  <pre id="code"></pre>
-  <div class="proj"><button id="run">▶ Run code</button><button id="stop">■ Stop</button></div>
+  <p class="hint" style="margin:6px 0 2px">✏️ Python code – edit it, then press Run. Uses <b>gpiozero</b> (LED, Button, TrafficLights) and <b>sleep</b>.</p>
+  <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div class="proj"><button id="run">▶ Run code</button><button id="stop">■ Stop</button><button id="reset">↺ Reset code</button></div>
  </div>
  <div class="card"><h2>2. Tools</h2>
   <div class="tools" id="tools"></div>
+  <div>Wire colour: <span id="wcol"></span></div>
   <div>LED colour: <select id="ledc"><option value="red">Red</option><option value="#f5a300">Amber</option><option value="#19c040">Green</option><option value="#3a7bff">Blue</option></select></div>
   <div>Resistor: <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select></div>
   <p class="hint" id="toolhint"></p>
@@ -80,7 +89,7 @@ function base(id){
 }
 const label=id=>id.startsWith('P:')?(id[2]==='L'?HL:HR)[+id.slice(3)]:id;
 let manual={},drag=null,ptr=null;let parts=[],tool='wire',wStart=null,hover=null,running=false,prog=null,state={},t0=0,lastIn={};
-const WC=['#111','#2aa7df','#e33','#f90','#7b3','#a4c'];let wci=0;
+const WC=['#111','#e33','#2aa7df','#f90','#7b3','#a4c','#fd0','#fff'];let wci=0,wireCol='#111';
 function legs(p){
  if(p.t==='wire')return [p.a,p.b];
  const c=p.at[0],r=+p.at.slice(1);
@@ -112,7 +121,7 @@ function simulate(){
   if(full(a).hi&&full(k).lo){
    if(direct(a).hi&&direct(k).lo){p.burnt=true}
    let ohms=0;const A=full(a),K=full(k);
-   for(const q of parts)if(q.t==='res'){const n=full(legs(q)[0]);if(n===A||n===K)ohms+=q.v||220}
+   const dA=direct(a),dK=direct(k);for(const q of parts)if(q.t==='res'){const L=legs(q).map(direct);if(L.includes(dA)||L.includes(dK))ohms+=q.v||220}
    ledOn[p.id]=p.burnt?0:Math.max(.2,Math.min(1,220/Math.max(ohms,1)*0.95+0.05));
    flowNets.push({hi:A,lo:K});}
   else if(full(k).hi&&full(a).lo)warnings.add('An LED is in backwards – the long leg (+) must face the power.');
@@ -126,7 +135,7 @@ function simulate(){
 // ---------- drawing ----------
 const el=(t,a,par=S)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);par.appendChild(e);return e};
 function render(){
- S.innerHTML='';
+ S.innerHTML='';if(typeof drawSwatches==='function')drawSwatches();
  const hb=hover?base(hover):null;
  // Pi header
  drawPi();
@@ -171,7 +180,7 @@ function render(){
   if(hover&&isHole(hover)&&fits(tmp,op.p)){const g=el('g',{opacity:.6,'pointer-events':'none'});drawPart(tmp,g)}
   else el('circle',{cx:ptr[0],cy:ptr[1],r:10,fill:'#f008','pointer-events':'none'});}
  palette();
- if(drag&&ptr){const [x,y]=pos(drag);el('line',{x1:x,y1:y,x2:ptr[0],y2:ptr[1],stroke:WC[wci%WC.length],'stroke-width':6,'stroke-linecap':'round','pointer-events':'none',opacity:.8})}
+ if(drag&&ptr){const [x,y]=pos(drag);el('line',{x1:x,y1:y,x2:ptr[0],y2:ptr[1],stroke:wireCol,'stroke-width':6,'stroke-linecap':'round','pointer-events':'none',opacity:.8})}
  if(wStart){const [x,y]=pos(wStart);el('circle',{cx:x,cy:y,r:9,fill:'none',stroke:'#f0f','stroke-width':3})}
  if(hover)el('text',{x:265,y:30,'font-size':13,fill:'#333'}).textContent='Hole '+label(hover)+' – highlighted holes are connected to it inside the board';
 }
@@ -325,7 +334,7 @@ S.addEventListener('pointermove',e=>{if(!drag||op)return;const pt=S.createSVGPoi
  hover=holeAt(e);render()});
 S.addEventListener('pointerup',e=>{if(drag){const id=holeAt(e);
   if(id===drag){wStart=drag}
-  else if(id){if(used(id))msg('That hole is already used.');else{parts.push({t:'wire',a:drag,b:id,c:WC[wci++%WC.length],id:nid++});dragged=true;setTimeout(()=>dragged=false,0)}}
+  else if(id){if(used(id))msg('That hole is already used.');else{parts.push({t:'wire',a:drag,b:id,c:wireCol,id:nid++});dragged=true;setTimeout(()=>dragged=false,0)}}
   drag=null;ptr=null;tick()}});
 addEventListener('pointerup',()=>{let ch=false;for(const p of parts)if(p.down){p.down=false;ch=true}if(ch)tick()});
 // ---------- interaction ----------
@@ -334,7 +343,7 @@ function clickHole(id){
  if(tool==='wire'){
   if(!wStart){if(used(id))return msg('That hole is already used.');wStart=id}
   else if(wStart===id)wStart=null;
-  else{if(used(id))return msg('That hole is already used.');parts.push({t:'wire',a:wStart,b:id,c:WC[wci++%WC.length],id:nid++});wStart=null}
+  else{if(used(id))return msg('That hole is already used.');parts.push({t:'wire',a:wStart,b:id,c:wireCol,id:nid++});wStart=null}
  }else if(['led','res','btn'].includes(tool)){
   if(id.includes(':'))return msg('Put components in the main area (a–j).');
   const r=+id.slice(1),span={led:1,res:3,btn:2}[tool];
@@ -350,6 +359,11 @@ addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&selec
  if(e.key==='Escape'){selected=null;render()}});
 function msg(m){const c=document.getElementById('console');c.innerHTML+=m+'<br>';c.scrollTop=1e9}
 const TOOLS={wire:['〰 Wire','Drag from a pin or hole to another hole to make a wire (or click one, then the other). Click a GP pin name to switch it ON/OFF by hand.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],btn:['🔘 Button','Click a hole. The button\'s 4 prongs go in 2 columns, 2 rows apart. Pressing it joins the top row to the bottom row.'],del:['🗑 Delete','Click a part or wire to remove it. Or click any part to select it (blue outline) and press the Delete key.']};
+const wcol=document.getElementById('wcol');
+function drawSwatches(){wcol.innerHTML='';const cur=selected&&selected.t==='wire'?selected.c:wireCol;
+ for(const c of WC){const d=document.createElement('span');d.className='sw'+(c===cur?' on':'');d.style.background=c;d.title='Wire colour';
+  d.onclick=()=>{wireCol=c;if(selected&&selected.t==='wire')selected.c=c;render();drawSwatches()};wcol.appendChild(d)}
+ document.getElementById('toolhint').textContent=selected&&selected.t==='wire'?'Wire selected – click a colour to change it, or press Delete.':TOOLS[tool][1];}
 document.getElementById('ledc').onchange=document.getElementById('resv').onchange=()=>render();
 const tb=document.getElementById('tools');
 for(const k in TOOLS){const b=document.createElement('button');b.textContent=TOOLS[k][0];b.onclick=()=>{tool=k;wStart=null;setTools()};b.dataset.k=k;tb.appendChild(b)}
@@ -365,7 +379,8 @@ const PROJ=[
 button = Button(2)
 while True:
     button.wait_for_press()
-    print("You pushed me!")`,
+    print("You pushed me!")
+    button.wait_for_release()`,
   run(io){const v=io.read('GP2');if(v===0&&state.prev!==0)io.print('You pushed me!');state.prev=v}},
  {n:'2. Always-on LED (no code)',d:'3V3 → LED → resistor → GND. A simple circuit: current flows as soon as it is complete. Try removing the resistor!',
   parts:[W(GND,'L-:1','#111'),...ledAt(V33,10,'red','#e33')],code:'# No code needed!\n# The 3V3 pin is always on.',run(){}},
@@ -425,13 +440,169 @@ while True:
 ];
 const ps=document.getElementById('proj');
 PROJ.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.n;ps.appendChild(o)});
-function showProj(){const p=PROJ[ps.value];document.getElementById('desc').textContent=p.d;document.getElementById('code').textContent=p.code;stop()}
+const codeEl=document.getElementById('code');
+function showProj(){const p=PROJ[ps.value];document.getElementById('desc').textContent=p.d;codeEl.value=p.code;stop()}
+codeEl.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const a=codeEl.selectionStart;codeEl.setRangeText('    ',a,codeEl.selectionEnd,'end')}
+ else if(e.key==='Enter'){const a=codeEl.selectionStart,line=codeEl.value.slice(0,a).split('\n').pop();let ind=line.match(/^ */)[0];if(/:\s*$/.test(line))ind+='    ';
+  e.preventDefault();codeEl.setRangeText('\n'+ind,a,codeEl.selectionEnd,'end')}});
+document.getElementById('reset').onclick=()=>{codeEl.value=PROJ[ps.value].code};
 ps.onchange=showProj;
 document.getElementById('load').onclick=()=>{parts=PROJ[ps.value].parts.map(p=>({...p,id:nid++,c:p.c||'red'}));stop();tick()};
 document.getElementById('clear').onclick=()=>{parts=[];stop();tick()};
-document.getElementById('run').onclick=()=>{prog=PROJ[ps.value];state={outs:{}};t0=performance.now();running=true;msg('▶ Running '+prog.n);tick()};
+document.getElementById('run').onclick=runPython;
 document.getElementById('stop').onclick=()=>stop();
-function stop(){if(running)msg('■ Stopped');running=false;state={outs:{}};tick()}
+function stop(){stopFlag=true;for(const k in blinkers)clearInterval(blinkers[k]);blinkers={};if(running)msg('■ Stopped');running=false;state={outs:{}};tick()}
+// ---------- Python (Skulpt) with a gpiozero-style library wired to the breadboard ----------
+let stopFlag=false,blinkers={},rpend=false;
+const redraw=()=>{if(!rpend){rpend=true;requestAnimationFrame(()=>{rpend=false;if(!op){simulate();render()}})}};
+window.__bb={
+ write(p,v){if(blinkers[p]){clearInterval(blinkers[p]);delete blinkers[p]}state.outs[p]=v?1:0;redraw()},
+ input(p){delete state.outs[p];redraw()},
+ read(p){if(state.outs[p]!==undefined)return state.outs[p];const n=solve(state.outs).full('N:'+p);return n.lo?0:n.hi?1:1},
+ blink(p,on,off,n){if(blinkers[p])clearInterval(blinkers[p]);let v=1,c=0;state.outs[p]=1;redraw();
+  const step=()=>{v=1-v;state.outs[p]=v;redraw();if(v===1&&n&&++c>=n){state.outs[p]=0;redraw();return}blinkers[p]=setTimeout(step,v?on:off)};blinkers[p]=setTimeout(step,on)},
+};
+const PYLIB={
+'src/lib/_bb.js':`var $builtinmodule=function(name){var m={},J=Sk.ffi.remapToJs,N=Sk.builtin.none.none$;
+ m.write=new Sk.builtin.func(function(p,v){__bb.write(J(p),J(v));return N});
+ m.input=new Sk.builtin.func(function(p){__bb.input(J(p));return N});
+ m.read=new Sk.builtin.func(function(p){return new Sk.builtin.int_(__bb.read(J(p)))});
+ m.blink=new Sk.builtin.func(function(p,a,b,n){__bb.blink(J(p),J(a),J(b),J(n));return N});
+ m.now=new Sk.builtin.func(function(){return new Sk.builtin.float_(performance.now())});
+ m.wait=new Sk.builtin.func(function(ms){var t=J(ms);return Sk.misceval.promiseToSuspension(new Promise(function(r){setTimeout(function(){r(N)},t)}))});
+ return m}`,
+'src/lib/_bbpoll.py':`buttons = []
+def poll():
+    for b in buttons:
+        b._check()
+`,
+'src/lib/time.py':`import _bb
+import _bbpoll
+def sleep(secs):
+    end = _bb.now() + secs * 1000
+    while True:
+        _bbpoll.poll()
+        left = end - _bb.now()
+        if left <= 0:
+            break
+        _bb.wait(min(left, 20))
+def time():
+    return _bb.now() / 1000
+def monotonic():
+    return _bb.now() / 1000
+`,
+'src/lib/signal.py':`from time import sleep
+def pause():
+    while True:
+        sleep(1)
+`,
+'src/lib/gpiozero.py':`import _bb
+import _bbpoll
+from time import sleep
+def _pin(p):
+    if isinstance(p, str):
+        p = p.upper().replace('GPIO', '').replace('GP', '')
+    return 'GP' + str(int(p))
+class LED:
+    def __init__(self, pin, active_high=True, initial_value=False, pwm=False):
+        self.pin = _pin(pin)
+        self._v = 0
+        _bb.write(self.pin, 1 if initial_value else 0)
+        self._v = 1 if initial_value else 0
+    def on(self):
+        self._v = 1
+        _bb.write(self.pin, 1)
+    def off(self):
+        self._v = 0
+        _bb.write(self.pin, 0)
+    def toggle(self):
+        if self._v:
+            self.off()
+        else:
+            self.on()
+    def blink(self, on_time=1, off_time=1, n=None, background=True):
+        self._v = 1
+        _bb.blink(self.pin, on_time * 1000, off_time * 1000, n or 0)
+        if not background and n:
+            sleep((on_time + off_time) * n)
+    def _get_value(self):
+        return self._v
+    def _set_value(self, v):
+        if v:
+            self.on()
+        else:
+            self.off()
+    value = property(_get_value, _set_value)
+    is_lit = property(lambda self: self._v == 1)
+    is_active = property(lambda self: self._v == 1)
+    def close(self):
+        self.off()
+PWMLED = LED
+Buzzer = LED
+OutputDevice = LED
+DigitalOutputDevice = LED
+class Button:
+    def __init__(self, pin, pull_up=True, bounce_time=None, hold_time=1):
+        self.pin = _pin(pin)
+        _bb.input(self.pin)
+        self.when_pressed = None
+        self.when_released = None
+        self._last = self.is_pressed
+        _bbpoll.buttons.append(self)
+    is_pressed = property(lambda self: _bb.read(self.pin) == 0)
+    is_active = property(lambda self: _bb.read(self.pin) == 0)
+    value = property(lambda self: 1 if _bb.read(self.pin) == 0 else 0)
+    def wait_for_press(self, timeout=None):
+        while not self.is_pressed:
+            sleep(0.02)
+    def wait_for_release(self, timeout=None):
+        while self.is_pressed:
+            sleep(0.02)
+    def _check(self):
+        p = self.is_pressed
+        if p != self._last:
+            self._last = p
+            f = self.when_pressed if p else self.when_released
+            if f:
+                try:
+                    f()
+                except TypeError:
+                    f(self)
+    def close(self):
+        pass
+InputDevice = Button
+DigitalInputDevice = Button
+class TrafficLights:
+    def __init__(self, red=None, amber=None, green=None, yellow=None, pwm=False):
+        if amber is None:
+            amber = yellow
+        self.red = LED(red)
+        self.amber = LED(amber)
+        self.yellow = self.amber
+        self.green = LED(green)
+    def on(self):
+        self.red.on()
+        self.amber.on()
+        self.green.on()
+    def off(self):
+        self.red.off()
+        self.amber.off()
+        self.green.off()
+`};
+async function runPython(){
+ if(typeof Sk==='undefined')return msg('❌ Python could not load – check your internet connection.');
+ stop();await new Promise(r=>setTimeout(r,30));
+ stopFlag=false;prog={};state={outs:{}};running=true;msg('▶ Running your code…');tick();
+ let buf='';
+ Sk.configure({__future__:Sk.python3,yieldLimit:50,execLimit:null,
+  output:t=>{buf+=t;const L=buf.split('\n');buf=L.pop();L.forEach(l=>msg(l.replace(/</g,'&lt;')))},
+  read:x=>{if(x==='src/lib/time.js'||x==='src/lib/signal.js')throw 'File not found: '+x;
+   if(PYLIB[x]!==undefined)return PYLIB[x];
+   if(Sk.builtinFiles&&Sk.builtinFiles.files[x]!==undefined)return Sk.builtinFiles.files[x];throw 'File not found: '+x}});
+ try{await Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,codeEl.value,true),{'*':()=>{if(stopFlag)throw 'STOP'}});
+  if(!stopFlag){msg('✔ Program finished.');}}
+ catch(e){if(e!=='STOP'&&!stopFlag)msg('<span style="color:#f77">❌ '+String(e.toString()).replace(/</g,'&lt;')+'</span>')}
+}
 const BC=[['Black','#111'],['Brown','#8b4513'],['Red','#d22'],['Orange','#f80'],['Yellow','#fd0'],['Green','#2a2'],['Blue','#25d'],['Violet','#93c'],['Grey','#888'],['White','#fff']];
 function bands(v){let m=0;while(v>=100){v/=10;m++}v=Math.round(v);return [Math.floor(v/10),v%10,m]}
 const fmt=v=>v>=1e6?v/1e6+'MΩ':v>=1000?v/1000+'kΩ':v+'Ω';
@@ -455,10 +626,10 @@ function tick(){
   const io={write:(p,v)=>{state.outs[p]=v},read:p=>{if(p in state.outs&&state.outs[p]!==undefined)return state.outs[p];
      const n=full('N:'+p);return n.lo?0:1},print:msg};
   // inputs must not be driven: clear them before reading
-  prog.run(io,performance.now()-t0);
+
  }
  simulate();render();
 }
-setInterval(()=>{if(running&&!op)tick()},60);
+
 showProj();setTools();msg('Pick a project and click "Build it for me", or build your own! Tip: click a GP pin name (like GP17) to turn it on and light your LED.');
 </script></body></html>
