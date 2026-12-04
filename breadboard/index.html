@@ -305,7 +305,10 @@ const isHole=id=>id&&!id.includes(':')&&+id.slice(1)>=1;
 const usedBy=(id,ign)=>parts.some(q=>q!==ign&&legs(q).includes(id));
 function fits(p,ign){if(!isHole(p.at))return false;const L=legs(p);return L.every(l=>COLS.includes(l[0])&&+l.slice(1)<=ROWS&&!usedBy(l,ign))}
 const svgPt=e=>{const pt=S.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(S.getScreenCTM().inverse());return [p.x,p.y]};
-const holeAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.dataset&&t.dataset.id||null};
+// find the nearest hole/pin to the pointer by position, so wires and parts lying on top never block a drop
+const ALLHOLES=[];HL.forEach((_,i)=>ALLHOLES.push('P:L'+i,'P:R'+i));
+for(let r=1;r<=ROWS;r++){for(const c of COLS)ALLHOLES.push(c+r);for(const k in RAILX)ALLHOLES.push(k+':'+r)}
+const holeAt=e=>{const [x,y]=svgPt(e);let best=null,bd=12;for(const id of ALLHOLES){const [hx,hy]=pos(id),d=Math.hypot(hx-x,hy-y);if(d<bd){bd=d;best=id}}return best};
 function startOp(e,o){e.preventDefault();e.stopPropagation();S.setPointerCapture(e.pointerId);ptr=svgPt(e);op={...o,sx:ptr[0],sy:ptr[1],moved:false}}
 S.addEventListener('pointermove',e=>{if(!op)return;ptr=svgPt(e);
  if(!op.moved&&Math.hypot(ptr[0]-op.sx,ptr[1]-op.sy)>6){op.moved=true;if(op.p&&op.p.down)op.p.down=false}
@@ -319,8 +322,8 @@ S.addEventListener('pointerup',e=>{if(!op)return;const o=op;op=null;const id=hol
   else if(o.kind==='end'){if(usedBy(id,o.p))msg('That hole is already used.');else{const other=o.end==='a'?o.p.b:o.p.a;if(id!==other)o.p[o.end]=id}}}
  ptr=null;tick()});
 S.addEventListener('pointermove',e=>{if(!drag||op)return;const pt=S.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(S.getScreenCTM().inverse());ptr=[p.x,p.y];
- const t=document.elementFromPoint(e.clientX,e.clientY);const nh=t&&t.dataset&&t.dataset.id||null;if(nh!==hover||1){hover=nh;render()}});
-S.addEventListener('pointerup',e=>{if(drag){const t=document.elementFromPoint(e.clientX,e.clientY),id=t&&t.dataset&&t.dataset.id;
+ hover=holeAt(e);render()});
+S.addEventListener('pointerup',e=>{if(drag){const id=holeAt(e);
   if(id===drag){wStart=drag}
   else if(id){if(used(id))msg('That hole is already used.');else{parts.push({t:'wire',a:drag,b:id,c:WC[wci++%WC.length],id:nid++});dragged=true;setTimeout(()=>dragged=false,0)}}
   drag=null;ptr=null;tick()}});
