@@ -94,7 +94,7 @@ dialog::backdrop{background:#13262dc0}
 @media(max-width:950px){html,body{height:auto;min-height:100%}.layout{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr);height:auto;min-height:calc(100dvh - 48px)}.rail{max-height:620px}.lesson{min-height:620px}.workspace{grid-column:1/-1;height:min(76dvh,730px);min-height:540px}.head-title small{display:none}}
 @media(max-width:600px){header{padding:0 9px;height:44px}.brand span:last-child,.head-links a:nth-child(2){display:none}.head-title{font-size:11px}.layout{display:block;padding:6px;height:auto}.rail{margin-bottom:7px;padding:10px;max-height:none}.rail-head,.rail-foot{display:none}.progress{margin:0 0 8px}.step-nav{display:flex;overflow-x:auto;overflow-y:hidden;gap:4px;scrollbar-width:thin}.step-nav button{min-width:max-content;padding:8px}.lesson{margin-bottom:7px;min-height:520px;height:68dvh}.workspace{height:790px}.lesson-top{padding:13px}.lesson-top h1{font-size:22px}.codebox{min-height:155px}.workfoot{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.progress div{transition:none}}
-</style>
+.stage-row{display:flex;align-items:center;gap:5px}.stage-row button{flex:1;min-width:0}.stage-mark{display:grid;place-items:center;min-height:34px;min-width:30px;cursor:pointer}.stage-mark input{width:17px;height:17px;accent-color:#218653;cursor:pointer}.stage-done{background:#e2eee6;border-radius:7px}</style>
 </head>
 <body>
 <header>
@@ -177,7 +177,7 @@ function lineHelp(line){
  if(s==="hideturtle()")return "Hide Tracy's triangle cursor so the drawing is easier to see.";
  return "This line is part of the program. Read the command, then observe what changes in the world.";
 }
-var nav=byId("stepNav");
+var nav=byId("stepNav"),stepMarks={};try{stepMarks=JSON.parse(localStorage.getItem(storageKey+"-marks")||"{}")||{}}catch(e){}function saveMarks(){try{localStorage.setItem(storageKey+"-marks",JSON.stringify(stepMarks))}catch(e){}}function refreshMarks(){Array.from(nav.children).forEach(function(row,i){row.querySelector("input").checked=stepMarks[i]===true;row.classList.toggle("stage-done",stepMarks[i]===true);});byId("progressFill").style.width=steps.filter(function(_,i){return stepMarks[i]===true}).length/steps.length*100+"%";}
 steps.forEach(function(s,i){
  var button=document.createElement("button");
  button.type="button";
@@ -185,7 +185,7 @@ steps.forEach(function(s,i){
  button.appendChild(document.createTextNode(s.nav));
  button.setAttribute("aria-label","Stage "+(i+1)+": "+s.title);
  button.addEventListener("click",function(){go(i)});
- nav.appendChild(button);
+ var row=document.createElement("div");row.className="stage-row";var label=document.createElement("label"),check=document.createElement("input");label.className="stage-mark";check.type="checkbox";check.setAttribute("aria-label","Mark stage "+(i+1)+" complete");check.addEventListener("change",function(){stepMarks[i]=check.checked;saveMarks();refreshMarks()});label.appendChild(check);row.append(button,label);nav.appendChild(row);
 });
 function toast(message){
  var el=byId("toast");el.textContent=message;el.hidden=false;
@@ -231,11 +231,12 @@ function render(){
  byId("notice").textContent=s.tip;
  byId("previous").disabled=current===0;
  byId("next").textContent=current===steps.length-1?"First stage ↺":"Next →";
- Array.from(nav.children).forEach(function(b,i){b.setAttribute("aria-current",i===current?"step":"false")});
+ Array.from(nav.children).forEach(function(row,i){row.querySelector("button").setAttribute("aria-current",i===current?"step":"false")});refreshMarks();
  try{localStorage.setItem(storageKey,String(current))}catch(error){}
  renderCode();
  if(exampleMode)runExample();
 }
+window.addEventListener("message",function(e){if(e.origin!==location.origin||e.source!==student.contentWindow)return;var d=e.data||{};if(d.type!=="pythoncourse-run-complete"||d.lesson!==lessonId||!d.run||!d.run.ok)return;var normalize=function(code){return String(code).split("\n").filter(function(l){return l.trim()&&!l.trim().startsWith("#")}).map(function(l){return l.trim().replace(/\s+/g,"").replace(/\'/g,'"')})};var actual=normalize(d.code),expected=normalize(allUntil(current));if(expected.length&&expected.every(function(l,i){return actual[i]===l})){stepMarks[current]=true;saveMarks();refreshMarks();toast("✓ Stage complete!")}});
 function go(index){current=Math.max(0,Math.min(index,steps.length-1));render();}
 function runExample(){
  if(!exampleMode)return;
