@@ -119,6 +119,7 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffecb0"/><stop offset="1" stop-color="#c4952a"/></linearGradient>
 <linearGradient id="gServo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b86e8"/><stop offset="1" stop-color="#1f4fb0"/></linearGradient>
 <linearGradient id="gHdr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".5" stop-color="#141414"/><stop offset="1" stop-color="#2b2b2b"/></linearGradient>
+<filter id="fBl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
 <filter id="fSh" x="-15%" y="-15%" width="135%" height="140%"><feDropShadow dx="1.3" dy="2.2" stdDeviation="1.5" flood-color="#000" flood-opacity=".33"/></filter>
 <radialGradient id="gFacet" cx=".42" cy=".38" r=".72"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#efeee8"/><stop offset="1" stop-color="#cdcac0"/></radialGradient>
 <pattern id="pFacet" width="7.4" height="7.4" patternUnits="userSpaceOnUse"><rect width="7.4" height="7.4" fill="#d9d6cd"/><rect x=".45" y=".45" width="6.5" height="6.5" rx="1.8" fill="url(#gFacet)"/></pattern>
@@ -336,7 +337,7 @@ function render(){
   const d=`M${x1},${y1} Q${(x1+x2)/2},${Math.min(y1,y2)-40} ${x2},${y2}`;
   el('path',{d,stroke:'#0005','stroke-width':8,fill:'none'});
   const w=el('path',{d,stroke:p.c,'stroke-width':6,fill:'none','stroke-linecap':'round',style:'cursor:pointer'});
-  w.onpointerdown=e=>{e.preventDefault();if(tool==='del')return remove(p);selected=p;render()};
+  w.onpointerdown=e=>{hit=true;e.preventDefault();if(tool==='del')return remove(p);selected=p;render()};
   if(selected===p)el('path',{d,stroke:'#2a6bff','stroke-width':12,fill:'none',opacity:.45,'pointer-events':'none'});
   if(curFull){const n=curFull(p.a),f=flowNets.find(z=>z.hi===n||z.lo===n);
    if(f){const src=x=>x.startsWith('P:')||x.includes(':');
@@ -360,7 +361,7 @@ function hole(id,x,y,hb,fill='#9a9488'){
  const lit=hb&&base(id)===hb;
  const h=el('rect',{'data-id':id,x:x-6,y:y-6,width:12,height:12,rx:2,fill:lit?'#ffe24a':fill,stroke:lit?'#c90':'none',class:'hole'});
  h.onmouseenter=()=>{if(hover!==id){hover=id;render()}};h.onmouseleave=()=>{if(hover===id){hover=null;render()}};
- h.onpointerdown=e=>{e.preventDefault();selected=null;
+ h.onpointerdown=e=>{hit=true;e.preventDefault();selected=null;
   if(tool==='wire'&&!wStart){if(used(id))return msg('That hole is already used.');S.setPointerCapture(e.pointerId);drag=id;ptr=pos(id)}
   else clickHole(id)};
 }
@@ -407,26 +408,46 @@ function att(p,i,ax,ay){switch(p.t){
  default:return [ax,ay+i*22]}}   // modules: their header pins sit right in the holes
 // sizes of the module boards [width, height]
 const MSZ={pir:[100,86],ldr:[122,62],sonar:[82,142],sound:[124,62],touch:[66,60],line:[124,62],flame:[118,62],obstacle:[118,62],water:[146,58],traffic:[50,98],fan:[86,74],servo:[134,60]};
+// lit-LED gradients, made once per colour and kept in the hidden <defs>
+const hexOf=c=>c==='red'?'#ff2020':c;
+function mixc(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),ch=s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return '#'+[16,8,0].map(s=>ch(s).toString(16).padStart(2,'0')).join('')}
+const GMADE={};
+function lgrad(kind,c){c=hexOf(c);if(kind==='gl'&&/^#f[0-9a-f]f[0-9a-f]f/.test(c))c='#6fa4ff';   // white light: a cool blue halo so it shows on the pale board
+const id='L'+kind+c.slice(1);if(GMADE[id])return`url(#${id})`;GMADE[id]=1;
+ const W='#ffffff',st=(o,col,op=1)=>`<stop offset="${o}" stop-color="${col}" stop-opacity="${op}"/>`;let h;
+ if(kind==='gl')h=`<radialGradient id="${id}">${st(0,mixc(c,W,.45),.95)+st(.2,c,.75)+st(.42,c,.36)+st(.7,c,.12)+st(1,c,0)}</radialGradient>`;
+ else if(kind==='dm')h=`<radialGradient id="${id}" cx=".36" cy=".5" r=".72">${st(0,W)+st(.28,mixc(c,W,.8))+st(.55,mixc(c,W,.3))+st(.85,c)+st(1,mixc(c,'#000000',.15))}</radialGradient>`;
+ else h=`<radialGradient id="${id}" cx=".46" cy=".46" r=".6">${st(0,W)+st(.22,mixc(c,W,.7))+st(.6,c)+st(1,mixc(c,'#000000',.3))}</radialGradient>`;
+ document.querySelector('svg[aria-hidden] defs').insertAdjacentHTML('beforeend',h);return`url(#${id})`}
+// soft rays from a lit LED: 4 long and 4 short tapered spikes, blurred
+function rays(cx,cy,R,col,op,g){const d=[];for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8,r=k%2?R*.55:R,w=.09;
+  d.push(`M${cx},${cy} L${(cx+r*Math.cos(a-w)).toFixed(1)},${(cy+r*Math.sin(a-w)).toFixed(1)} L${(cx+r*Math.cos(a+w)).toFixed(1)},${(cy+r*Math.sin(a+w)).toFixed(1)} z`)}
+ el('path',{d:d.join(' '),fill:/^#f[0-9a-f]f[0-9a-f]f/.test(hexOf(col))?'#b8d0ff':mixc(hexOf(col),'#ffffff',.6),opacity:op,filter:'url(#fBl)','pointer-events':'none'},g)}
 function body(p,D,g,ax,ay,A,T,lp){
  const t=p.t,flow=(...pts)=>flowEl('M'+pts.join(' L'),false,g,3);
  const R_=(x,y,w,h,a={})=>el('rect',{x,y,width:w,height:h,...a},g),C_=(cx,cy,r,a={})=>el('circle',{cx,cy,r,...a},g),P_=(d,a={})=>el('path',{d,...a},g);
  const real=!p.icon&&!p.ghost,pw=real&&curFull&&D.mod?powered(curFull,p):false,lit=real&&!!modOut[p.id];
- if(t==='led'){const on=ledOn[p.id],my=ay+11,x=ax+14,col=p.burnt?'#333':p.c;
+ if(t==='led'){const on=p.burnt?0:ledOn[p.id]||0,my=ay+11,x=ax+14,col=p.burnt?'#333':p.c;
   // a 5 mm LED seen from the side: the rim (flat on the − side), then the clear dome
-  if(on)C_(x+17,my,26,{fill:p.c,opacity:.45*on,'pointer-events':'none'});
+  const dome=`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`;
+  if(on){C_(x+15,my,46,{fill:lgrad('gl',col),opacity:on,'pointer-events':'none'});rays(x+16,my,30,col,.55*on,g)}
   P_(`M${x},${my-9} h4 v16 h-4 z`,{fill:col,stroke:'#0006',filter:'url(#fSh)'});
-  P_(`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`,{fill:col,opacity:on?.8+.2*on:.62,stroke:'#0006',filter:'url(#fSh)'});
+  P_(dome,{fill:col,opacity:.6,stroke:'#0006',filter:'url(#fSh)'});
   P_(`M${x+4},${my+1} h6 v4.5 h-6 z`,{fill:'#0003'});R_(x+4,my-3.5,6,1.6,{fill:'#0003'});
-  P_(`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`,{fill:'url(#gShine)'});
-  if(on){C_(x+15,my,5,{fill:'#fff',opacity:.55*on});flow(lp(0),A[0],A[1],lp(1))}
+  if(on){P_(dome,{fill:lgrad('dm',col),opacity:.35+.65*on});
+   el('ellipse',{cx:x+10,cy:my,rx:6.5,ry:5,fill:'#fff',opacity:on,filter:'url(#fBl)'},g);el('ellipse',{cx:x+10,cy:my,rx:3,ry:2.3,fill:'#fff',opacity:on},g);
+   flow(lp(0),A[0],A[1],lp(1))}
+  P_(dome,{fill:'url(#gShine)',opacity:on?.7:1});el('ellipse',{cx:x+14,cy:my-4.6,rx:4.5,ry:1.4,fill:'#fff',opacity:.75},g);
   T(ax+39,ay+4,'+ long',{fill:'#c00',halo:1});T(ax+39,ay+26,'− short',{fill:'#036',halo:1});
  }else if(t==='rgb'){const c=rgbOn[p.id]||[0,0,0],L=Math.max(...c),x=ax+18,cy=ay+33;
-  const mix=L?`rgb(${c.map(v=>Math.round(255*v/L)).join(',')})`:'#eef1f4';
-  if(L)C_(x+20,cy,32,{fill:mix,opacity:.45*L,'pointer-events':'none'});
+  const mix=L?'#'+c.map(v=>Math.round(255*Math.round(8*v/L)/8).toString(16).padStart(2,'0')).join(''):'#eef1f4';
+  const dome=`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`;
+  if(L){C_(x+19,cy,58,{fill:lgrad('gl',mix),opacity:L,'pointer-events':'none'});rays(x+20,cy,38,mix,.55*L,g)}
   P_(`M${x},${cy-12} h4 v22 h-4 z`,{fill:'#e9edf1',stroke:'#0004'});
-  P_(`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`,{fill:mix,opacity:L?.75+.25*L:.95,stroke:'#0004',filter:'url(#fSh)'});
-  P_(`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`,{fill:'url(#gShine)'});
-  if(L)C_(x+15,cy,5,{fill:'#fff',opacity:.6*L});
+  P_(dome,{fill:'#eef1f4',opacity:.95,stroke:'#0004',filter:'url(#fSh)'});
+  if(L){P_(dome,{fill:lgrad('dm',mix),opacity:.35+.65*L});
+   el('ellipse',{cx:x+12,cy,rx:8,ry:6.5,fill:'#fff',opacity:L,filter:'url(#fBl)'},g);el('ellipse',{cx:x+12,cy,rx:3.6,ry:3,fill:'#fff',opacity:L},g)}
+  P_(dome,{fill:'url(#gShine)',opacity:L?.7:1});el('ellipse',{cx:x+17,cy:cy-6,rx:5.5,ry:1.7,fill:'#fff',opacity:.75},g);
   [0,2,3].forEach((i,j)=>{if(c[j])flow(lp(i),A[i],A[1],lp(1))});
   ['R','−','G','B'].forEach((n,i)=>T(ax+6,ay+i*22-4,n,{fill:['#c00','#036','#080','#04c'][i],'font-size':8,halo:1}));
  }else if(t==='buz'){const mx=ax+22,my=ay+22,on=buzOn[p.id];
@@ -554,10 +575,12 @@ const MOD={
    for(const [dx,dy2,r] of[[62,4,4],[80,12,3],[96,2,5],[110,14,3.5],[72,18,2.5]]){C_(x0+dx,pc+dy2,r,{fill:'#7cc4ff',opacity:.75,stroke:'#2f8fe0','stroke-width':.6});C_(x0+dx-r*.35,pc+dy2-r*.35,r*.3,{fill:'#fff',opacity:.9})}}
   return p.on?'💧 wet':'dry'},
  traffic(o){const {C_,x0,pc,p,flow,lp,A}=o;const b=bits(o),on=trafOn[p.id]||[0,0,0];   // traffic-light module: three 8 mm LEDs, resistors built in
-  ['#ff2a2a','#ffc400','#19d040'].forEach((c,i)=>{const y=pc-29+i*29,cx=x0+32;
-   if(on[i]){C_(cx,y,19,{fill:c,opacity:.45*on[i],'pointer-events':'none'});flow(lp(i),A[i])}
-   const q=b.sh();el('circle',{cx,cy:y,r:11.5,fill:c,opacity:on[i]?.5+.5*on[i]:.38,stroke:'#000'},q);
-   C_(cx,y,11.5,{fill:'url(#gSphere)'});if(on[i])C_(cx,y,5,{fill:'#fff',opacity:.5*on[i]});b.gloss(cx-4,y-5,4.5,3,on[i]?.9:.55)});
+  ['#ff2a2a','#ffc400','#19d040'].forEach((c,i)=>{const y=pc-29+i*29,cx=x0+32,v=on[i]||0;
+   if(v){C_(cx,y,30,{fill:lgrad('gl',c),opacity:v,'pointer-events':'none'});rays(cx,y,24,c,.5*v,o.g);flow(lp(i),A[i])}
+   const q=b.sh();el('circle',{cx,cy:y,r:11.5,fill:mixc(c,'#000000',.35),opacity:.55,stroke:'#000'},q);
+   C_(cx,y,11.5,{fill:'url(#gSphere)'});
+   if(v){C_(cx,y,11.5,{fill:lgrad('tp',c),opacity:.35+.65*v});C_(cx,y,6.5,{fill:'#fff',opacity:v,filter:'url(#fBl)'});C_(cx,y,2.8,{fill:'#fff',opacity:v})}
+   b.gloss(cx-4,y-5,4.5,3,v?.9:.55)});
   if(on.some(Boolean))flow(A[3],lp(3));return ''},
  fan(o){const {C_,x0,pc,p}=o;const b=bits(o),on=fanOn[p.id],cx=x0+54;   // fan module: L9110 driver chip, a small motor and a propeller
   b.chip(x0+58,pc+22,'L9110');b.sled(x0+70,pc-33,'#ff3030',o.pw);
@@ -702,7 +725,7 @@ const svgPt=e=>{const pt=S.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const 
 const ALLHOLES=[];HL.forEach((_,i)=>ALLHOLES.push('P:L'+i,'P:R'+i));
 for(let r=1;r<=ROWS;r++){for(const c of COLS)ALLHOLES.push(c+r);for(const k in RAILX)ALLHOLES.push(k+':'+r)}
 const holeAt=e=>{const [x,y]=svgPt(e);let best=null,bd=12;for(const id of ALLHOLES){const [hx,hy]=pos(id),d=Math.hypot(hx-x,hy-y);if(d<bd){bd=d;best=id}}return best};
-function startOp(e,o){e.preventDefault();e.stopPropagation();S.setPointerCapture(e.pointerId);ptr=svgPt(e);op={...o,sx:ptr[0],sy:ptr[1],moved:false}}
+function startOp(e,o){hit=true;e.preventDefault();e.stopPropagation();S.setPointerCapture(e.pointerId);ptr=svgPt(e);op={...o,sx:ptr[0],sy:ptr[1],moved:false}}
 S.addEventListener('pointermove',e=>{if(!op)return;ptr=svgPt(e);
  if(!op.moved&&Math.hypot(ptr[0]-op.sx,ptr[1]-op.sy)>6){op.moved=true;if(op.p&&op.p.down)op.p.down=false}
  if(op.moved){hover=holeAt(e);render()}});
@@ -760,6 +783,14 @@ function ctlFor(p,where){const D=CAT[p.t],[kind,label_,a,b,unit,field]=D.ctl,d=d
   r.oninput=()=>{p[field]=+r.value;document.querySelectorAll(`[data-sid="${p.id}"]`).forEach(e=>{if(e.tagName==='INPUT')e.value=r.value;else e.textContent=r.value+unit});tick()};d.append(r,o)}
  return d}
 function remove(p){parts=parts.filter(q=>q!==p);if(selected===p)selected=null;tick()}
+// clicking empty space (not a part, wire, hole, control or the parts panel) lets go of what is selected
+let hit=false;
+document.addEventListener('pointerdown',()=>{hit=false},true);
+document.addEventListener('pointerdown',e=>{if(hit||e.button>0)return;
+ if(e.target.closest('#partsbox,button,select,input,label,a,textarea,.CodeMirror,.seg,.sw,#sctlcard,details,#ptip'))return;
+ let ch=false;if(selected){selected=null;ch=true}if(wStart){wStart=null;ch=true}
+ if(tool==='place'){tool='wire';placeType=null;setTools();buildParts();ch=true}
+ if(ch)render()});
 addEventListener('keydown',e=>{const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
  if((e.key==='Delete'||e.key==='Backspace')&&selected&&!typing){e.preventDefault();remove(selected)}
  if(selected&&selected.t!=='wire'&&!typing&&/^Arrow/.test(e.key)){e.preventDefault();
