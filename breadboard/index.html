@@ -11,8 +11,13 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;overf
 .wrap{flex:1;min-height:0}
 .board{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;position:relative;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002}
 .brow{flex:1;min-height:0;display:flex;gap:8px}
-#svg{flex:0 1 auto;height:100%;width:auto;aspect-ratio:975/798;max-width:calc(100% - 210px)}
-.board{flex:0 1 auto}.side{flex:1 1 400px!important;max-width:620px}
+#svg{flex:0 1 auto;height:100%;width:auto;aspect-ratio:975/798;max-width:calc(100% - 238px);min-width:0}
+/* fixed column sizes: nothing on the page resizes when you select a part, change tools, or a warning appears */
+.board{flex:1 1 0!important;min-width:0}.side{flex:0 0 clamp(390px,28vw,560px)!important;max-width:none}
+#toolhint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:1.25em}
+#warn:empty{display:none}#warn{position:absolute;left:14px;bottom:12px;max-width:55%;z-index:4;background:#fff4f4;border:1px solid #f0a9a9;border-radius:8px;padding:6px 10px;font-size:.85rem;box-shadow:0 2px 8px #0002}
+#sctlcard{flex:0 0 auto}#sctl{height:62px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px 6px;align-content:flex-start}#sctl .hint{flex:1 1 100%}#sctl .sc{margin-top:0;padding:3px 7px}
+table.pins{table-layout:fixed;word-break:break-word}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.85rem}.toolbar .tools button{margin:0 2px;padding:4px 9px}.toolbar .sw{width:19px;height:19px;margin:1px}.toolbar select{padding:3px}
 .side{flex:0 0 410px;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
 .side .card{padding:9px 11px}.side .card h2{margin:0 0 5px}
@@ -26,7 +31,7 @@ details.card summary{cursor:pointer;font-weight:700}
 @media (max-width:1150px),(max-height:600px){
  body{height:auto;overflow:auto}.wrap{flex-wrap:wrap}.brow{flex-wrap:wrap}#svg{height:auto;flex:1 1 100%}
  .side{flex:1 1 100%!important;max-width:none;overflow:visible}#svg{max-width:100%;width:100%;aspect-ratio:auto}.board{flex:1 1 100%}.code-card{flex:none}.cmbox{height:300px;flex:none}#partsbox{flex:1 1 100%}#pgrid{max-height:340px}}
-#partsbox{flex:1 1 210px;max-width:330px;min-height:0;display:flex;flex-direction:column;gap:5px;font-size:.85rem}
+#partsbox{flex:1 1 230px;max-width:440px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px;font-size:.85rem}
 #partsbox h3{margin:2px 0 0;font-size:.95rem}
 #ptabs{display:flex;gap:4px}#ptabs button{flex:1;padding:7px 2px;border:1px solid #bbb;border-radius:8px;background:#f1f1f1;cursor:pointer;font-weight:700;font-size:.8rem}
 #ptabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -35,7 +40,8 @@ details.card summary{cursor:pointer;font-weight:700}
 .pcard:hover{border-color:#2a6bff;background:#f0f5ff}.pcard.on{outline:3px solid #2a6bff}
 .pcard svg{width:100%;height:54px;pointer-events:none}
 .pcard b{display:block;font-size:.74rem;line-height:1.15}.pcard small{display:block;color:#777;font-size:.64rem;line-height:1.15}
-#props{border-top:1px solid #ddd;padding-top:6px;flex:0 1 auto;max-height:52%;overflow:auto}
+#props{border-top:1px solid #ddd;padding-top:6px;flex:0 0 50%;overflow:auto}
+.ppv{display:block;width:100%;height:96px;background:#ece6da;border-radius:8px;margin-bottom:4px}
 .phead{font-weight:800;font-size:.95rem;margin-bottom:4px}
 table.pins{border-collapse:collapse;width:100%;font-size:.76rem}table.pins td{border-top:1px solid #eee;padding:3px 2px;vertical-align:top}
 table.pins small{color:#777}.ok{color:#1a8f5a;font-weight:700}.bad{color:#c25400;font-weight:700}
@@ -112,13 +118,25 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 <linearGradient id="gCyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1d2423"/><stop offset=".45" stop-color="#7c8b88"/><stop offset="1" stop-color="#202827"/></linearGradient>
 <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffecb0"/><stop offset="1" stop-color="#c4952a"/></linearGradient>
 <linearGradient id="gServo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b86e8"/><stop offset="1" stop-color="#1f4fb0"/></linearGradient>
+<linearGradient id="gHdr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".5" stop-color="#141414"/><stop offset="1" stop-color="#2b2b2b"/></linearGradient>
+<filter id="fSh" x="-15%" y="-15%" width="135%" height="140%"><feDropShadow dx="1.3" dy="2.2" stdDeviation="1.5" flood-color="#000" flood-opacity=".33"/></filter>
+<radialGradient id="gFacet" cx=".42" cy=".38" r=".72"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#efeee8"/><stop offset="1" stop-color="#cdcac0"/></radialGradient>
+<pattern id="pFacet" width="7.4" height="7.4" patternUnits="userSpaceOnUse"><rect width="7.4" height="7.4" fill="#d9d6cd"/><rect x=".45" y=".45" width="6.5" height="6.5" rx="1.8" fill="url(#gFacet)"/></pattern>
+<radialGradient id="gSphere" cx=".5" cy=".5" r=".5"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+<radialGradient id="gHi" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="gPcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+<linearGradient id="gChip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c3c3c"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+<linearGradient id="gPot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a9ff8"/><stop offset="1" stop-color="#1c4cb3"/></linearGradient>
+<radialGradient id="gFelt" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#303030"/><stop offset="1" stop-color="#090909"/></radialGradient>
+<linearGradient id="gTin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f2f2"/><stop offset="1" stop-color="#9d9d9d"/></linearGradient>
+<linearGradient id="gProp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9ced6"/></linearGradient>
 </defs></svg>
 <div class="wrap">
 <div class="board"><div class="picbar">Raspberry Pi picture: <span class="seg"><button data-m="cartoon">🎨 Cartoon</button><button data-m="photo">📷 Photo</button></span> <label class="dg"><input type="checkbox" id="diag"> 🔍 Diagram mode <small>– hover over the Pi to learn its parts</small></label></div>
  <div class="toolbar"><span class="tools" id="tools"></span><span>Wire <span id="wcol"></span></span>
   <span>LED <select id="ledc"></select></span><span>Resistor <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="470">470 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select></span>
   <label><input type="checkbox" id="sound" checked> 🔊 Sound</label></div>
- <div class="hint" id="toolhint" style="margin:-2px 0 0;font-size:.78rem"></div><div id="ptip"></div><div class="brow"><svg id="svg" viewBox="-312 -14 975 798"></svg>
+ <div class="hint" id="toolhint" style="margin:-2px 0 0;font-size:.78rem"></div><div id="ptip"></div><div id="warn"></div><div class="brow"><svg id="svg" viewBox="-312 -14 975 798"></svg>
  <div id="partsbox"><h3>Parts</h3><div id="ptabs"></div><div class="hint" style="font-size:.75rem">Drag a part onto the board, or click it and then click a hole.</div><div id="pgrid"></div><div id="props"></div></div></div></div>
 <div class="side">
  <div class="card"><h2>1. Choose a project</h2>
@@ -126,12 +144,12 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
   <div class="proj"><button id="load">Build it for me</button><button id="clear">Clear board</button></div>
   <p id="desc" class="hint"></p>
  </div>
- <div class="card" id="sctlcard" style="display:none"><div id="sctl"></div></div>
+ <div class="card" id="sctlcard"><div id="sctl"></div></div>
  <div class="card code-card"><h2>2. Code <small class="hint" style="font-weight:400">– edit, then ▶ Run (Ctrl+Enter). gpiozero + any Python 3.</small></h2>
   <div class="editor-wrap"><div class="editor-head"><span>main.py</span><span class="eng" id="eng">Python 3</span></div>
   <div class="cmbox"><textarea id="code"></textarea></div></div>
   <div class="proj"><button id="run">▶ Run code</button><button id="stop">■ Stop</button><button id="reset">↺ Reset code</button></div>
-  <div class="outhead">Output</div><div id="warn"></div><div id="console"></div>
+  <div class="outhead">Output</div><div id="console"></div>
  </div>
  <details class="card"><summary>📖 Reading resistor colour bands</summary>
  <svg id="rsvg" viewBox="0 0 300 70" style="max-width:340px"></svg>
@@ -354,14 +372,14 @@ function drawPart(p,par=S){
  if(live&&op&&op.p===p&&op.moved&&op.kind==='move')g.setAttribute('opacity',.3);
  const lp=i=>live&&op&&op.kind==='leg'&&op.p===p&&op.i===i&&op.moved&&ptr?ptr:pos(L[i]);
  const A=L.map((_,i)=>att(p,i,ax,ay));
- const T=(x,y,t,o={})=>{const e=el('text',{x,y,'font-size':9,'font-weight':700,'pointer-events':'none',...o},g);e.textContent=t;return e};
+ const T=(x,y,t,o={})=>{if(o.halo){o={...o,stroke:'#f4efe4','stroke-width':3,'paint-order':'stroke'};delete o.halo}const e=el('text',{x,y,'font-size':9,'font-weight':700,'pointer-events':'none',...o},g);e.textContent=t;return e};
  if(p.t==='res'){
   const [x1,y1]=lp(0),[x2,y2]=lp(1),dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ang=Math.atan2(dy,dx)*180/Math.PI,mx=(x1+x2)/2,my=(y1+y2)/2,bl=Math.min(38,Math.max(14,len-12));
   el('line',{x1,y1,x2,y2,stroke:'#999','stroke-width':3},g);
   const rb=el('g',{transform:`translate(${mx} ${my}) rotate(${ang})`},g);
   el('rect',{x:-bl/2,y:-6,width:bl,height:12,rx:5,fill:'#d9b77e',stroke:'#a87'},rb);
   [...bands(p.v||220).map(n=>BC[n][1]),'#c9a227'].forEach((c,i)=>el('rect',{x:-bl/2+[.16,.32,.48,.76][i]*bl,y:-6,width:Math.max(2,bl*.08),height:12,fill:c},rb));
-  if(Math.abs(dx)>Math.abs(dy))T(mx-12,my+19,fmt(p.v||220),{fill:'#333','font-weight':400});else T(mx+9,my+3,fmt(p.v||220),{fill:'#333','font-weight':400});
+  if(Math.abs(dx)>Math.abs(dy))T(mx-12,my+19,fmt(p.v||220),{fill:'#333','font-weight':400,halo:1});else T(mx+9,my+3,fmt(p.v||220),{fill:'#333','font-weight':400,halo:1});
   if(live&&curFull){const n=curFull(L[0]);if(flowNets.some(z=>z.hi===n||z.lo===n)){
    const fwd=curDirect(L[0]).hi||(!curDirect(L[1]).hi&&curDirect(L[1]).lo);flowEl(`M${x1},${y1} L${x2},${y2}`,!fwd,g,3)}}
  }else{
@@ -388,7 +406,7 @@ function att(p,i,ax,ay){switch(p.t){
  case 'reed':return [ax,ay+12+i*42];
  default:return [ax,ay+i*22]}}   // modules: their header pins sit right in the holes
 // sizes of the module boards [width, height]
-const MSZ={pir:[100,86],ldr:[122,62],sonar:[82,142],sound:[124,62],touch:[66,60],line:[124,62],flame:[118,62],obstacle:[118,62],water:[140,58],traffic:[50,98],fan:[86,74],servo:[134,60]};
+const MSZ={pir:[100,86],ldr:[122,62],sonar:[82,142],sound:[124,62],touch:[66,60],line:[124,62],flame:[118,62],obstacle:[118,62],water:[146,58],traffic:[50,98],fan:[86,74],servo:[134,60]};
 function body(p,D,g,ax,ay,A,T,lp){
  const t=p.t,flow=(...pts)=>flowEl('M'+pts.join(' L'),false,g,3);
  const R_=(x,y,w,h,a={})=>el('rect',{x,y,width:w,height:h,...a},g),C_=(cx,cy,r,a={})=>el('circle',{cx,cy,r,...a},g),P_=(d,a={})=>el('path',{d,...a},g);
@@ -396,131 +414,168 @@ function body(p,D,g,ax,ay,A,T,lp){
  if(t==='led'){const on=ledOn[p.id],my=ay+11,x=ax+14,col=p.burnt?'#333':p.c;
   // a 5 mm LED seen from the side: the rim (flat on the − side), then the clear dome
   if(on)C_(x+17,my,26,{fill:p.c,opacity:.45*on,'pointer-events':'none'});
-  P_(`M${x},${my-9} h4 v16 h-4 z`,{fill:col,stroke:'#0006'});
-  P_(`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`,{fill:col,opacity:on?.8+.2*on:.62,stroke:'#0006'});
+  P_(`M${x},${my-9} h4 v16 h-4 z`,{fill:col,stroke:'#0006',filter:'url(#fSh)'});
+  P_(`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`,{fill:col,opacity:on?.8+.2*on:.62,stroke:'#0006',filter:'url(#fSh)'});
   P_(`M${x+4},${my+1} h6 v4.5 h-6 z`,{fill:'#0003'});R_(x+4,my-3.5,6,1.6,{fill:'#0003'});
   P_(`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`,{fill:'url(#gShine)'});
   if(on){C_(x+15,my,5,{fill:'#fff',opacity:.55*on});flow(lp(0),A[0],A[1],lp(1))}
-  T(ax+39,ay+4,'+ long',{fill:'#c00'});T(ax+39,ay+26,'− short',{fill:'#036'});
+  T(ax+39,ay+4,'+ long',{fill:'#c00',halo:1});T(ax+39,ay+26,'− short',{fill:'#036',halo:1});
  }else if(t==='rgb'){const c=rgbOn[p.id]||[0,0,0],L=Math.max(...c),x=ax+18,cy=ay+33;
   const mix=L?`rgb(${c.map(v=>Math.round(255*v/L)).join(',')})`:'#eef1f4';
   if(L)C_(x+20,cy,32,{fill:mix,opacity:.45*L,'pointer-events':'none'});
   P_(`M${x},${cy-12} h4 v22 h-4 z`,{fill:'#e9edf1',stroke:'#0004'});
-  P_(`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`,{fill:mix,opacity:L?.75+.25*L:.95,stroke:'#0004'});
+  P_(`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`,{fill:mix,opacity:L?.75+.25*L:.95,stroke:'#0004',filter:'url(#fSh)'});
   P_(`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`,{fill:'url(#gShine)'});
   if(L)C_(x+15,cy,5,{fill:'#fff',opacity:.6*L});
   [0,2,3].forEach((i,j)=>{if(c[j])flow(lp(i),A[i],A[1],lp(1))});
-  ['R','−','G','B'].forEach((n,i)=>T(ax+6,ay+i*22-4,n,{fill:['#c00','#036','#080','#04c'][i],'font-size':8}));
+  ['R','−','G','B'].forEach((n,i)=>T(ax+6,ay+i*22-4,n,{fill:['#c00','#036','#080','#04c'][i],'font-size':8,halo:1}));
  }else if(t==='buz'){const mx=ax+22,my=ay+22,on=buzOn[p.id];
   // active buzzer from above: black can, sealed top with a small sound hole
-  C_(mx,my,19,{fill:'url(#gBlack)',stroke:'#000'});C_(mx,my,15,{fill:'none',stroke:'#2c2c2c','stroke-width':1.5});
+  C_(mx,my,19,{fill:'url(#gBlack)',stroke:'#000',filter:'url(#fSh)'});C_(mx-6,my-7,6,{fill:'url(#gHi)',opacity:.35});C_(mx,my,15,{fill:'none',stroke:'#2c2c2c','stroke-width':1.5});
   C_(mx,my,3,{fill:'#000',stroke:'#444'});T(mx-11,my-6,'+',{fill:'#ddd','font-size':11});
   if(on){for(const r of[24,31])el('path',{d:arc(mx,my,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);flow(lp(0),A[0],A[1],lp(1))}
-  T(mx+22,ay+4,'+ long',{fill:'#c00'});T(mx+22,ay+48,'− short',{fill:'#036'});
+  T(mx+22,ay+4,'+ long',{fill:'#c00',halo:1});T(mx+22,ay+48,'− short',{fill:'#036',halo:1});
  }else if(t==='btn'){const cx=ax+11,cy=ay+22;
   // tactile push button: black base, metal top plate, round cap
-  R_(cx-14,cy-16,28,32,{rx:2,fill:'#1b1b1b'});R_(cx-12,cy-13,24,26,{rx:2,fill:'url(#gMetal)',stroke:'#8a8f94'});
+  R_(cx-14,cy-16,28,32,{rx:2,fill:'#1b1b1b',filter:'url(#fSh)'});R_(cx-12,cy-13,24,26,{rx:2,fill:'url(#gMetal)',stroke:'#8a8f94'});
   for(const [dx,dy] of[[-9,-10],[9,-10],[-9,10],[9,10]])C_(cx+dx,cy+dy,1.5,{fill:'#7a8085'});
   C_(cx,cy,8.5,{fill:p.down?'#6d1010':'#c62828',stroke:'#4a0909','stroke-width':1.5});if(!p.down)C_(cx-2.5,cy-2.5,3,{fill:'#fff',opacity:.35});
  }else if(t==='tilt'){const cx=ax+22,cy=ay+22,closed=D.sw(p);
   // SW-520D ball tilt switch: a small metal can with two legs
   const b=el('g',{transform:p.on?`rotate(35 ${cx} ${cy})`:''},g);
-  el('rect',{x:cx-7,y:ay+4,width:14,height:36,rx:3,fill:'url(#gCyl)',stroke:'#0b0f0f'},b);el('rect',{x:cx-7,y:ay+35,width:14,height:5,rx:1,fill:'#111'},b);
-  T(cx+12,cy+3,closed?'upright: ON':'tilted: OFF',{fill:'#333'});
+  el('rect',{x:cx-7,y:ay+4,width:14,height:36,rx:3,fill:'url(#gCyl)',stroke:'#0b0f0f',filter:'url(#fSh)'},b);el('rect',{x:cx-7,y:ay+35,width:14,height:5,rx:1,fill:'#111'},b);
+  T(cx+12,cy+3,closed?'upright: ON':'tilted: OFF',{fill:'#333',halo:1});
  }else if(t==='reed'){const closed=D.sw(p),y1=ay+12,y2=ay+54,m=(y1+y2)/2;
   // reed switch: two springy metal reeds sealed in a glass tube
   R_(ax-6,y1,12,y2-y1,{rx:6,fill:'url(#gGlass)',stroke:'#86b7a0'});
   el('line',{x1:ax,y1,x2:ax-(closed?0:2.5),y2:m+(closed?3:-3),stroke:'#7d7d7d','stroke-width':2.5},g);
   el('line',{x1:ax,y1:y2,x2:ax+(closed?0:2.5),y2:m+(closed?-3:3),stroke:'#7d7d7d','stroke-width':2.5},g);
   if(p.on){R_(ax+12,m-8,13,16,{fill:'#d33'});R_(ax+25,m-8,13,16,{fill:'#36c'});T(ax+15,m+4,'N',{fill:'#fff'});T(ax+28,m+4,'S',{fill:'#fff'})}
-  T(ax+10,y2+12,closed?'closed':'open',{fill:'#333'});
+  T(ax+10,y2+12,closed?'closed':'open',{fill:'#333',halo:1});
  }else if(D.mod){
   const n=p.L.length,[W,H]=MSZ[t],pc=ay+(n-1)*11,top=pc-H/2,bot=pc+H/2,x0=ax+5;
-  if(t!=='servo')R_(x0,top,W,H,{rx:4,fill:D.col||'#1a4fb5',stroke:'#0004','stroke-width':1.5});
+  if(t!=='servo'){el('rect',{x:x0,y:top,width:W,height:H,rx:4,fill:D.col||'#1a4fb5',stroke:'#0006','stroke-width':1.2,filter:'url(#fSh)'},g);R_(x0,top,W,H,{rx:4,fill:'url(#gPcb)'})}
   const s=MOD[t]({g,R_,C_,P_,T,x0,top,W,H,pc,p,pw,lit,ax,ay,flow,lp,A});
   if(t==='servo')D.pins.forEach((nm,i)=>T(ax+9,ay+i*22-4,nm,{fill:'#222','font-size':7,stroke:'#fff','stroke-width':2.5,'paint-order':'stroke'}));
-  else{R_(ax-5,ay-6,10,(n-1)*22+12,{rx:1.5,fill:'#161616'});
-   D.pins.forEach((nm,i)=>{R_(ax-2,ay+i*22-2,4,4,{fill:'url(#gGold)'});T(ax+8,ay+i*22+2.5,nm,{fill:'#fff','font-size':6.5})})}
-  if(s)T(x0,bot+12,s,{fill:'#333','font-size':10});
+  else D.pins.forEach((nm,i)=>{   // pin header: one black plastic block per pin, gold pin in the middle
+   R_(ax-5.5,ay+i*22-11,11,22,{fill:'url(#gHdr)',stroke:'#000','stroke-width':.6});R_(ax-2.3,ay+i*22-2.3,4.6,4.6,{fill:'url(#gGold)'});
+   T(ax+8.5,ay+i*22+2.5,nm,{fill:'#fff','font-size':6.5})});
+  if(s)T(x0,bot+12,s,{fill:'#333','font-size':10,halo:1});
  }
 }
 // small parts used on many sensor boards
-function bits(o){const {R_,C_,P_,T}=o;return {
- pot:(x,y)=>{R_(x-8,y-8,16,16,{rx:2,fill:'#2f6fe0',stroke:'#173b85'});C_(x,y,5.5,{fill:'#f4f4f4',stroke:'#999'});P_(`M${x-3.5},${y}h7M${x},${y-3.5}v7`,{stroke:'#777','stroke-width':1.6})},
- chip:(x,y,lbl='LM393')=>{for(let i=0;i<4;i++){R_(x+2.5+i*5,y-2.2,2,2.5,{fill:'#c9c9c9'});R_(x+2.5+i*5,y+10,2,2.5,{fill:'#c9c9c9'})}R_(x,y,22,10,{rx:1,fill:'#151515'});T(x+2,y+6.5,lbl,{fill:'#bbb','font-size':4.5,'font-weight':400})},
- res:(x,y)=>{R_(x,y,7,3.5,{fill:'#1d1d1d'});R_(x,y,1.6,3.5,{fill:'#d0d0d0'});R_(x+5.4,y,1.6,3.5,{fill:'#d0d0d0'})},
- sled:(x,y,col,on)=>{if(on)C_(x+3.5,y+1.75,7,{fill:col,opacity:.5,'pointer-events':'none'});R_(x,y,7,3.5,{fill:on?col:'#e8e8e8',stroke:'#999','stroke-width':.5})},
- hole:(x,y)=>C_(x,y,4.5,{fill:'#f4f4f4',stroke:'#d8b545','stroke-width':2}),
- silk:(x,y,t,sz=5.5)=>T(x,y,t,{fill:'#fff','font-size':sz,'font-weight':600}),
- led5:(x,y,dark)=>{P_(`M${x},${y-6} h3 v12 h-3 z`,{fill:dark?'#111':'#dfe8f5',stroke:'#0005'});
-  P_(`M${x+3},${y-5} h7 a5,5 0 0 1 0,10 h-7 z`,{fill:dark?'url(#gBlack)':'#e9f0fb',stroke:'#0005'});P_(`M${x+3},${y-5} h7 a5,5 0 0 1 0,10 h-7 z`,{fill:'url(#gShine)'})},
+function bits(o){const {g,R_,C_,P_,T}=o;const sh=()=>el('g',{filter:'url(#fSh)'},g);
+ return {sh,
+ pot:(x,y)=>{const q=sh();el('rect',{x:x-8.5,y:y-8.5,width:17,height:17,rx:2,fill:'url(#gPot)',stroke:'#133a8c'},q);
+  C_(x,y,6.2,{fill:'#f3eee2',stroke:'#a9a390'});P_(`M${x-4},${y}h8M${x},${y-4}v8`,{stroke:'#8a8470','stroke-width':1.8,'stroke-linecap':'round'});C_(x-2.5,y-2.5,1.5,{fill:'#fff',opacity:.8})},
+ chip:(x,y,lbl='LM393')=>{for(let i=0;i<4;i++){R_(x+2.6+i*5,y-2.6,2.2,3,{fill:'url(#gTin)'});R_(x+2.6+i*5,y+9.6,2.2,3,{fill:'url(#gTin)'})}
+  const q=sh();el('rect',{x,y,width:23,height:10,rx:1,fill:'url(#gChip)'},q);C_(x+2.4,y+7.6,1,{fill:'#5a5a5a'});T(x+5,y+6.3,lbl,{fill:'#c8c8c8','font-size':4.4,'font-weight':400})},
+ res:(x,y,lbl='103')=>{R_(x,y,8,4,{fill:'#1a1a1a'});R_(x,y,1.8,4,{fill:'url(#gTin)'});R_(x+6.2,y,1.8,4,{fill:'url(#gTin)'});T(x+2.3,y+3.1,lbl,{fill:'#ddd','font-size':2.5,'font-weight':400})},
+ cap:(x,y)=>{R_(x,y,7,3.8,{fill:'#b8875a'});R_(x,y,1.7,3.8,{fill:'url(#gTin)'});R_(x+5.3,y,1.7,3.8,{fill:'url(#gTin)'})},
+ sled:(x,y,col,on,lab)=>{R_(x-1.6,y-1.6,10.2,6.7,{fill:'none',stroke:'#fff',opacity:.55,'stroke-width':.6});
+  if(on)C_(x+3.5,y+1.75,9,{fill:col,opacity:.55,'pointer-events':'none'});
+  R_(x,y,7,3.5,{fill:on?col:'#f2efe6',stroke:'#aaa','stroke-width':.4});R_(x+2.2,y+.6,2.6,2.3,{fill:on?'#fff':'#e0c597',opacity:.9});
+  if(lab)T(x-1,y+10.5,lab,{fill:'#fff','font-size':4,'font-weight':600})},
+ hole:(x,y)=>{C_(x,y,5,{fill:'url(#gGold)'});C_(x,y,3,{fill:'#efe9dc'})},
+ silk:(x,y,t,sz=5.5,a={})=>T(x,y,t,{fill:'#fff','font-size':sz,'font-weight':600,...a}),
+ trace:d=>P_(d,{stroke:'#fff',opacity:.13,'stroke-width':2.2,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'}),
+ led5:(x,y,kind)=>{const q=sh(),dark=kind==='black';   // a 5 mm LED lying on its side, pointing right
+  P_(`M${x-7},${y-2} h7 M${x-7},${y+2} h7`,{stroke:'url(#gTin)','stroke-width':1.4});
+  el('path',{d:`M${x},${y-6.5} h3 v13 h-3 z`,fill:dark?'#151515':'#e4ecf7',stroke:'#0006','stroke-width':.6},q);
+  el('path',{d:`M${x+3},${y-5.5} h7.5 a5.5,5.5 0 0 1 0,11 h-7.5 z`,fill:dark?'url(#gBlack)':'#eef4fc',stroke:'#0006','stroke-width':.6},q);
+  if(!dark){P_(`M${x+4},${y+.5} h5 v3 h-5 z`,{fill:'#8f98a2',opacity:.75});R_(x+4,y-3,4,1.3,{fill:'#8f98a2',opacity:.75})}
+  P_(`M${x+5},${y-3.8} h5 a3.6,3.6 0 0 1 3,1.6`,{stroke:'#fff',opacity:.75,'stroke-width':1.2,fill:'none'})},
+ gloss:(cx,cy,rx,ry,op=.7)=>el('ellipse',{cx,cy,rx,ry,fill:'url(#gHi)',opacity:op,'pointer-events':'none'},g),
 }}
-// the common blue LM393 comparator boards: header, trim pot, chip, two LEDs (power + output)
-function lm393(o){const b=bits(o),{x0,pc,pw,lit}=o;b.pot(x0+30,pc-13);b.chip(x0+19,pc+5);b.res(x0+48,pc-20);b.res(x0+48,pc-11);b.res(x0+48,pc+15);
- b.sled(x0+58,pc-19,'#ff3030',pw);b.sled(x0+58,pc+15,'#2fe05a',lit);b.silk(x0+57,pc-23,'PWR',4);b.silk(x0+57,pc+25,'DO',4);return b}
+// the common blue LM393 comparator boards: header, trim pot, comparator chip, little resistors and two LEDs (power + output)
+function lm393(o,title){const b=bits(o),{x0,pc,pw,lit,ax,ay}=o;
+ b.trace(`M${ax+6},${ay} H${x0+18} L${x0+25},${pc-12}`);b.trace(`M${ax+6},${ay+44} H${x0+15} V${pc+18} H${x0+48}`);b.trace(`M${x0+45},${pc+11} H${x0+60} L${x0+72},${pc}`);b.trace(`M${x0+40},${pc-12} H${x0+50}`);
+ b.pot(x0+32,pc-12);b.chip(x0+21,pc+6);b.res(x0+50,pc-21);b.res(x0+50,pc-12);b.cap(x0+50,pc-3);b.res(x0+50,pc+16);
+ b.sled(x0+62,pc-20,'#ff3030',pw,'PWR');b.sled(x0+62,pc+13,'#2fe05a',lit,'DO');
+ if(title)b.silk(x0+29,o.top+o.H-3,title,4.6);return b}
 const MOD={
- pir(o){const {R_,C_,x0,pc,p}=o,on=pulseOn(p),cx=x0+58;   // HC-SR501: a 23 mm Fresnel dome on a square holder covers almost all of the board
-  R_(x0+17,pc-41,82,82,{rx:5,fill:'#e6e4dc',stroke:'#c6c3b8'});
-  C_(cx,pc,38,{fill:'url(#gDome)',stroke:'#bdb9ad'});C_(cx,pc,38,{fill:'url(#pFres)',opacity:.9});
-  C_(cx,pc,26,{fill:'none',stroke:'#d8d5cc'});C_(cx,pc,13,{fill:'none',stroke:'#d8d5cc'});
-  if(on){C_(cx,pc,46,{fill:'#ff4d4d',opacity:.22,'pointer-events':'none'});C_(cx,pc,38,{fill:'#ff4d4d',opacity:.18})}
+ pir(o){const {g,C_,x0,top,H,pc,p}=o,b=bits(o),on=pulseOn(p),cx=x0+58;   // HC-SR501: a faceted 23 mm Fresnel dome on a square holder covers almost all of the board
+  b.hole(x0+9,top+7);b.hole(x0+9,top+H-7);
+  const q=b.sh();el('rect',{x:x0+17,y:pc-41,width:82,height:82,rx:6,fill:'#ebe9e1',stroke:'#c3c0b4'},q);
+  el('circle',{cx,cy:pc,r:38.5,fill:'url(#pFacet)',stroke:'#b9b5a8'},q);
+  C_(cx,pc,38.5,{fill:'url(#gSphere)'});b.gloss(cx-13,pc-15,15,10,.85);
+  if(on){C_(cx,pc,47,{fill:'#ff4d4d',opacity:.2,'pointer-events':'none'});C_(cx,pc,38.5,{fill:'#ff4d4d',opacity:.16})}
   return on?'👋 motion!':'no motion'},
- ldr(o){const {C_,P_,x0,W,pc,p}=o;const b=lm393(o);b.hole(x0+80,pc);const x=x0+W-15;   // light-dependent resistor (photocell) at the end
-  C_(x,pc,10.5,{fill:'#e3a046',stroke:'#7a4a14','stroke-width':1.5});
-  P_(`M${x-7},${pc-5} h12 M${x-5},${pc-2.5} h12 M${x-7},${pc} h12 M${x-5},${pc+2.5} h12 M${x-7},${pc+5} h12`,{stroke:'#6b2b0c','stroke-width':1.3});
-  C_(x,pc,10.5,{fill:'#fff',opacity:p.level/400});
+ ldr(o){const {C_,P_,x0,W,pc,p}=o;const b=lm393(o,'LIGHT');b.hole(x0+84,pc);const x=x0+W-15;   // light-dependent resistor (photocell)
+  P_(`M${x-16},${pc-3} h6 M${x-16},${pc+3} h6`,{stroke:'url(#gTin)','stroke-width':1.4});
+  const q=b.sh();el('circle',{cx:x,cy:pc,r:11,fill:'#f1dcae',stroke:'#9c7b45'},q);C_(x,pc,9,{fill:'#e8a347'});
+  P_(`M${x-6},${pc-5.6} h12 v2.8 h-12 v2.8 h12 v2.8 h-12 v2.8 h12`,{stroke:'#7a2d0e','stroke-width':1.2,fill:'none'});
+  P_(`M${x-7.5},${pc-6} v12 M${x+7.5},${pc-6} v12`,{stroke:'#cfd3d6','stroke-width':1.6});
+  C_(x,pc,11,{fill:'#fff',opacity:p.level/450});b.gloss(x-4,pc-5,5,3);
   return (p.level>=50?'☀️ ':'🌙 ')+p.level+'% light'},
- sonar(o){const {R_,C_,T,x0,pc,p}=o;const b=bits(o),cx=x0+50;   // HC-SR04: two ultrasonic transducers (T sends, R listens) and a crystal
-  for(const [dy,l] of[[-36,'T'],[36,'R']]){C_(cx,pc+dy,26,{fill:'url(#gCan)',stroke:'#6d7378'});C_(cx,pc+dy,20,{fill:'url(#pMesh)',stroke:'#555'});b.silk(cx+22,pc+dy+(dy<0?-20:24),l,8)}
-  R_(cx-12,pc-5,24,10,{rx:5,fill:'url(#gMetal)',stroke:'#888'});b.silk(x0+18,pc+62,'HC-SR04',6);
+ sonar(o){const {g,R_,C_,T,x0,W,top,H,pc,p}=o;const b=bits(o),cx=x0+50;   // HC-SR04: transmitter (T) and receiver (R) transducers, and a 12 MHz crystal
+  for(const [x,y] of[[x0+9,top+7],[x0+W-8,top+7],[x0+9,top+H-7],[x0+W-8,top+H-7]])b.hole(x,y);
+  b.trace(`M${x0+14},${pc-11} H${x0+28}`);b.trace(`M${x0+14},${pc+11} H${x0+28}`);
+  for(const [dy,l] of[[-36,'T'],[36,'R']]){const q=b.sh();el('circle',{cx,cy:pc+dy,r:26,fill:'url(#gCan)',stroke:'#6b7177'},q);
+   C_(cx,pc+dy,22.5,{fill:'none',stroke:'#eef0f2','stroke-width':1.3});C_(cx,pc+dy,20,{fill:'url(#pMesh)',stroke:'#4a4f54'});C_(cx,pc+dy,20,{fill:'url(#gSphere)'});
+   b.gloss(cx-10,pc+dy-12,10,5,.65);b.silk(cx+26,pc+dy+3,l,8)}
+  const q=b.sh();el('rect',{x:cx-13,y:pc-5.5,width:26,height:11,rx:5.5,fill:'url(#gMetal)',stroke:'#7d8389'},q);T(cx-8.5,pc+2,'12.000',{fill:'#666','font-size':4.6,'font-weight':400});
+  b.silk(x0+21,top+H-3,'HC-SR04',6);
   return '📏 '+p.dist+' cm'},
- sound(o){const {R_,C_,x0,W,pc,lit}=o;const b=bits(o);   // KY-038 style: multi-turn trim pot, LM393, electret microphone
-  R_(x0+20,pc-24,30,11,{rx:1,fill:'#2a62d8',stroke:'#173b85'});C_(x0+24,pc-18.5,3.5,{fill:'url(#gGold)',stroke:'#8a6a1a'});
-  b.chip(x0+22,pc+6);b.res(x0+56,pc-12);b.res(x0+56,pc-4);b.sled(x0+58,pc-22,'#ff3030',o.pw);b.sled(x0+58,pc+16,'#2fe05a',lit);b.hole(x0+76,pc+14);
-  const mx=x0+W-17;C_(mx,pc,15,{fill:'url(#gCan)',stroke:'#6d7378'});C_(mx,pc,10.5,{fill:'url(#pMesh)'});
-  const on=pulseOn(o.p);if(on)for(const r of[20,27])el('path',{d:arc(mx,pc,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},o.g);
+ sound(o){const {g,R_,C_,P_,x0,W,top,H,pc,lit,p}=o;const b=bits(o);   // KY-038 style: multi-turn trim pot, LM393, electret microphone
+  b.trace(`M${o.ax+6},${o.ay} H${x0+18} V${pc-14}`);b.trace(`M${x0+46},${pc+11} H${x0+64} L${x0+W-30},${pc}`);
+  const q=b.sh();el('rect',{x:x0+20,y:pc-25,width:32,height:12,rx:1.2,fill:'url(#gPot)',stroke:'#133a8c'},q);
+  C_(x0+24.5,pc-19,3.6,{fill:'url(#gGold)',stroke:'#8a6a1a'});P_(`M${x0+22.4},${pc-19}h4.2`,{stroke:'#6b4f12','stroke-width':1});b.silk(x0+31,pc-16.6,'103',4,{fill:'#dfe9ff'});
+  b.chip(x0+22,pc+6);b.res(x0+57,pc-9);b.res(x0+57,pc-1);b.cap(x0+57,pc+7);b.sled(x0+60,pc-22,'#ff3030',o.pw,'PWR');b.sled(x0+70,pc+15,'#2fe05a',lit,'DO');b.hole(x0+82,pc-12);
+  const mx=x0+W-17,q2=b.sh();el('circle',{cx:mx,cy:pc,r:15,fill:'url(#gCan)',stroke:'#6d7378'},q2);
+  C_(mx,pc,11,{fill:'url(#gFelt)'});C_(mx,pc,11,{fill:'url(#pMesh)',opacity:.3});b.gloss(mx-6,pc-8,6,3.5);
+  b.silk(x0+29,top+H-3,'SOUND',4.6);
+  const on=pulseOn(p);if(on)for(const r of[20,27])el('path',{d:arc(mx,pc,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);
   return on?'👏 heard it!':'quiet'},
- touch(o){const {C_,T,x0,pc,p,lit}=o;const b=bits(o),on=!!(p.down||p.on),cx=x0+38;   // TTP223: the circle on the front is the touch pad
-  C_(cx,pc,20,{fill:'#d24040',stroke:'#ffd9d9','stroke-width':2});C_(cx,pc,13,{fill:on?'#ff8d8d':'#bf3030'});
-  b.sled(x0+50,pc-27,'#ff3030',lit);if(on)el('text',{x:cx-10,y:pc+8,'font-size':20,'pointer-events':'none'},o.g).textContent='👆';
+ touch(o){const {g,C_,x0,top,H,pc,p,lit}=o;const b=bits(o),on=!!(p.down||p.on),cx=x0+38;   // TTP223: the circle on the front is the touch pad
+  C_(cx,pc,21,{fill:'#9e1a1a',opacity:.5});C_(cx,pc,19.5,{fill:'none',stroke:'#fff',opacity:.85,'stroke-width':1.3});
+  C_(cx,pc,15.5,{fill:on?'#ff9d9d':'#d64848'});C_(cx,pc,15.5,{fill:'url(#gSphere)',opacity:.6});b.gloss(cx-6,pc-7,7,4,.5);
+  b.sled(x0+51,top+3.5,'#ff3030',lit);b.res(x0+22,top+3.5);b.silk(x0+24,top+H-3,'TTP223',4.4);
+  if(on)el('text',{x:cx-10,y:pc+8,'font-size':20,'pointer-events':'none'},g).textContent='👆';
   return on?'touched':'not touched'},
- line(o){const {R_,C_,x0,W,pc,p}=o;lm393(o).hole(x0+80,pc);   // TCRT5000: IR LED (blue-ish) and IR detector (black) in one black block
-  R_(x0+W-24,pc-17,18,34,{rx:2,fill:'#141414'});C_(x0+W-15,pc-8,5.5,{fill:'#4f80e6',stroke:'#24458c'});C_(x0+W-15,pc+8,5.5,{fill:'#050505',stroke:'#555'});
+ line(o){const {R_,C_,x0,W,pc,p}=o;const b=lm393(o,'TCRT5000');b.hole(x0+84,pc);   // TCRT5000: an IR LED (blue lens) and IR detector (black) in one black block
+  const q=b.sh();el('rect',{x:x0+W-25,y:pc-18,width:19,height:36,rx:2,fill:'url(#gChip)'},q);
+  C_(x0+W-15.5,pc-8.5,5.8,{fill:'#3f6fd8',stroke:'#1d3c85'});C_(x0+W-15.5,pc-8.5,5.8,{fill:'url(#gSphere)'});b.gloss(x0+W-17.5,pc-11,2.6,1.8,.9);
+  C_(x0+W-15.5,pc+8.5,5.8,{fill:'#050505',stroke:'#444'});b.gloss(x0+W-17.5,pc+6,2.6,1.8,.7);
   return p.on?'⚫ on the black line':'⚪ white floor'},
- flame(o){const {P_,x0,W,pc,p}=o;const b=lm393(o);b.hole(x0+78,pc);   // flame sensor: a black 5 mm IR receiver sticking out of the end
-  P_(`M${x0+W-4},${pc-2} h6 M${x0+W-4},${pc+2} h6`,{stroke:'#aaa','stroke-width':1.5});b.led5(x0+W+2,pc,true);
-  if(p.on)el('text',{x:x0+W+16,y:pc+7,'font-size':18,'pointer-events':'none'},o.g).textContent='🔥';
+ flame(o){const {x0,W,pc,p}=o;const b=lm393(o,'FLAME');b.hole(x0+84,pc);   // flame sensor: a black 5 mm IR receiver sticking out of the end
+  b.led5(x0+W+4,pc,'black');
+  if(p.on)el('text',{x:x0+W+18,y:pc+7,'font-size':18,'pointer-events':'none'},o.g).textContent='🔥';
   return p.on?'🔥 flame!':'no flame'},
- obstacle(o){const {x0,W,pc,p}=o;const b=lm393(o);b.hole(x0+78,pc);   // IR obstacle sensor: clear IR LED shines, black receiver sees the reflection
-  b.led5(x0+W-2,pc-10,false);b.led5(x0+W-2,pc+10,true);
-  if(p.on)el('text',{x:x0+W+14,y:pc+7,'font-size':17,'pointer-events':'none'},o.g).textContent='✋';
+ obstacle(o){const {x0,W,pc,p}=o;const b=lm393(o,'IR OBSTACLE');b.hole(x0+84,pc);   // IR obstacle sensor: the clear LED shines IR, the black one sees it bounce back
+  b.led5(x0+W+2,pc-10,'clear');b.led5(x0+W+2,pc+10,'black');b.silk(x0+W-12,pc-13,'TX',4.4);b.silk(x0+W-12,pc+17,'RX',4.4);
+  if(p.on)el('text',{x:x0+W+16,y:pc+7,'font-size':17,'pointer-events':'none'},o.g).textContent='✋';
   return p.on?'object in front!':'clear'},
- water(o){const {R_,x0,W,top,H,pc,p,pw}=o;const b=bits(o);   // water-level sensor: interleaved bare traces; water between them conducts
-  b.res(x0+27,pc-10);b.res(x0+27,pc+3);R_(x0+27,pc+12,6,5,{fill:'#111'});b.sled(x0+27,top+5,'#ff3030',pw);
-  const y0=top+6,dy=(H-12)/9;for(let i=0;i<10;i++){const y=y0+i*dy;R_(i%2?x0+48:x0+42,y-1.2,W-54,2.4,{fill:'#dcdcdc'})}
-  R_(x0+41,y0-1,2.4,dy*8+2,{fill:'#dcdcdc'});R_(x0+W-8,y0+dy-1,2.4,dy*8+2,{fill:'#dcdcdc'});
-  if(p.on){R_(x0+44,pc-4,W-54,H/2,{rx:8,fill:'#3fa9ff',opacity:.35});el('text',{x:x0+W/2+8,y:pc+18,'font-size':14,'pointer-events':'none'},o.g).textContent='💧'}
+ water(o){const {g,R_,C_,x0,W,top,H,pc,p,pw}=o;const b=bits(o);   // water-level sensor: bare interleaved traces; water between them conducts
+  b.res(x0+26,pc-12);b.res(x0+26,pc-3);const q=b.sh();el('rect',{x:x0+26,y:pc+7,width:8,height:6,rx:.8,fill:'url(#gChip)'},q);b.sled(x0+26,top+5,'#ff3030',pw);
+  const y0=top+6,dy=(H-12)/9;for(let i=0;i<10;i++){const y=y0+i*dy;R_(i%2?x0+50:x0+44,y-1.3,W-56,2.6,{fill:'url(#gTin)'})}
+  R_(x0+43,y0-1.3,2.6,dy*8+2.6,{fill:'url(#gTin)'});R_(x0+W-8.6,y0+dy-1.3,2.6,dy*8+2.6,{fill:'url(#gTin)'});
+  if(p.on){R_(x0+46,pc-6,W-58,H/2+2,{rx:10,fill:'#3fa9ff',opacity:.3});
+   for(const [dx,dy2,r] of[[62,4,4],[80,12,3],[96,2,5],[110,14,3.5],[72,18,2.5]]){C_(x0+dx,pc+dy2,r,{fill:'#7cc4ff',opacity:.75,stroke:'#2f8fe0','stroke-width':.6});C_(x0+dx-r*.35,pc+dy2-r*.35,r*.3,{fill:'#fff',opacity:.9})}}
   return p.on?'💧 wet':'dry'},
- traffic(o){const {C_,x0,pc,p,ay,flow,lp,A}=o;const on=trafOn[p.id]||[0,0,0];   // traffic-light module: three 8 mm LEDs with resistors built in
+ traffic(o){const {C_,x0,pc,p,flow,lp,A}=o;const b=bits(o),on=trafOn[p.id]||[0,0,0];   // traffic-light module: three 8 mm LEDs, resistors built in
   ['#ff2a2a','#ffc400','#19d040'].forEach((c,i)=>{const y=pc-29+i*29,cx=x0+32;
-   if(on[i]){C_(cx,y,17,{fill:c,opacity:.45*on[i],'pointer-events':'none'});flow(lp(i),A[i])}
-   C_(cx,y,11,{fill:c,opacity:on[i]?.45+.55*on[i]:.35,stroke:'#000'});C_(cx,y,11,{fill:'url(#gShine)'});C_(cx-3,y-3,2.5,{fill:'#fff',opacity:on[i]?.8:.4})});
+   if(on[i]){C_(cx,y,19,{fill:c,opacity:.45*on[i],'pointer-events':'none'});flow(lp(i),A[i])}
+   const q=b.sh();el('circle',{cx,cy:y,r:11.5,fill:c,opacity:on[i]?.5+.5*on[i]:.38,stroke:'#000'},q);
+   C_(cx,y,11.5,{fill:'url(#gSphere)'});if(on[i])C_(cx,y,5,{fill:'#fff',opacity:.5*on[i]});b.gloss(cx-4,y-5,4.5,3,on[i]?.9:.55)});
   if(on.some(Boolean))flow(A[3],lp(3));return ''},
- fan(o){const {R_,C_,x0,pc,p}=o;const b=bits(o),on=fanOn[p.id],cx=x0+54;   // motor module with a propeller
+ fan(o){const {C_,x0,pc,p}=o;const b=bits(o),on=fanOn[p.id],cx=x0+54;   // fan module: L9110 driver chip, a small motor and a propeller
   b.chip(x0+58,pc+22,'L9110');b.sled(x0+70,pc-33,'#ff3030',o.pw);
   const fg=el('g',on?{class:'spin',style:`animation-delay:-${performance.now()%500}ms`}:{},o.g);el('circle',{cx,cy:pc,r:34,fill:'none'},fg);
-  for(const a of[0,120,240])el('path',{d:`M${cx},${pc} C${cx-9},${pc-12} ${cx-7},${pc-32} ${cx},${pc-34} C${cx+8},${pc-30} ${cx+5},${pc-12} ${cx},${pc} z`,fill:'#f4f4f4',stroke:'#aaa',opacity:.92,transform:`rotate(${a} ${cx} ${pc})`},fg);
-  C_(cx,pc,8,{fill:'url(#gCan)',stroke:'#777'});C_(cx,pc,2.5,{fill:'#555'});
+  const pq=el('g',{filter:'url(#fSh)'},fg);
+  for(const a of[0,120,240])el('path',{d:`M${cx},${pc} C${cx-10},${pc-12} ${cx-8},${pc-32} ${cx},${pc-34} C${cx+9},${pc-30} ${cx+5},${pc-12} ${cx},${pc} z`,fill:'url(#gProp)',stroke:'#9aa1ab',opacity:.95,transform:`rotate(${a} ${cx} ${pc})`},pq);
+  const q=b.sh();el('circle',{cx,cy:pc,r:8.5,fill:'url(#gCan)',stroke:'#777'},q);C_(cx,pc,2.5,{fill:'#555'});
   return on?'🌀 spinning':'stopped'},
- servo(o){const {g,R_,C_,P_,T,x0,pc,p,ax,ay}=o,ang=p.ang||0;   // SG90: blue case with mounting ears, white horn; brown/red/orange cable to a 3-pin plug
-  R_(ax-5,ay-7,10,58,{rx:1.5,fill:'#161616'});
+ servo(o){const {g,R_,C_,P_,T,x0,pc,p,ax,ay}=o,ang=p.ang||0;const b=bits(o);   // SG90: blue case with mounting ears, white horn; brown/red/orange cable to a 3-pin plug
+  R_(ax-5.5,ay-11,11,66,{rx:1.5,fill:'url(#gHdr)',stroke:'#000','stroke-width':.6});
   ['#7a4a1e','#d33','#f39c12'].forEach((c,i)=>P_(`M${ax+5},${ay+i*22} C${ax+18},${ay+i*22} ${ax+16},${pc-4+i*4} ${x0+26},${pc-4+i*4}`,{stroke:c,'stroke-width':3,fill:'none'}));
-  const bx=x0+26;R_(bx,pc-9,108,18,{rx:3,fill:'#3f7be0',stroke:'#1f4fb0'});C_(bx+6,pc,2.5,{fill:'#e9e7df'});C_(bx+102,pc,2.5,{fill:'#e9e7df'});
-  R_(bx+15,pc-21,78,42,{rx:3,fill:'url(#gServo)',stroke:'#173f91'});
-  T(bx+20,pc+4,'SG90',{fill:'#e6efff','font-size':9});T(bx+20,pc+14,'9g servo',{fill:'#cfe0ff','font-size':6,'font-weight':400});
-  const hx=bx+72;C_(hx,pc,13,{fill:'#5590ee',stroke:'#173f91'});
-  const hg=el('g',{transform:`rotate(${ang} ${hx} ${pc})`},g);
-  el('path',{d:`M${hx-6},${pc} L${hx-3},${pc-31} a3,3 0 0 1 6,0 L${hx+6},${pc} a6,6 0 0 1 -12,0 z`,fill:'#fbfbf8',stroke:'#aaa'},hg);
+  const bx=x0+26,q=b.sh();el('rect',{x:bx,y:pc-9,width:108,height:18,rx:3,fill:'#3f7be0',stroke:'#1f4fb0'},q);
+  el('rect',{x:bx+15,y:pc-21,width:78,height:42,rx:3,fill:'url(#gServo)',stroke:'#173f91'},q);
+  C_(bx+6,pc,2.6,{fill:'#e9e7df'});C_(bx+102,pc,2.6,{fill:'#e9e7df'});
+  R_(bx+19,pc-6,34,20,{rx:2,fill:'#fff',opacity:.12});T(bx+21,pc+4,'SG90',{fill:'#e6efff','font-size':9});T(bx+21,pc+12,'TowerPro 9g',{fill:'#cfe0ff','font-size':4.6,'font-weight':400});
+  const hx=bx+72;C_(hx-17,pc,7,{fill:'#4a85ea',stroke:'#173f91'});C_(hx,pc,14,{fill:'#4a85ea',stroke:'#173f91'});C_(hx,pc,14,{fill:'url(#gSphere)',opacity:.6});
+  const hg=el('g',{transform:`rotate(${ang} ${hx} ${pc})`,filter:'url(#fSh)'},g);
+  el('path',{d:`M${hx-6},${pc} L${hx-3},${pc-31} a3,3 0 0 1 6,0 L${hx+6},${pc} a6,6 0 0 1 -12,0 z`,fill:'#fbfbf8',stroke:'#a9a9a9'},hg);
   for(const d of[10,17,24])el('circle',{cx:hx,cy:pc-d,r:1.1,fill:'#bbb'},hg);
   C_(hx,pc,3,{fill:'#ddd',stroke:'#999'});
   return Math.round(ang)+'°'},
@@ -601,6 +656,8 @@ function props(){const box=document.getElementById('props'),p=selected;
  const rows=L.map((h,i)=>[names[i],holeName(h),conn(h),isW?'':pinCheck(names[i],h)]);
  const key=[p.id,JSON.stringify(rows),p.c,p.v,p.on?1:0].join('|');if(key===propsKey)return;propsKey=key;
  box.innerHTML='';const hd=document.createElement('div');hd.className='phead';hd.textContent=isW?'Wire':D.name;box.appendChild(hd);
+ if(!isW){const sv=document.createElementNS(NS,'svg');sv.setAttribute('class','ppv');box.appendChild(sv);
+  drawPart({...p,icon:1,L:defLegs(p.t,'c5'),at:'c5'},sv);const b=sv.firstChild.getBBox();sv.setAttribute('viewBox',`${b.x-8} ${b.y-6} ${b.width+16} ${b.height+12}`)}
  const tb=document.createElement('table');tb.className='pins';
  for(const [n,hl,c,ck] of rows){const tr=tb.insertRow();tr.innerHTML=`<td><b>${n}</b><br><small>${hl}</small></td><td>→ ${c}${ck?` <span class="${ck[0]==='✔'?'ok':'bad'}">${ck}</span>`:''}</td>`}
  box.appendChild(tb);
@@ -690,8 +747,7 @@ let sctlKey='';
 function sensorPanel(){
  const list=parts.filter(p=>isSensor(p.t)),key=list.map(p=>p.id+p.t+p.at+(p.on?1:0)).join(),box=document.getElementById('sctl');
  if(key===sctlKey)return;sctlKey=key;box.innerHTML='';
- document.getElementById('sctlcard').style.display=list.length?'':'none';
- if(list.length)box.insertAdjacentHTML('beforeend','<div class="hint"><b>Sensor controls</b> – change what the sensors "see":</div>');
+ box.insertAdjacentHTML('beforeend','<div class="hint"><b>Sensor controls</b> – '+(list.length?'change what the sensors "see":':'add a sensor to the board and its controls appear here.')+'</div>');
  for(const p of list)box.appendChild(ctlFor(p,true));
 }
 function ctlFor(p,where){const D=CAT[p.t],[kind,label_,a,b,unit,field]=D.ctl,d=document.createElement('div');d.className='sc';
@@ -717,13 +773,13 @@ function hintText(){return selected&&selected.t==='wire'?'Wire selected – clic
 function drawSwatches(){wcol.innerHTML='';const cur=selected&&selected.t==='wire'?selected.c:wireCol;
  for(const c of WC){const d=document.createElement('span');d.className='sw'+(c===cur?' on':'');d.style.background=c;d.title='Wire colour';
   d.onclick=()=>{wireCol=c;if(selected&&selected.t==='wire')selected.c=c;render()};wcol.appendChild(d)}
- document.getElementById('toolhint').textContent=hintText();}
+ const th=document.getElementById('toolhint');th.textContent=th.title=hintText();}
 const ledc=document.getElementById('ledc');for(const [v,n] of LEDCOLS){const o=document.createElement('option');o.value=v;o.textContent=n;ledc.appendChild(o)}
 ledc.onchange=()=>{if(selected&&selected.t==='led')selected.c=ledc.value;buildParts();tick()};
 document.getElementById('resv').onchange=e=>{if(selected&&selected.t==='res')selected.v=+e.target.value;buildParts();tick()};
 const tb=document.getElementById('tools');
 for(const k in TOOLS){const b=document.createElement('button');b.textContent=TOOLS[k][0];b.onclick=()=>{tool=k;placeType=null;wStart=null;setTools();buildParts()};b.dataset.k=k;tb.appendChild(b)}
-function setTools(){for(const b of tb.children)b.classList.toggle('on',b.dataset.k===tool);document.getElementById('toolhint').textContent=hintText();render()}
+function setTools(){for(const b of tb.children)b.classList.toggle('on',b.dataset.k===tool);const th=document.getElementById('toolhint');th.textContent=th.title=hintText();render()}
 // ---------- projects ----------
 const W=(a,b,c)=>({t:'wire',a,b,c}),LED=(at,c)=>({t:'led',at,c}),RES=at=>({t:'res',at,v:220}),BTN=at=>({t:'btn',at});
 const GP2='P:L1',GND='P:R2',GP17='P:L5',GP27='P:L6',GP22='P:L7',V33='P:L0';
