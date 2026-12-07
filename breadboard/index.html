@@ -4,34 +4,50 @@
 <style>
 :root{--bg:#f4f1ea;--panel:#fff;--ink:#222;--muted:#666;--accent:#1a8f5a}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:12px 16px;background:#1a8f5a;color:#fff}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;opacity:.9}
-.wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px}
-.board{flex:1 1 900px;max-width:1280px;align-self:flex-start;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002;display:flex;flex-wrap:wrap;gap:8px}
-#svg{flex:1 1 600px;min-width:0;width:auto}
-#partsbox{flex:0 0 232px;display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+header{padding:6px 14px;background:#1a8f5a;color:#fff;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}header h1{margin:0;font-size:1.15rem}header p{margin:0;opacity:.9;font-size:.85rem}
+.wrap{display:flex;gap:10px;padding:8px}
+/* fit the whole simulator in the window: board, parts and code side by side, no page scrolling */
+html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.wrap{flex:1;min-height:0}
+.board{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;position:relative;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002}
+.brow{flex:1;min-height:0;display:flex;gap:8px}
+#svg{flex:0 1 auto;height:100%;width:auto;aspect-ratio:975/798;max-width:calc(100% - 210px)}
+.board{flex:0 1 auto}.side{flex:1 1 400px!important;max-width:620px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.85rem}.toolbar .tools button{margin:0 2px;padding:4px 9px}.toolbar .sw{width:19px;height:19px;margin:1px}.toolbar select{padding:3px}
+.side{flex:0 0 410px;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.side .card{padding:9px 11px}.side .card h2{margin:0 0 5px}
+.code-card{flex:1 0 300px;display:flex;flex-direction:column}
+.editor-wrap{flex:1;min-height:140px;display:flex;flex-direction:column}
+.cmbox{flex:1;position:relative;min-height:120px}
+.cmbox .CodeMirror{position:absolute;inset:0;height:auto!important}
+#console{height:96px!important}
+#sctl{max-height:150px;overflow:auto}
+details.card summary{cursor:pointer;font-weight:700}
+@media (max-width:1150px),(max-height:600px){
+ body{height:auto;overflow:auto}.wrap{flex-wrap:wrap}.brow{flex-wrap:wrap}#svg{height:auto;flex:1 1 100%}
+ .side{flex:1 1 100%!important;max-width:none;overflow:visible}#svg{max-width:100%;width:100%;aspect-ratio:auto}.board{flex:1 1 100%}.code-card{flex:none}.cmbox{height:300px;flex:none}#partsbox{flex:1 1 100%}#pgrid{max-height:340px}}
+#partsbox{flex:1 1 210px;max-width:330px;min-height:0;display:flex;flex-direction:column;gap:5px;font-size:.85rem}
 #partsbox h3{margin:2px 0 0;font-size:.95rem}
 #ptabs{display:flex;gap:4px}#ptabs button{flex:1;padding:7px 2px;border:1px solid #bbb;border-radius:8px;background:#f1f1f1;cursor:pointer;font-weight:700;font-size:.8rem}
 #ptabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-#pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:430px;overflow:auto;padding:2px}
+#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;flex:1 1 auto;min-height:130px;overflow:auto;padding:2px;align-content:start}
 .pcard{border:1px solid #ddd;border-radius:8px;background:#f8f8f8;padding:4px 3px;text-align:center;cursor:grab;touch-action:none;user-select:none}
 .pcard:hover{border-color:#2a6bff;background:#f0f5ff}.pcard.on{outline:3px solid #2a6bff}
 .pcard svg{width:100%;height:54px;pointer-events:none}
 .pcard b{display:block;font-size:.74rem;line-height:1.15}.pcard small{display:block;color:#777;font-size:.64rem;line-height:1.15}
-#props{border-top:1px solid #ddd;padding-top:6px}
+#props{border-top:1px solid #ddd;padding-top:6px;flex:0 1 auto;max-height:52%;overflow:auto}
 .phead{font-weight:800;font-size:.95rem;margin-bottom:4px}
 table.pins{border-collapse:collapse;width:100%;font-size:.76rem}table.pins td{border-top:1px solid #eee;padding:3px 2px;vertical-align:top}
 table.pins small{color:#777}.ok{color:#1a8f5a;font-weight:700}.bad{color:#c25400;font-weight:700}
 .pset{margin-top:6px;font-size:.8rem}.pset .sw{width:20px;height:20px;margin:2px}
 .pbar button,#props .sc button{margin:3px 3px 0 0;padding:5px 7px;border:1px solid #bbb;border-radius:7px;background:#fafafa;cursor:pointer;font-size:.78rem}
-.board{position:relative}
-.picbar{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.88rem}
+.picbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.88rem}
 .seg{display:inline-flex;border:1px solid #bbb;border-radius:8px;overflow:hidden}.seg button{border:0;padding:6px 10px;background:#fafafa;cursor:pointer;font-size:.85rem}
 .seg button.on{background:var(--accent);color:#fff}.dg{cursor:pointer}.dg small{color:#777}
 #ptip{display:none;position:absolute;z-index:5;max-width:290px;background:#1b2021;color:#eef;padding:8px 10px;border-radius:8px;font-size:.82rem;line-height:1.35;box-shadow:0 4px 14px #0005;pointer-events:none}
 #ptip b{color:#ffe24a}
 .spot{cursor:help}.spot:hover rect{fill:#ffe24a55;stroke-width:3}
 .spin{animation:spin .5s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes spin{to{transform:rotate(360deg)}}
-.side{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002}
 .card h2{margin:0 0 8px;font-size:1rem}
 svg{width:100%;height:auto;touch-action:none;user-select:none}
@@ -56,7 +72,7 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 .editor-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#1b2021;color:#bac2c1;font:700 .75rem/1 system-ui,sans-serif}
 .editor-head .eng{color:#79cab2;font:700 .7rem/1 ui-monospace,Menlo,monospace}
 #code{display:none}
-.editor-wrap .CodeMirror{height:260px;font:500 14px/1.62 "JetBrains Mono","SFMono-Regular",Consolas,Monaco,monospace;background:#202526;color:#e7eceb}
+.editor-wrap .CodeMirror{font:500 14px/1.62 "JetBrains Mono","SFMono-Regular",Consolas,Monaco,monospace;background:#202526;color:#e7eceb}
 .CodeMirror-gutters{background:#1b2021;border-right:1px solid #333a3b}
 .CodeMirror-linenumber{color:#697271}
 .CodeMirror-cursor{border-left:2px solid #e4bd66}
@@ -84,46 +100,54 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
 </head><body>
 <header><h1>Breadboard Simulator</h1><p>Build circuits, wire up the GPIO pins, and run the code. Hover any hole to see what it is connected to.</p></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f7f8"/><stop offset=".45" stop-color="#cdd2d6"/><stop offset=".55" stop-color="#b4bac0"/><stop offset="1" stop-color="#e6e9eb"/></linearGradient>
+<radialGradient id="gCan" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#c6ccd1"/><stop offset="1" stop-color="#7b8288"/></radialGradient>
+<radialGradient id="gDome" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#efeee8"/><stop offset="1" stop-color="#c9c6bb"/></radialGradient>
+<pattern id="pFres" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="none" stroke="#d3d0c6" stroke-width=".8"/></pattern>
+<pattern id="pMesh" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><rect width="2.6" height="2.6" fill="#33373b"/><circle cx="1.3" cy="1.3" r=".75" fill="#9aa0a5"/></pattern>
+<radialGradient id="gBlack" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#0b0b0b"/></radialGradient>
+<linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfeee0" stop-opacity=".7"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#b6dfcb" stop-opacity=".7"/></linearGradient>
+<linearGradient id="gShine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+<linearGradient id="gCyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1d2423"/><stop offset=".45" stop-color="#7c8b88"/><stop offset="1" stop-color="#202827"/></linearGradient>
+<linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffecb0"/><stop offset="1" stop-color="#c4952a"/></linearGradient>
+<linearGradient id="gServo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b86e8"/><stop offset="1" stop-color="#1f4fb0"/></linearGradient>
+</defs></svg>
 <div class="wrap">
-<div class="board"><div class="picbar">Raspberry Pi picture: <span class="seg"><button data-m="cartoon">🎨 Cartoon</button><button data-m="photo">📷 Photo</button></span> <label class="dg"><input type="checkbox" id="diag"> 🔍 Diagram mode <small>– hover over the Pi to learn what each part does</small></label></div><div id="ptip"></div><svg id="svg" viewBox="-318 -22 985 812"></svg>
- <div id="partsbox"><h3>Parts</h3><div id="ptabs"></div><div class="hint" style="font-size:.75rem">Drag a part onto the board, or click it and then click a hole.</div><div id="pgrid"></div><div id="props"></div></div></div>
+<div class="board"><div class="picbar">Raspberry Pi picture: <span class="seg"><button data-m="cartoon">🎨 Cartoon</button><button data-m="photo">📷 Photo</button></span> <label class="dg"><input type="checkbox" id="diag"> 🔍 Diagram mode <small>– hover over the Pi to learn its parts</small></label></div>
+ <div class="toolbar"><span class="tools" id="tools"></span><span>Wire <span id="wcol"></span></span>
+  <span>LED <select id="ledc"></select></span><span>Resistor <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="470">470 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select></span>
+  <label><input type="checkbox" id="sound" checked> 🔊 Sound</label></div>
+ <div class="hint" id="toolhint" style="margin:-2px 0 0;font-size:.78rem"></div><div id="ptip"></div><div class="brow"><svg id="svg" viewBox="-312 -14 975 798"></svg>
+ <div id="partsbox"><h3>Parts</h3><div id="ptabs"></div><div class="hint" style="font-size:.75rem">Drag a part onto the board, or click it and then click a hole.</div><div id="pgrid"></div><div id="props"></div></div></div></div>
 <div class="side">
  <div class="card"><h2>1. Choose a project</h2>
-  <select id="proj"></select>
+  <select id="proj" style="max-width:100%"></select>
   <div class="proj"><button id="load">Build it for me</button><button id="clear">Clear board</button></div>
   <p id="desc" class="hint"></p>
  </div>
- <div class="card"><h2>2. Tools</h2>
-  <div class="tools" id="tools"></div>
-  <div>Wire colour: <span id="wcol"></span></div>
-  <div>LED colour: <select id="ledc"></select>
-   &nbsp; Resistor: <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="470">470 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select>
-   &nbsp; <label><input type="checkbox" id="sound" checked> 🔊 Sound</label></div>
-  <p class="hint" id="toolhint"></p>
-  <div id="sctl"></div>
- </div>
- <div class="card"><h2>3. Code</h2>
-  <p class="hint" style="margin:0 0 6px">Edit the Python, then press Run (or Ctrl+Enter). Use <b>gpiozero</b> and any normal Python 3.</p>
+ <div class="card" id="sctlcard" style="display:none"><div id="sctl"></div></div>
+ <div class="card code-card"><h2>2. Code <small class="hint" style="font-weight:400">– edit, then ▶ Run (Ctrl+Enter). gpiozero + any Python 3.</small></h2>
   <div class="editor-wrap"><div class="editor-head"><span>main.py</span><span class="eng" id="eng">Python 3</span></div>
-  <textarea id="code"></textarea></div>
+  <div class="cmbox"><textarea id="code"></textarea></div></div>
   <div class="proj"><button id="run">▶ Run code</button><button id="stop">■ Stop</button><button id="reset">↺ Reset code</button></div>
   <div class="outhead">Output</div><div id="warn"></div><div id="console"></div>
  </div>
- <div class="card"><h2>Reading resistor colour bands</h2>
+ <details class="card"><summary>📖 Reading resistor colour bands</summary>
  <svg id="rsvg" viewBox="0 0 300 70" style="max-width:340px"></svg>
  <div id="bandsel"></div>
  <p id="rval" style="font-weight:700;font-size:1.1rem;margin:6px 0"></p>
  <p class="hint">Hold the resistor with the <b>gold band on the right</b>. Read left to right:<br>
  <b>Band 1</b> = first digit · <b>Band 2</b> = second digit · <b>Band 3</b> = multiplier (how many zeros) · <b>Gold</b> = ±5% tolerance.<br>
  Example: red-red-brown = 2, 2, one zero → <b>220 Ω</b>. A bigger resistor lets less current through, so the LED is dimmer.</p>
- <table style="font-size:.8rem;border-collapse:collapse" id="ctab"></table></div>
-<div class="card"><h2>How a breadboard works</h2><p class="hint">
+ <table style="font-size:.8rem;border-collapse:collapse" id="ctab"></table></details>
+<details class="card"><summary>📖 How a breadboard works</summary><p class="hint">
  • Each numbered <b>row</b> of 5 holes (a–e) is joined by a metal strip inside. f–j is a separate strip.<br>
  • The gap in the middle splits the two halves.<br>
  • The long <b>+</b> and <b>−</b> rails run down the sides; use them for power and ground (GND).<br>
  • An LED has a long leg (+, anode) and short leg (−, cathode). Current only flows one way.<br>
  • Always add a <b>resistor</b> in series with an LED, or it will burn out!<br>
- • A button joins its two legs only while pressed.<br>• When an LED lights, the moving white dashes on the wires show the current flowing: out of the GPIO/+ side, through the LED (long leg → short leg), through the resistor, and back to GND.</p></div>
+ • A button joins its two legs only while pressed.<br>• When an LED lights, the moving white dashes on the wires show the current flowing: out of the GPIO/+ side, through the LED (long leg → short leg), through the resistor, and back to GND.</p></details>
 </div></div>
 <script>
 const S=document.getElementById('svg'),NS='http://www.w3.org/2000/svg';
@@ -322,15 +346,6 @@ function hole(id,x,y,hb,fill='#9a9488'){
   if(tool==='wire'&&!wStart){if(used(id))return msg('That hole is already used.');S.setPointerCapture(e.pointerId);drag=id;ptr=pos(id)}
   else clickHole(id)};
 }
-// where each leg joins the body of the part (the leg is drawn from its hole to here)
-function att(p,i,ax,ay){switch(p.t){
- case 'led':return [ax+18,ay+5+i*10];
- case 'rgb':return [ax+25,ay+24+i*6];
- case 'buz':return [ax+14,ay+14+i*16];
- case 'btn':return [ax+5+(i>>1)*12,ay+14+(i&1)*16];
- case 'tilt':return [ax+13,ay+8+i*28];
- case 'reed':return [ax,ay+12+i*42];
- default:return [ax+8,ay+i*22]}}
 const PINC=n=>/^(VCC|V\+|\+)/.test(n)?'#ff9c9c':/^(GND|−)/.test(n)?'#9cc4ff':n==='Red'?'#ff8a8a':n==='Green'?'#8ce99a':n==='Blue'?'#8ab4ff':'#e8e8e8';
 const arc=(x,y,r)=>`M${x+r*.7},${y-r*.7} A${r},${r} 0 0 1 ${x+r*.7},${y+r*.7}`;
 function drawPart(p,par=S){
@@ -363,87 +378,152 @@ function drawPart(p,par=S){
   g.onpointerdown=e=>{if(tool==='del'){e.preventDefault();return remove(p)}
    startOp(e,{kind:'move',p,h0:nearMain(svgPt(e))});if(p.t==='btn'||p.t==='touch'){p.down=true;tick()}};}
 }
+// where each leg joins the body of the part (the leg is drawn from its hole to here)
+function att(p,i,ax,ay){switch(p.t){
+ case 'led':return [ax+14,ay+7+i*8];
+ case 'rgb':return [ax+18,ay+25+i*5.3];
+ case 'buz':return [ax+12,ay+12+i*20];
+ case 'btn':return [ax+3+(i>>1)*16,ay+12+(i&1)*20];
+ case 'tilt':return [ax+16,ay+8+i*28];
+ case 'reed':return [ax,ay+12+i*42];
+ default:return [ax,ay+i*22]}}   // modules: their header pins sit right in the holes
+// sizes of the module boards [width, height]
+const MSZ={pir:[100,86],ldr:[122,62],sonar:[82,142],sound:[124,62],touch:[66,60],line:[124,62],flame:[118,62],obstacle:[118,62],water:[140,58],traffic:[50,98],fan:[86,74],servo:[134,60]};
 function body(p,D,g,ax,ay,A,T,lp){
  const t=p.t,flow=(...pts)=>flowEl('M'+pts.join(' L'),false,g,3);
- if(t==='led'){const on=ledOn[p.id],mx=ax+22,my=ay+11;
-  if(on)el('circle',{cx:mx,cy:my,r:24,fill:p.c,opacity:.4*on,'pointer-events':'none'},g);
-  el('circle',{cx:mx,cy:my,r:12,fill:p.burnt?'#333':p.c,opacity:on?.35+.65*on:.4,stroke:'#0004'},g);
-  el('line',{x1:mx+8,y1:my-8,x2:mx+8,y2:my+8,stroke:'#0005','stroke-width':2},g);
-  if(on)flow(lp(0),A[0],A[1],lp(1));
-  T(mx+16,ay+4,'+ long',{fill:'#c00'});T(mx+16,ay+26,'− short',{fill:'#036'});
- }else if(t==='rgb'){const c=rgbOn[p.id]||[0,0,0],lit=Math.max(...c),cx=ax+40,cy=ay+33;
-  const mix=lit?`rgb(${c.map(v=>Math.round(255*v/lit)).join(',')})`:'#e8eef5';
-  if(lit)el('circle',{cx,cy,r:30,fill:mix,opacity:.45*lit,'pointer-events':'none'},g);
-  el('circle',{cx,cy,r:15,fill:p.burnt?'#333':mix,opacity:lit?.55+.45*lit:.9,stroke:'#0004'},g);
-  el('line',{x1:cx+11,y1:cy-10,x2:cx+11,y2:cy+10,stroke:'#0004','stroke-width':2},g);
+ const R_=(x,y,w,h,a={})=>el('rect',{x,y,width:w,height:h,...a},g),C_=(cx,cy,r,a={})=>el('circle',{cx,cy,r,...a},g),P_=(d,a={})=>el('path',{d,...a},g);
+ const real=!p.icon&&!p.ghost,pw=real&&curFull&&D.mod?powered(curFull,p):false,lit=real&&!!modOut[p.id];
+ if(t==='led'){const on=ledOn[p.id],my=ay+11,x=ax+14,col=p.burnt?'#333':p.c;
+  // a 5 mm LED seen from the side: the rim (flat on the − side), then the clear dome
+  if(on)C_(x+17,my,26,{fill:p.c,opacity:.45*on,'pointer-events':'none'});
+  P_(`M${x},${my-9} h4 v16 h-4 z`,{fill:col,stroke:'#0006'});
+  P_(`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`,{fill:col,opacity:on?.8+.2*on:.62,stroke:'#0006'});
+  P_(`M${x+4},${my+1} h6 v4.5 h-6 z`,{fill:'#0003'});R_(x+4,my-3.5,6,1.6,{fill:'#0003'});
+  P_(`M${x+4},${my-7.5} h10 a7.5,7.5 0 0 1 0,15 h-10 z`,{fill:'url(#gShine)'});
+  if(on){C_(x+15,my,5,{fill:'#fff',opacity:.55*on});flow(lp(0),A[0],A[1],lp(1))}
+  T(ax+39,ay+4,'+ long',{fill:'#c00'});T(ax+39,ay+26,'− short',{fill:'#036'});
+ }else if(t==='rgb'){const c=rgbOn[p.id]||[0,0,0],L=Math.max(...c),x=ax+18,cy=ay+33;
+  const mix=L?`rgb(${c.map(v=>Math.round(255*v/L)).join(',')})`:'#eef1f4';
+  if(L)C_(x+20,cy,32,{fill:mix,opacity:.45*L,'pointer-events':'none'});
+  P_(`M${x},${cy-12} h4 v22 h-4 z`,{fill:'#e9edf1',stroke:'#0004'});
+  P_(`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`,{fill:mix,opacity:L?.75+.25*L:.95,stroke:'#0004'});
+  P_(`M${x+4},${cy-10} h12 a10,10 0 0 1 0,20 h-12 z`,{fill:'url(#gShine)'});
+  if(L)C_(x+15,cy,5,{fill:'#fff',opacity:.6*L});
   [0,2,3].forEach((i,j)=>{if(c[j])flow(lp(i),A[i],A[1],lp(1))});
   ['R','−','G','B'].forEach((n,i)=>T(ax+6,ay+i*22-4,n,{fill:['#c00','#036','#080','#04c'][i],'font-size':8}));
- }else if(t==='buz'){const mx=ax+20,my=ay+22,on=buzOn[p.id];
-  el('circle',{cx:mx,cy:my,r:18,fill:'#1d1d1d',stroke:'#000'},g);el('circle',{cx:mx,cy:my,r:4,fill:'#444'},g);
-  T(mx-4,my-6,'+',{fill:'#f66','font-size':11});
+ }else if(t==='buz'){const mx=ax+22,my=ay+22,on=buzOn[p.id];
+  // active buzzer from above: black can, sealed top with a small sound hole
+  C_(mx,my,19,{fill:'url(#gBlack)',stroke:'#000'});C_(mx,my,15,{fill:'none',stroke:'#2c2c2c','stroke-width':1.5});
+  C_(mx,my,3,{fill:'#000',stroke:'#444'});T(mx-11,my-6,'+',{fill:'#ddd','font-size':11});
   if(on){for(const r of[24,31])el('path',{d:arc(mx,my,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);flow(lp(0),A[0],A[1],lp(1))}
-  T(mx+20,ay+4,'+ long',{fill:'#c00'});T(mx+20,ay+48,'− short',{fill:'#036'});
- }else if(t==='btn'){
-  el('rect',{x:ax-2,y:ay+6,width:26,height:32,rx:3,fill:'#555',stroke:'#222'},g);
-  el('circle',{cx:ax+11,cy:ay+22,r:9,fill:p.down?'#700':'#c22',stroke:'#500'},g);
- }else if(t==='tilt'){const cx=ax+20,cy=ay+22,closed=D.sw(p);
+  T(mx+22,ay+4,'+ long',{fill:'#c00'});T(mx+22,ay+48,'− short',{fill:'#036'});
+ }else if(t==='btn'){const cx=ax+11,cy=ay+22;
+  // tactile push button: black base, metal top plate, round cap
+  R_(cx-14,cy-16,28,32,{rx:2,fill:'#1b1b1b'});R_(cx-12,cy-13,24,26,{rx:2,fill:'url(#gMetal)',stroke:'#8a8f94'});
+  for(const [dx,dy] of[[-9,-10],[9,-10],[-9,10],[9,10]])C_(cx+dx,cy+dy,1.5,{fill:'#7a8085'});
+  C_(cx,cy,8.5,{fill:p.down?'#6d1010':'#c62828',stroke:'#4a0909','stroke-width':1.5});if(!p.down)C_(cx-2.5,cy-2.5,3,{fill:'#fff',opacity:.35});
+ }else if(t==='tilt'){const cx=ax+22,cy=ay+22,closed=D.sw(p);
+  // SW-520D ball tilt switch: a small metal can with two legs
   const b=el('g',{transform:p.on?`rotate(35 ${cx} ${cy})`:''},g);
-  el('rect',{x:cx-8,y:ay+4,width:16,height:36,rx:6,fill:'#222',stroke:'#000'},b);el('circle',{cx,cy:p.on?ay+12:ay+33,r:5,fill:'#ccc'},b);
-  T(cx+14,cy+3,closed?'upright: ON':'tilted: OFF',{fill:'#333'});
+  el('rect',{x:cx-7,y:ay+4,width:14,height:36,rx:3,fill:'url(#gCyl)',stroke:'#0b0f0f'},b);el('rect',{x:cx-7,y:ay+35,width:14,height:5,rx:1,fill:'#111'},b);
+  T(cx+12,cy+3,closed?'upright: ON':'tilted: OFF',{fill:'#333'});
  }else if(t==='reed'){const closed=D.sw(p),y1=ay+12,y2=ay+54,m=(y1+y2)/2;
-  el('rect',{x:ax-6,y:y1,width:12,height:y2-y1,rx:6,fill:'#cfe8ff',opacity:.85,stroke:'#7aa7c7'},g);
-  el('line',{x1:ax,y1,x2:ax-(closed?0:2),y2:m+(closed?2:-3),stroke:'#8a6d3b','stroke-width':2},g);
-  el('line',{x1:ax,y1:y2,x2:ax+(closed?0:2),y2:m+(closed?-2:3),stroke:'#8a6d3b','stroke-width':2},g);
-  if(p.on){el('rect',{x:ax+12,y:m-8,width:12,height:16,fill:'#d33'},g);el('rect',{x:ax+24,y:m-8,width:12,height:16,fill:'#36c'},g);T(ax+15,m+4,'N',{fill:'#fff'});T(ax+27,m+4,'S',{fill:'#fff'})}
+  // reed switch: two springy metal reeds sealed in a glass tube
+  R_(ax-6,y1,12,y2-y1,{rx:6,fill:'url(#gGlass)',stroke:'#86b7a0'});
+  el('line',{x1:ax,y1,x2:ax-(closed?0:2.5),y2:m+(closed?3:-3),stroke:'#7d7d7d','stroke-width':2.5},g);
+  el('line',{x1:ax,y1:y2,x2:ax+(closed?0:2.5),y2:m+(closed?-3:3),stroke:'#7d7d7d','stroke-width':2.5},g);
+  if(p.on){R_(ax+12,m-8,13,16,{fill:'#d33'});R_(ax+25,m-8,13,16,{fill:'#36c'});T(ax+15,m+4,'N',{fill:'#fff'});T(ax+28,m+4,'S',{fill:'#fff'})}
   T(ax+10,y2+12,closed?'closed':'open',{fill:'#333'});
- }else if(D.mod){const n=p.L.length,w=D.w||64,top=ay-12,bot=ay+(n-1)*22+12,bx=ax+8,cx=bx+w-24,cy=(top+bot)/2;
-  if(t==='servo'){el('rect',{x:bx,y:top,width:w,height:bot-top,rx:6,fill:'#1d5fbf',stroke:'#0f3a80'},g);
-   const hx=bx+w-28,hy=cy,ang=p.ang||0;el('circle',{cx:hx,cy:hy,r:14,fill:'#2a6fd6',stroke:'#0f3a80'},g);
-   const hg=el('g',{transform:`rotate(${ang} ${hx} ${hy})`},g);
-   el('rect',{x:hx-5,y:hy-30,width:10,height:34,rx:5,fill:'#fff',stroke:'#999'},hg);el('circle',{cx:hx,cy:hy-24,r:2,fill:'#bbb'},hg);
-   el('circle',{cx:hx,cy:hy,r:5,fill:'#eee',stroke:'#999'},g);T(bx+22,bot-4,'SERVO',{fill:'#cfe0ff','font-size':7});
-   T(bx,bot+12,Math.round(ang)+'°',{fill:'#333','font-size':10});
-  }else{el('rect',{x:bx,y:top,width:w,height:bot-top,rx:4,fill:D.col||'#1d4fb8',stroke:'#0003'},g);
-   if(t==='traffic'){const on=trafOn[p.id]||[0,0,0];
-    ['#ff2a2a','#ffb000','#19d040'].forEach((c,i)=>{const y=ay+i*22;if(on[i]){el('circle',{cx:bx+29,cy:y,r:14,fill:c,opacity:.45*on[i],'pointer-events':'none'},g);flow(lp(i),A[i])}
-     el('circle',{cx:bx+29,cy:y,r:8,fill:c,opacity:on[i]?.4+.6*on[i]:.3,stroke:'#000'},g)});
-    if(on.some(Boolean))flow(A[3],lp(3));
-   }else if(t==='fan'){const on=fanOn[p.id];el('circle',{cx,cy,r:21,fill:'#333'},g);
-    const fg=el('g',on?{class:'spin',style:`animation-delay:-${performance.now()%500}ms`}:{},g);el('circle',{cx,cy,r:20,fill:'none'},fg);
-    for(const a of[0,120,240])el('ellipse',{cx,cy:cy-10,rx:6,ry:10,fill:'#9ad',transform:`rotate(${a} ${cx} ${cy})`},fg);
-    el('circle',{cx,cy,r:4,fill:'#ccc'},g);T(bx,bot+12,on?'🌀 spinning':'stopped',{fill:'#333','font-size':10});
-   }else{const s=DECO[t](g,cx,cy,p,D.out?D.out(p):0);if(s)T(bx,bot+12,s,{fill:'#333','font-size':10})}
-   if(D.out)el('circle',{cx:bx+w-7,cy:top+7,r:3.5,fill:modOut[p.id]?'#ff3b3b':'#5a2a2a',stroke:'#0006'},g);
-  }
-  D.pins.forEach((n,i)=>T(bx+3,ay+i*22+3,n,{fill:'#fff','font-size':7.5}));
+ }else if(D.mod){
+  const n=p.L.length,[W,H]=MSZ[t],pc=ay+(n-1)*11,top=pc-H/2,bot=pc+H/2,x0=ax+5;
+  if(t!=='servo')R_(x0,top,W,H,{rx:4,fill:D.col||'#1a4fb5',stroke:'#0004','stroke-width':1.5});
+  const s=MOD[t]({g,R_,C_,P_,T,x0,top,W,H,pc,p,pw,lit,ax,ay,flow,lp,A});
+  if(t==='servo')D.pins.forEach((nm,i)=>T(ax+9,ay+i*22-4,nm,{fill:'#222','font-size':7,stroke:'#fff','stroke-width':2.5,'paint-order':'stroke'}));
+  else{R_(ax-5,ay-6,10,(n-1)*22+12,{rx:1.5,fill:'#161616'});
+   D.pins.forEach((nm,i)=>{R_(ax-2,ay+i*22-2,4,4,{fill:'url(#gGold)'});T(ax+8,ay+i*22+2.5,nm,{fill:'#fff','font-size':6.5})})}
+  if(s)T(x0,bot+12,s,{fill:'#333','font-size':10});
  }
 }
-// pictures on the sensor boards; each returns the status text shown underneath
-const DECO={
- pir(g,x,y,p,on){if(on)el('circle',{cx:x,cy:y,r:27,fill:'#ff4d4d',opacity:.35,'pointer-events':'none'},g);
-  el('circle',{cx:x,cy:y,r:19,fill:'#f4f4f0',stroke:'#bbb'},g);
-  for(const d of[-10,0,10]){el('line',{x1:x+d,y1:y-17,x2:x+d,y2:y+17,stroke:'#ccc'},g);el('line',{x1:x-17,y1:y+d,x2:x+17,y2:y+d,stroke:'#ccc'},g)}
-  return on?'👋 motion':'no motion'},
- ldr(g,x,y,p){el('circle',{cx:x,cy:y,r:11,fill:'#e2a23b',stroke:'#9a6a1f'},g);
-  el('path',{d:`M${x-7},${y-4} h4 v8 h4 v-8 h4 v8`,stroke:'#7a2b10','stroke-width':1.5,fill:'none'},g);
-  return (p.level>=50?'☀️ ':'🌙 ')+p.level+'%'},
- sonar(g,x,y,p){for(const d of[-15,15]){el('circle',{cx:x,cy:y+d,r:13,fill:'#cfd3d6',stroke:'#888','stroke-width':2},g);el('circle',{cx:x,cy:y+d,r:8,fill:'#555'},g)}
+// small parts used on many sensor boards
+function bits(o){const {R_,C_,P_,T}=o;return {
+ pot:(x,y)=>{R_(x-8,y-8,16,16,{rx:2,fill:'#2f6fe0',stroke:'#173b85'});C_(x,y,5.5,{fill:'#f4f4f4',stroke:'#999'});P_(`M${x-3.5},${y}h7M${x},${y-3.5}v7`,{stroke:'#777','stroke-width':1.6})},
+ chip:(x,y,lbl='LM393')=>{for(let i=0;i<4;i++){R_(x+2.5+i*5,y-2.2,2,2.5,{fill:'#c9c9c9'});R_(x+2.5+i*5,y+10,2,2.5,{fill:'#c9c9c9'})}R_(x,y,22,10,{rx:1,fill:'#151515'});T(x+2,y+6.5,lbl,{fill:'#bbb','font-size':4.5,'font-weight':400})},
+ res:(x,y)=>{R_(x,y,7,3.5,{fill:'#1d1d1d'});R_(x,y,1.6,3.5,{fill:'#d0d0d0'});R_(x+5.4,y,1.6,3.5,{fill:'#d0d0d0'})},
+ sled:(x,y,col,on)=>{if(on)C_(x+3.5,y+1.75,7,{fill:col,opacity:.5,'pointer-events':'none'});R_(x,y,7,3.5,{fill:on?col:'#e8e8e8',stroke:'#999','stroke-width':.5})},
+ hole:(x,y)=>C_(x,y,4.5,{fill:'#f4f4f4',stroke:'#d8b545','stroke-width':2}),
+ silk:(x,y,t,sz=5.5)=>T(x,y,t,{fill:'#fff','font-size':sz,'font-weight':600}),
+ led5:(x,y,dark)=>{P_(`M${x},${y-6} h3 v12 h-3 z`,{fill:dark?'#111':'#dfe8f5',stroke:'#0005'});
+  P_(`M${x+3},${y-5} h7 a5,5 0 0 1 0,10 h-7 z`,{fill:dark?'url(#gBlack)':'#e9f0fb',stroke:'#0005'});P_(`M${x+3},${y-5} h7 a5,5 0 0 1 0,10 h-7 z`,{fill:'url(#gShine)'})},
+}}
+// the common blue LM393 comparator boards: header, trim pot, chip, two LEDs (power + output)
+function lm393(o){const b=bits(o),{x0,pc,pw,lit}=o;b.pot(x0+30,pc-13);b.chip(x0+19,pc+5);b.res(x0+48,pc-20);b.res(x0+48,pc-11);b.res(x0+48,pc+15);
+ b.sled(x0+58,pc-19,'#ff3030',pw);b.sled(x0+58,pc+15,'#2fe05a',lit);b.silk(x0+57,pc-23,'PWR',4);b.silk(x0+57,pc+25,'DO',4);return b}
+const MOD={
+ pir(o){const {R_,C_,x0,pc,p}=o,on=pulseOn(p),cx=x0+58;   // HC-SR501: a 23 mm Fresnel dome on a square holder covers almost all of the board
+  R_(x0+17,pc-41,82,82,{rx:5,fill:'#e6e4dc',stroke:'#c6c3b8'});
+  C_(cx,pc,38,{fill:'url(#gDome)',stroke:'#bdb9ad'});C_(cx,pc,38,{fill:'url(#pFres)',opacity:.9});
+  C_(cx,pc,26,{fill:'none',stroke:'#d8d5cc'});C_(cx,pc,13,{fill:'none',stroke:'#d8d5cc'});
+  if(on){C_(cx,pc,46,{fill:'#ff4d4d',opacity:.22,'pointer-events':'none'});C_(cx,pc,38,{fill:'#ff4d4d',opacity:.18})}
+  return on?'👋 motion!':'no motion'},
+ ldr(o){const {C_,P_,x0,W,pc,p}=o;const b=lm393(o);b.hole(x0+80,pc);const x=x0+W-15;   // light-dependent resistor (photocell) at the end
+  C_(x,pc,10.5,{fill:'#e3a046',stroke:'#7a4a14','stroke-width':1.5});
+  P_(`M${x-7},${pc-5} h12 M${x-5},${pc-2.5} h12 M${x-7},${pc} h12 M${x-5},${pc+2.5} h12 M${x-7},${pc+5} h12`,{stroke:'#6b2b0c','stroke-width':1.3});
+  C_(x,pc,10.5,{fill:'#fff',opacity:p.level/400});
+  return (p.level>=50?'☀️ ':'🌙 ')+p.level+'% light'},
+ sonar(o){const {R_,C_,T,x0,pc,p}=o;const b=bits(o),cx=x0+50;   // HC-SR04: two ultrasonic transducers (T sends, R listens) and a crystal
+  for(const [dy,l] of[[-36,'T'],[36,'R']]){C_(cx,pc+dy,26,{fill:'url(#gCan)',stroke:'#6d7378'});C_(cx,pc+dy,20,{fill:'url(#pMesh)',stroke:'#555'});b.silk(cx+22,pc+dy+(dy<0?-20:24),l,8)}
+  R_(cx-12,pc-5,24,10,{rx:5,fill:'url(#gMetal)',stroke:'#888'});b.silk(x0+18,pc+62,'HC-SR04',6);
   return '📏 '+p.dist+' cm'},
- sound(g,x,y,p,on){el('rect',{x:x-22,y:y-22,width:10,height:10,fill:'#2a63d6',stroke:'#fff'},g);
-  el('circle',{cx:x+2,cy:y+4,r:13,fill:'#cfd3d6',stroke:'#777','stroke-width':2},g);el('circle',{cx:x+2,cy:y+4,r:8,fill:'#222'},g);
-  if(on)for(const r of[18,24])el('path',{d:arc(x+2,y+4,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);
+ sound(o){const {R_,C_,x0,W,pc,lit}=o;const b=bits(o);   // KY-038 style: multi-turn trim pot, LM393, electret microphone
+  R_(x0+20,pc-24,30,11,{rx:1,fill:'#2a62d8',stroke:'#173b85'});C_(x0+24,pc-18.5,3.5,{fill:'url(#gGold)',stroke:'#8a6a1a'});
+  b.chip(x0+22,pc+6);b.res(x0+56,pc-12);b.res(x0+56,pc-4);b.sled(x0+58,pc-22,'#ff3030',o.pw);b.sled(x0+58,pc+16,'#2fe05a',lit);b.hole(x0+76,pc+14);
+  const mx=x0+W-17;C_(mx,pc,15,{fill:'url(#gCan)',stroke:'#6d7378'});C_(mx,pc,10.5,{fill:'url(#pMesh)'});
+  const on=pulseOn(o.p);if(on)for(const r of[20,27])el('path',{d:arc(mx,pc,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},o.g);
   return on?'👏 heard it!':'quiet'},
- touch(g,x,y,p,on){el('circle',{cx:x,cy:y,r:17,fill:on?'#ffe08a':'#e6c35c',stroke:'#7a5a10','stroke-width':2},g);el('circle',{cx:x,cy:y,r:10,fill:'none',stroke:'#7a5a10'},g);
-  if(on)el('text',{x:x-10,y:y+7,'font-size':19,'pointer-events':'none'},g).textContent='👆';return on?'touched':'not touched'},
- line(g,x,y,p,on){el('rect',{x:x-8,y:y-17,width:16,height:34,rx:2,fill:'#111'},g);el('circle',{cx:x,cy:y-8,r:5,fill:'#58a6ff'},g);el('circle',{cx:x,cy:y+8,r:5,fill:'#333',stroke:'#888'},g);
-  return on?'⚫ on the line':'⚪ white floor'},
- flame(g,x,y,p,on){el('path',{d:`M${x-7},${y+14} v-14 a7,7 0 0 1 14,0 v14 z`,fill:'#111',stroke:'#555'},g);
-  if(on)el('text',{x:x+4,y:y-6,'font-size':20,'pointer-events':'none'},g).textContent='🔥';return on?'🔥 flame!':'no flame'},
- obstacle(g,x,y,p,on){for(const d of[-11,11])el('rect',{x:x+2,y:y+d-6,width:18,height:12,rx:5,fill:d<0?'#e9f2ff':'#222',stroke:'#666'},g);
-  if(on)el('text',{x:x+20,y:y+7,'font-size':17,'pointer-events':'none'},g).textContent='✋';return on?'object!':'clear'},
- water(g,x,y,p,on){el('rect',{x:x-14,y:y-22,width:32,height:44,rx:3,fill:'#a31515'},g);
-  for(let i=0;i<5;i++)el('line',{x1:x-11+(i%2?4:0),y1:y-17+i*8.5,x2:x+15-(i%2?0:4),y2:y-17+i*8.5,stroke:'#e6e6e6','stroke-width':2.5},g);
-  if(on)el('text',{x:x-6,y:y+6,'font-size':15,'pointer-events':'none'},g).textContent='💧';return on?'💧 wet':'dry'},
+ touch(o){const {C_,T,x0,pc,p,lit}=o;const b=bits(o),on=!!(p.down||p.on),cx=x0+38;   // TTP223: the circle on the front is the touch pad
+  C_(cx,pc,20,{fill:'#d24040',stroke:'#ffd9d9','stroke-width':2});C_(cx,pc,13,{fill:on?'#ff8d8d':'#bf3030'});
+  b.sled(x0+50,pc-27,'#ff3030',lit);if(on)el('text',{x:cx-10,y:pc+8,'font-size':20,'pointer-events':'none'},o.g).textContent='👆';
+  return on?'touched':'not touched'},
+ line(o){const {R_,C_,x0,W,pc,p}=o;lm393(o).hole(x0+80,pc);   // TCRT5000: IR LED (blue-ish) and IR detector (black) in one black block
+  R_(x0+W-24,pc-17,18,34,{rx:2,fill:'#141414'});C_(x0+W-15,pc-8,5.5,{fill:'#4f80e6',stroke:'#24458c'});C_(x0+W-15,pc+8,5.5,{fill:'#050505',stroke:'#555'});
+  return p.on?'⚫ on the black line':'⚪ white floor'},
+ flame(o){const {P_,x0,W,pc,p}=o;const b=lm393(o);b.hole(x0+78,pc);   // flame sensor: a black 5 mm IR receiver sticking out of the end
+  P_(`M${x0+W-4},${pc-2} h6 M${x0+W-4},${pc+2} h6`,{stroke:'#aaa','stroke-width':1.5});b.led5(x0+W+2,pc,true);
+  if(p.on)el('text',{x:x0+W+16,y:pc+7,'font-size':18,'pointer-events':'none'},o.g).textContent='🔥';
+  return p.on?'🔥 flame!':'no flame'},
+ obstacle(o){const {x0,W,pc,p}=o;const b=lm393(o);b.hole(x0+78,pc);   // IR obstacle sensor: clear IR LED shines, black receiver sees the reflection
+  b.led5(x0+W-2,pc-10,false);b.led5(x0+W-2,pc+10,true);
+  if(p.on)el('text',{x:x0+W+14,y:pc+7,'font-size':17,'pointer-events':'none'},o.g).textContent='✋';
+  return p.on?'object in front!':'clear'},
+ water(o){const {R_,x0,W,top,H,pc,p,pw}=o;const b=bits(o);   // water-level sensor: interleaved bare traces; water between them conducts
+  b.res(x0+27,pc-10);b.res(x0+27,pc+3);R_(x0+27,pc+12,6,5,{fill:'#111'});b.sled(x0+27,top+5,'#ff3030',pw);
+  const y0=top+6,dy=(H-12)/9;for(let i=0;i<10;i++){const y=y0+i*dy;R_(i%2?x0+48:x0+42,y-1.2,W-54,2.4,{fill:'#dcdcdc'})}
+  R_(x0+41,y0-1,2.4,dy*8+2,{fill:'#dcdcdc'});R_(x0+W-8,y0+dy-1,2.4,dy*8+2,{fill:'#dcdcdc'});
+  if(p.on){R_(x0+44,pc-4,W-54,H/2,{rx:8,fill:'#3fa9ff',opacity:.35});el('text',{x:x0+W/2+8,y:pc+18,'font-size':14,'pointer-events':'none'},o.g).textContent='💧'}
+  return p.on?'💧 wet':'dry'},
+ traffic(o){const {C_,x0,pc,p,ay,flow,lp,A}=o;const on=trafOn[p.id]||[0,0,0];   // traffic-light module: three 8 mm LEDs with resistors built in
+  ['#ff2a2a','#ffc400','#19d040'].forEach((c,i)=>{const y=pc-29+i*29,cx=x0+32;
+   if(on[i]){C_(cx,y,17,{fill:c,opacity:.45*on[i],'pointer-events':'none'});flow(lp(i),A[i])}
+   C_(cx,y,11,{fill:c,opacity:on[i]?.45+.55*on[i]:.35,stroke:'#000'});C_(cx,y,11,{fill:'url(#gShine)'});C_(cx-3,y-3,2.5,{fill:'#fff',opacity:on[i]?.8:.4})});
+  if(on.some(Boolean))flow(A[3],lp(3));return ''},
+ fan(o){const {R_,C_,x0,pc,p}=o;const b=bits(o),on=fanOn[p.id],cx=x0+54;   // motor module with a propeller
+  b.chip(x0+58,pc+22,'L9110');b.sled(x0+70,pc-33,'#ff3030',o.pw);
+  const fg=el('g',on?{class:'spin',style:`animation-delay:-${performance.now()%500}ms`}:{},o.g);el('circle',{cx,cy:pc,r:34,fill:'none'},fg);
+  for(const a of[0,120,240])el('path',{d:`M${cx},${pc} C${cx-9},${pc-12} ${cx-7},${pc-32} ${cx},${pc-34} C${cx+8},${pc-30} ${cx+5},${pc-12} ${cx},${pc} z`,fill:'#f4f4f4',stroke:'#aaa',opacity:.92,transform:`rotate(${a} ${cx} ${pc})`},fg);
+  C_(cx,pc,8,{fill:'url(#gCan)',stroke:'#777'});C_(cx,pc,2.5,{fill:'#555'});
+  return on?'🌀 spinning':'stopped'},
+ servo(o){const {g,R_,C_,P_,T,x0,pc,p,ax,ay}=o,ang=p.ang||0;   // SG90: blue case with mounting ears, white horn; brown/red/orange cable to a 3-pin plug
+  R_(ax-5,ay-7,10,58,{rx:1.5,fill:'#161616'});
+  ['#7a4a1e','#d33','#f39c12'].forEach((c,i)=>P_(`M${ax+5},${ay+i*22} C${ax+18},${ay+i*22} ${ax+16},${pc-4+i*4} ${x0+26},${pc-4+i*4}`,{stroke:c,'stroke-width':3,fill:'none'}));
+  const bx=x0+26;R_(bx,pc-9,108,18,{rx:3,fill:'#3f7be0',stroke:'#1f4fb0'});C_(bx+6,pc,2.5,{fill:'#e9e7df'});C_(bx+102,pc,2.5,{fill:'#e9e7df'});
+  R_(bx+15,pc-21,78,42,{rx:3,fill:'url(#gServo)',stroke:'#173f91'});
+  T(bx+20,pc+4,'SG90',{fill:'#e6efff','font-size':9});T(bx+20,pc+14,'9g servo',{fill:'#cfe0ff','font-size':6,'font-weight':400});
+  const hx=bx+72;C_(hx,pc,13,{fill:'#5590ee',stroke:'#173f91'});
+  const hg=el('g',{transform:`rotate(${ang} ${hx} ${pc})`},g);
+  el('path',{d:`M${hx-6},${pc} L${hx-3},${pc-31} a3,3 0 0 1 6,0 L${hx+6},${pc} a6,6 0 0 1 -12,0 z`,fill:'#fbfbf8',stroke:'#aaa'},hg);
+  for(const d of[10,17,24])el('circle',{cx:hx,cy:pc-d,r:1.1,fill:'#bbb'},hg);
+  C_(hx,pc,3,{fill:'#ddd',stroke:'#999'});
+  return Math.round(ang)+'°'},
 };
 // ---------- Raspberry Pi 5 (GPIO header on the right edge, USB/Ethernet at the bottom) ----------
 // A photo of a real Raspberry Pi 5, straightened using its four mounting holes (GPIO header on the right, pin 1 at the top).
@@ -610,7 +690,8 @@ let sctlKey='';
 function sensorPanel(){
  const list=parts.filter(p=>isSensor(p.t)),key=list.map(p=>p.id+p.t+p.at+(p.on?1:0)).join(),box=document.getElementById('sctl');
  if(key===sctlKey)return;sctlKey=key;box.innerHTML='';
- if(list.length)box.insertAdjacentHTML('beforeend','<div class="hint" style="margin-top:8px"><b>Sensor controls</b> – change what the sensors "see":</div>');
+ document.getElementById('sctlcard').style.display=list.length?'':'none';
+ if(list.length)box.insertAdjacentHTML('beforeend','<div class="hint"><b>Sensor controls</b> – change what the sensors "see":</div>');
  for(const p of list)box.appendChild(ctlFor(p,true));
 }
 function ctlFor(p,where){const D=CAT[p.t],[kind,label_,a,b,unit,field]=D.ctl,d=document.createElement('div');d.className='sc';
@@ -723,8 +804,8 @@ for i in range(5):
     buzzer.off()
     sleep(0.7)
 print("Done beeping!")`},
- {n:'8. Motion alarm (PIR sensor)',d:'A PIR motion sensor: VCC to the + rail (3V3), GND to the − rail, OUT to GP4. Click the sensor or press 👋 Wave hand to trigger it.',
-  parts:[...pwr,SEN('pir','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'red','#2aa7df')],
+ {n:'8. Motion alarm (PIR sensor)',d:'A PIR motion sensor (HC-SR501) needs at least 4.5 V, so the + rail is fed from 5V here. VCC to the + rail, GND to the − rail, OUT to GP4. Click the sensor or press 👋 Wave hand to trigger it.',
+  parts:[W('P:R0','L+:1','#e33'),W(GND,'L-:1','#111'),SEN('pir','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'red','#2aa7df')],
   code:`from gpiozero import MotionSensor, LED
 from signal import pause
 
@@ -894,7 +975,7 @@ const editor=CodeMirror.fromTextArea(codeEl,{mode:'python',autoCloseBrackets:{pa
  extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelection('add'):cm.replaceSelection('    ','end'),'Shift-Tab':cm=>cm.indentSelection('subtract'),'Ctrl-Enter':()=>runPython(),'Cmd-Enter':()=>runPython()}});
 let errLine=null;const clearErr=()=>{if(errLine!==null){editor.removeLineClass(errLine,'background','turtle-error-line');errLine=null}};
 const markErr=n=>{clearErr();if(n>0&&n<=editor.lineCount()){errLine=n-1;editor.addLineClass(errLine,'background','turtle-error-line');editor.scrollIntoView({line:errLine,ch:0},60)}};
-editor.on('change',clearErr);
+editor.on('change',clearErr);addEventListener('resize',()=>editor.refresh());
 function showProj(){const p=PROJ[ps.value];document.getElementById('desc').textContent=p.d;editor.setValue(p.code);clearErr();stop()}
 document.getElementById('reset').onclick=()=>{editor.setValue(PROJ[ps.value].code)};
 ps.onchange=showProj;
