@@ -6,7 +6,24 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:12px 16px;background:#1a8f5a;color:#fff}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;opacity:.9}
 .wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px}
-.board{flex:1 1 700px;max-width:1040px;align-self:flex-start;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002}
+.board{flex:1 1 900px;max-width:1280px;align-self:flex-start;background:var(--panel);border-radius:12px;padding:8px;box-shadow:0 1px 4px #0002;display:flex;flex-wrap:wrap;gap:8px}
+#svg{flex:1 1 600px;min-width:0;width:auto}
+#partsbox{flex:0 0 232px;display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+#partsbox h3{margin:2px 0 0;font-size:.95rem}
+#ptabs{display:flex;gap:4px}#ptabs button{flex:1;padding:7px 2px;border:1px solid #bbb;border-radius:8px;background:#f1f1f1;cursor:pointer;font-weight:700;font-size:.8rem}
+#ptabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:430px;overflow:auto;padding:2px}
+.pcard{border:1px solid #ddd;border-radius:8px;background:#f8f8f8;padding:4px 3px;text-align:center;cursor:grab;touch-action:none;user-select:none}
+.pcard:hover{border-color:#2a6bff;background:#f0f5ff}.pcard.on{outline:3px solid #2a6bff}
+.pcard svg{width:100%;height:54px;pointer-events:none}
+.pcard b{display:block;font-size:.74rem;line-height:1.15}.pcard small{display:block;color:#777;font-size:.64rem;line-height:1.15}
+#props{border-top:1px solid #ddd;padding-top:6px}
+.phead{font-weight:800;font-size:.95rem;margin-bottom:4px}
+table.pins{border-collapse:collapse;width:100%;font-size:.76rem}table.pins td{border-top:1px solid #eee;padding:3px 2px;vertical-align:top}
+table.pins small{color:#777}.ok{color:#1a8f5a;font-weight:700}.bad{color:#c25400;font-weight:700}
+.pset{margin-top:6px;font-size:.8rem}.pset .sw{width:20px;height:20px;margin:2px}
+.pbar button,#props .sc button{margin:3px 3px 0 0;padding:5px 7px;border:1px solid #bbb;border-radius:7px;background:#fafafa;cursor:pointer;font-size:.78rem}
+.spin{animation:spin .5s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes spin{to{transform:rotate(360deg)}}
 .side{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002}
 .card h2{margin:0 0 8px;font-size:1rem}
@@ -61,7 +78,8 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 </head><body>
 <header><h1>Breadboard Simulator</h1><p>Build circuits, wire up the GPIO pins, and run the code. Hover any hole to see what it is connected to.</p></header>
 <div class="wrap">
-<div class="board"><svg id="svg" viewBox="-318 -22 1150 812"></svg></div>
+<div class="board"><svg id="svg" viewBox="-318 -22 985 812"></svg>
+ <div id="partsbox"><h3>Parts</h3><div id="ptabs"></div><div class="hint" style="font-size:.75rem">Drag a part onto the board, or click it and then click a hole.</div><div id="pgrid"></div><div id="props"></div></div></div>
 <div class="side">
  <div class="card"><h2>1. Choose a project</h2>
   <select id="proj"></select>
@@ -71,8 +89,8 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
  <div class="card"><h2>2. Tools</h2>
   <div class="tools" id="tools"></div>
   <div>Wire colour: <span id="wcol"></span></div>
-  <div>LED colour: <select id="ledc"><option value="red">Red</option><option value="#f5a300">Amber</option><option value="#19c040">Green</option><option value="#3a7bff">Blue</option></select>
-   &nbsp; Resistor: <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select>
+  <div>LED colour: <select id="ledc"></select>
+   &nbsp; Resistor: <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="470">470 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select>
    &nbsp; <label><input type="checkbox" id="sound" checked> 🔊 Sound</label></div>
   <p class="hint" id="toolhint"></p>
   <div id="sctl"></div>
@@ -120,34 +138,73 @@ function base(id){
  const i=COLS.indexOf(id[0]);return 'row'+id.slice(1)+(i<5?'L':'R');
 }
 const label=id=>id.startsWith('P:')?(id[2]==='L'?HL:HR)[+id.slice(3)]:id;
-let manual={},drag=null,ptr=null;let parts=[],tool='wire',wStart=null,hover=null,running=false,prog=null,state={},t0=0,lastIn={};
-const WC=['#111','#e33','#2aa7df','#f90','#7b3','#a4c','#fd0','#fff'];let wci=0,wireCol='#111';
-// rows each part's legs/pins use, counted down from the hole it is dropped on
-const SPAN={led:[0,1],res:[0,3],buz:[0,2],pir:[0,1,2],ldr:[0,1,2],sonar:[0,1,2,3]};
-const PINS={pir:['VCC','OUT','GND'],ldr:['VCC','OUT','GND'],sonar:['VCC','TRIG','ECHO','GND']};
-const isSensor=t=>t in PINS;
-const motionOn=p=>p.motionUntil&&performance.now()<p.motionUntil;
-function newPart(t,at){return {t,at,id:nid++,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value,level:70,dist:50}}
-function legs(p){
- if(p.t==='wire')return [p.a,p.b];
- const c=p.at[0],r=+p.at.slice(1);
- if(SPAN[p.t])return SPAN[p.t].map(o=>c+(r+o));
- if(p.t==='btn'){const i=COLS.indexOf(c),d=(i===4||i===9)?'?':COLS[i+1];return [p.at,c+(r+2),d+r,d+(r+2)]}
-}
+let manual={},drag=null,ptr=null;let parts=[],tool='wire',placeType=null,wStart=null,hover=null,running=false,prog=null,t0=0,lastIn={};
+const fresh=()=>({outs:{},pwm:{},servo:{}});let state=fresh();
+const WC=['#111','#e33','#2aa7df','#f90','#7b3','#a4c','#fd0','#fff'];let wireCol='#111';
+const LEDCOLS=[['red','Red'],['#f5a300','Amber'],['#ffd21a','Yellow'],['#19c040','Green'],['#3a7bff','Blue'],['#f2f2ff','White'],['#ff4fb0','Pink'],['#a04cff','Purple']];
+// ---------- holes ----------
+const isHole=id=>!!id&&!id.includes(':')&&COLS.includes(id[0])&&+id.slice(1)>=1&&+id.slice(1)<=ROWS;
+// move a hole id by dc columns and dr rows (rails and Pi pins only move up/down)
+function shiftHole(id,dc,dr){
+ if(!id)return null;
+ if(id.startsWith('P:')){const i=+id.slice(3)+dr;return i>=0&&i<HL.length?'P:'+id[2]+i:null}
+ if(id.includes(':')){const [k,r]=id.split(':');const n=+r+dr;return n>=1&&n<=ROWS?k+':'+n:null}
+ const ci=COLS.indexOf(id[0])+dc,r=+id.slice(1)+dr;return ci>=0&&ci<10&&r>=1&&r<=ROWS?COLS[ci]+r:null}
+const MAIN=[];for(let r=1;r<=ROWS;r++)for(const c of COLS)MAIN.push(c+r);
+const nearMain=([x,y])=>{let best=null,bd=1e9;for(const id of MAIN){const [hx,hy]=pos(id),d=Math.hypot(hx-x,hy-y);if(d<bd){bd=d;best=id}}return best};
+const holeDelta=(a,b)=>[COLS.indexOf(b[0])-COLS.indexOf(a[0]),+b.slice(1)-+a.slice(1)];
+const holeName=h=>h.startsWith('P:')?'Pi pin '+label(h):h.includes(':')?(h[1]==='+'?'+ rail':'− rail')+' '+h.split(':')[1]:h;
+// ---------- parts catalogue ----------
+// tpl = where each leg goes, as [columns right, rows down] from the hole the part is dropped on
+const M3=[[0,0],[0,1],[0,2]],M4=[[0,0],[0,1],[0,2],[0,3]];
+const pulseOn=p=>!!p.until&&performance.now()<p.until;
+const CAT={
+ led:{tab:'Basics',name:'LED',sub:'+ long leg · − short leg',pins:['+ long','− short'],tpl:[[0,0],[0,1]]},
+ rgb:{tab:'Basics',name:'RGB LED',sub:'4 legs: R · − · G · B',pins:['Red','− (long)','Green','Blue'],tpl:M4},
+ res:{tab:'Basics',name:'Resistor',sub:'no + or −',pins:['end 1','end 2'],tpl:[[0,0],[0,3]]},
+ btn:{tab:'Basics',name:'Push button',sub:'4 prongs',pins:['top-left','bottom-left','top-right','bottom-right'],tpl:[[0,0],[0,2],[1,0],[1,2]]},
+ buz:{tab:'Outputs',name:'Buzzer',sub:'+ long · − short',pins:['+ long','− short'],tpl:[[0,0],[0,2]]},
+ traffic:{tab:'Outputs',name:'Traffic lights',sub:'module: R · Y · G · GND',pins:['R','Y','G','GND'],tpl:M4,mod:1,w:42,col:'#222'},
+ servo:{tab:'Outputs',name:'Servo motor',sub:'GND · V+ · SIG',pins:['GND','V+','SIG'],tpl:M3,mod:1,w:86},
+ fan:{tab:'Outputs',name:'Fan (motor)',sub:'VCC · IN · GND',pins:['VCC','IN','GND'],tpl:M3,mod:1,col:'#b3261e'},
+ pir:{tab:'Sensors',name:'Motion (PIR)',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,col:'#1f7a3a',out:p=>pulseOn(p)?1:0,ctl:['pulse','👋 Wave hand',3000]},
+ ldr:{tab:'Sensors',name:'Light sensor',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,out:p=>p.level>=50?1:0,ctl:['slider','Light',0,100,'%','level']},
+ sonar:{tab:'Sensors',name:'Distance',sub:'VCC·TRIG·ECHO·GND',pins:['VCC','TRIG','ECHO','GND'],tpl:M4,mod:1,w:78,ctl:['slider','Distance',2,200,' cm','dist']},
+ sound:{tab:'Sensors',name:'Sound (clap)',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,out:p=>pulseOn(p)?1:0,ctl:['pulse','👏 Clap',600]},
+ touch:{tab:'Sensors',name:'Touch sensor',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,col:'#b71c1c',out:p=>p.down||p.on?1:0,ctl:['hold','👆 Touch (hold)']},
+ line:{tab:'Sensors',name:'Line sensor (IR)',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,out:p=>p.on?1:0,ctl:['toggle','⚫ Over a black line']},
+ flame:{tab:'Sensors',name:'Flame sensor',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,out:p=>p.on?1:0,ctl:['toggle','🔥 Flame nearby']},
+ obstacle:{tab:'Sensors',name:'Obstacle (IR)',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,col:'#1b5e20',out:p=>p.on?1:0,ctl:['toggle','✋ Object in front']},
+ water:{tab:'Sensors',name:'Water / rain',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,col:'#c62828',out:p=>p.on?1:0,ctl:['toggle','💧 Water on it']},
+ tilt:{tab:'Sensors',name:'Tilt switch',sub:'2 legs, no + or −',pins:['leg 1','leg 2'],tpl:[[0,0],[0,2]],sw:p=>!p.on,ctl:['toggle','↪ Tilted over']},
+ reed:{tab:'Sensors',name:'Magnet switch',sub:'reed switch, 2 legs',pins:['leg 1','leg 2'],tpl:[[0,0],[0,3]],sw:p=>!!p.on,ctl:['toggle','🧲 Magnet nearby']},
+};
+const vccI=D=>D.pins.findIndex(n=>n==='VCC'||n==='V+');
+const outI=D=>D.pins.indexOf('OUT');
+const isSensor=t=>!!(CAT[t]&&CAT[t].ctl);
+const defLegs=(t,at)=>CAT[t].tpl.map(([dc,dr])=>shiftHole(at,dc,dr));
+function newPart(t,at){return {t,at,L:defLegs(t,at),c:document.getElementById('ledc').value,v:+document.getElementById('resv').value,level:70,dist:50,on:false,ang:0}}
+function legs(p){return p.t==='wire'?[p.a,p.b]:p.L}
 const used=id=>parts.some(p=>legs(p).includes(id));
+const usedBy=(id,ign)=>parts.some(q=>q!==ign&&legs(q).includes(id));
+function fits(p,ign){const L=p.L;return !!p.at&&L.every(Boolean)&&new Set(L).size===L.length&&L.every(l=>!usedBy(l,ign))}
+function shifted(p,dc,dr){const at=shiftHole(p.at,dc,dr),L=p.L.map(h=>shiftHole(h,dc,dr));return at&&L.every(Boolean)?{...p,at,L}:null}
 // ---------- electrical solve ----------
-// sensor modules drive their OUT pin once they are powered (VCC to +, GND to −)
-const powered=(f,p)=>{const L=legs(p);return f(L[0]).hi&&!f(L[0]).lo&&f(L[L.length-1]).lo};
+// modules are powered when VCC/V+ is on + (3V3/5V) and GND is on −
+const powered=(f,p)=>{const D=CAT[p.t],L=legs(p),vi=vccI(D),gi=D.pins.indexOf('GND');if(gi<0||!f(L[gi]).lo)return false;if(vi<0)return true;const V=f(L[vi]);return V.hi&&!V.lo};
 function solveAll(outs){
  const s1=solve(outs);const dr=[];
- for(const p of parts)if((p.t==='pir'||p.t==='ldr')&&powered(s1.full,p))dr.push([legs(p)[1],p.t==='pir'?(motionOn(p)?1:0):(p.level>=50?1:0)]);
+ for(const p of parts){const D=CAT[p.t];if(D&&D.out&&outI(D)>=0&&powered(s1.full,p))dr.push([p.L[outI(D)],D.out(p)])}
  return dr.length?solve(outs,dr):s1;
 }
 function solve(outs,drives=[]){
  const mk=withRes=>{const P={};const f=x=>{while(P[x]&&P[x]!==x)x=P[x];return x};
   const u=(a,b)=>{a=f(base(a));b=f(base(b));if(a!==b)P[a]=b};
-  for(const p of parts){const [a,b]=legs(p);
-   if(p.t==='wire'||(p.t==='btn'&&p.down)||(p.t==='res'&&withRes))u(a,b);}
+  for(const p of parts){const L=legs(p),D=CAT[p.t];
+   if(p.t==='wire')u(L[0],L[1]);
+   else if(p.t==='btn'){u(L[0],L[2]);u(L[1],L[3]);if(p.down)u(L[0],L[1])}   // each pair of prongs across from each other is always joined
+   else if(D&&D.sw){if(D.sw(p))u(L[0],L[1])}
+   else if(p.t==='res'&&withRes)u(L[0],L[1]);}
   const info={};const g=k=>{k=f(k);return info[k]||(info[k]={hi:0,lo:0})};
   g('N:3V3').hi=1;g('N:5V').hi=1;g('N:GND').lo=1;
   for(const k in outs)if(outs[k]!==undefined){outs[k]?g('N:'+k).hi=1:g('N:'+k).lo=1}
@@ -155,33 +212,39 @@ function solve(outs,drives=[]){
   return id=>g(id.startsWith('N:')?id:base(id))};
  return {full:mk(true),direct:mk(false)};
 }
-let buzOn={},ledOn={},warnings=[],flowNets=[],curFull=null,curDirect=null;
+let buzOn={},ledOn={},rgbOn={},trafOn={},fanOn={},modOut={},warnings=[],flowNets=[],curFull=null,curDirect=null;
 const flowEl=(d,rev,par=S,w=4)=>el('path',{d,'stroke-width':w,class:'flow'+(rev?' rev':''),style:`animation-delay:-${performance.now()%500}ms`},par);
 function simulate(){
- const outs=prog&&running?state.outs:manual;
+ const live=prog&&running,outs=live?state.outs:manual;
  const {full,direct}=solveAll(outs);
- ledOn={};flowNets=[];warnings=new Set();curFull=full;curDirect=direct;
- for(const p of parts){
-  if(p.t!=='led')continue;const [a,k]=legs(p);
-  if(full(a).hi&&full(k).lo){
-   if(direct(a).hi&&direct(k).lo){p.burnt=true}
-   let ohms=0;const A=full(a),K=full(k);
-   const dA=direct(a),dK=direct(k);for(const q of parts)if(q.t==='res'){const L=legs(q).map(direct);if(L.includes(dA)||L.includes(dK))ohms+=q.v||220}
-   ledOn[p.id]=p.burnt?0:Math.max(.2,Math.min(1,220/Math.max(ohms,1)*0.95+0.05));
-   flowNets.push({hi:A,lo:K});}
-  else if(full(k).hi&&full(a).lo)warnings.add('An LED is in backwards – the long leg (+) must face the power.');
+ buzOn={};ledOn={};rgbOn={};trafOn={};fanOn={};modOut={};flowNets=[];warnings=new Set();curFull=full;curDirect=direct;
+ // PWM brightness of whichever GPIO pin feeds a net
+ const pwmAt=n=>{if(live)for(const k in state.pwm)if(state.outs[k]&&full('N:'+k)===n)return state.pwm[k];return 1};
+ // one LED junction, anode a → cathode k. Returns brightness 0..1
+ const lamp=(p,a,k)=>{const A=full(a),K=full(k);
+  if(A.hi&&K.lo){if(direct(a).hi&&direct(k).lo)p.burnt=true;if(p.burnt)return 0;
+   let ohms=0;const dA=direct(a),dK=direct(k);for(const q of parts)if(q.t==='res'){const Lq=legs(q).map(direct);if(Lq.includes(dA)||Lq.includes(dK))ohms+=q.v||220}
+   flowNets.push({hi:A,lo:K});return Math.max(.2,Math.min(1,220/Math.max(ohms,1)*.95+.05))*pwmAt(A)}
+  if(K.hi&&A.lo)warnings.add('An LED is in backwards – current must go in the + leg and out of the − leg (to GND).');
+  return 0};
+ for(const p of parts){const D=CAT[p.t];if(!D)continue;const L=p.L;
+  if(p.t==='led')ledOn[p.id]=lamp(p,L[0],L[1]);
+  else if(p.t==='rgb')rgbOn[p.id]=[0,2,3].map(i=>lamp(p,L[i],L[1]));
+  else if(p.t==='buz'){const A=full(L[0]),K=full(L[1]);if(A.hi&&K.lo){buzOn[p.id]=1;flowNets.push({hi:A,lo:K})}
+   else if(K.hi&&A.lo)warnings.add('A buzzer is in backwards – its + (long) leg must face the power.')}
+  else if(D.mod){const vi=vccI(D),gi=D.pins.indexOf('GND'),pw=powered(full,p),nm=D.name.toLowerCase();
+   if(vi>=0){const v=full(L[vi]),gg=full(L[gi]);
+    if((v.hi||gg.lo)&&!(v.hi&&gg.lo))warnings.add('The '+nm+' needs both '+D.pins[vi]+' (to + / 3V3) and GND (to − / GND) connected.');
+    if(v.lo&&!v.hi&&gg.hi)warnings.add('The '+nm+' is wired backwards – '+D.pins[vi]+' goes to +, GND to −.')}
+   if(D.out&&pw)modOut[p.id]=D.out(p);
+   if(p.t==='traffic'){const K=full(L[3]);trafOn[p.id]=[0,1,2].map(i=>{const A=full(L[i]);if(A.hi&&K.lo){flowNets.push({hi:A,lo:K});return pwmAt(A)}return 0})}
+   if(p.t==='fan'&&pw){const I=full(L[1]);if(I.hi&&!I.lo){fanOn[p.id]=1;flowNets.push({hi:full(L[0]),lo:full(L[2])})}}
+   if(p.t==='servo'&&pw&&live){const sg=full(L[2]);for(const k in state.servo)if(state.servo[k]!=null&&full('N:'+k)===sg)p.ang=state.servo[k]*90}
+  }
   if(p.burnt)warnings.add('💥 An LED burnt out – no resistor! Delete it and add a resistor.');
  }
  const nets=new Set();for(const p of parts)for(const l of legs(p))nets.add(l);
  for(const n of nets){const d=direct(n);if(d.hi&&d.lo)warnings.add('⚡ Short circuit! Power is wired straight to ground.')}
- buzOn={};
- for(const p of parts){
-  if(p.t==='buz'){const [a,k]=legs(p);if(full(a).hi&&full(k).lo){buzOn[p.id]=1;flowNets.push({hi:full(a),lo:full(k)})}
-   else if(full(k).hi&&full(a).lo)warnings.add('A buzzer is in backwards – its + (long) leg must face the power.')}
-  if(isSensor(p.t)){const L=legs(p);const v=full(L[0]),g=full(L[L.length-1]);
-   if((v.hi||g.lo)&&!(v.hi&&g.lo))warnings.add('A sensor needs both VCC (to +) and GND (to −) connected.');
-   if(v.lo&&!v.hi&&g.hi)warnings.add('A sensor is wired backwards – VCC goes to +, GND to −.')}
- }
  buzz(Object.keys(buzOn).length>0);
  document.getElementById('warn').textContent=[...warnings].join(' ');
  return full;
@@ -194,7 +257,7 @@ function buzz(on){on=on&&document.getElementById('sound').checked;
 // ---------- drawing ----------
 const el=(t,a,par=S)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);par.appendChild(e);return e};
 function render(){
- S.innerHTML='';sensorPanel();if(typeof drawSwatches==='function')drawSwatches();
+ S.innerHTML='';sensorPanel();drawSwatches();
  const hb=hover?base(hover):null;
  // Pi header
  drawPi();
@@ -233,16 +296,16 @@ function render(){
   for(const [k,x,y] of [['a',x1,y1],['b',x2,y2]]){const h=el('circle',{cx:x,cy:y,r:6,fill:p.c,stroke:'#fff','stroke-width':2,style:'cursor:move'});
    h.onpointerdown=e=>{if(tool==='del'){e.preventDefault();return remove(p)}startOp(e,{kind:'end',p,end:k})}}}
  // ghost while dragging a part
- if(op&&op.moved&&op.kind!=='end'){
-  const src=op.kind==='new'?{t:op.type,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value,level:70,dist:50}:op.p;
-  const tmp={...src,at:hover,ghost:1};
-  if(hover&&isHole(hover)&&fits(tmp,op.p)){const g=el('g',{opacity:.6,'pointer-events':'none'});drawPart(tmp,g)}
+ if(op&&op.moved&&(op.kind==='new'||op.kind==='move')){const tmp=ghost();
+  if(tmp&&fits(tmp,op.p)){const g=el('g',{opacity:.6,'pointer-events':'none'});drawPart({...tmp,ghost:1,id:-1},g)}
   else el('circle',{cx:ptr[0],cy:ptr[1],r:10,fill:'#f008','pointer-events':'none'});}
- palette();
  if(drag&&ptr){const [x,y]=pos(drag);el('line',{x1:x,y1:y,x2:ptr[0],y2:ptr[1],stroke:wireCol,'stroke-width':6,'stroke-linecap':'round','pointer-events':'none',opacity:.8})}
  if(wStart){const [x,y]=pos(wStart);el('circle',{cx:x,cy:y,r:9,fill:'none',stroke:'#f0f','stroke-width':3})}
  if(hover)el('text',{x:265,y:30,'font-size':13,fill:'#333'}).textContent='Hole '+label(hover)+' – highlighted holes are connected to it inside the board';
+ props();
 }
+function ghost(){if(op.kind==='new')return isHole(hover)?newPart(op.type,hover):null;
+ const [dc,dr]=holeDelta(op.h0,nearMain(ptr));return shifted(op.p,dc,dr)}
 function hole(id,x,y,hb,fill='#9a9488'){
  const lit=hb&&base(id)===hb;
  const h=el('rect',{'data-id':id,x:x-6,y:y-6,width:12,height:12,rx:2,fill:lit?'#ffe24a':fill,stroke:lit?'#c90':'none',class:'hole'});
@@ -251,133 +314,208 @@ function hole(id,x,y,hb,fill='#9a9488'){
   if(tool==='wire'&&!wStart){if(used(id))return msg('That hole is already used.');S.setPointerCapture(e.pointerId);drag=id;ptr=pos(id)}
   else clickHole(id)};
 }
+// where each leg joins the body of the part (the leg is drawn from its hole to here)
+function att(p,i,ax,ay){switch(p.t){
+ case 'led':return [ax+18,ay+5+i*10];
+ case 'rgb':return [ax+25,ay+24+i*6];
+ case 'buz':return [ax+14,ay+14+i*16];
+ case 'btn':return [ax+5+(i>>1)*12,ay+14+(i&1)*16];
+ case 'tilt':return [ax+13,ay+8+i*28];
+ case 'reed':return [ax,ay+12+i*42];
+ default:return [ax+8,ay+i*22]}}
+const PINC=n=>/^(VCC|V\+|\+)/.test(n)?'#ff9c9c':/^(GND|−)/.test(n)?'#9cc4ff':n==='Red'?'#ff8a8a':n==='Green'?'#8ce99a':n==='Blue'?'#8ab4ff':'#e8e8e8';
+const arc=(x,y,r)=>`M${x+r*.7},${y-r*.7} A${r},${r} 0 0 1 ${x+r*.7},${y+r*.7}`;
 function drawPart(p,par=S){
- const [a,b]=legs(p),[x1,y1]=pos(a),[x2,y2]=pos(b);const g=el('g',{style:'cursor:'+(tool==='del'?'pointer':'move')},par);
- if(op&&op.p===p&&op.moved)g.setAttribute('opacity',.3);
- const pin=(id,col='#cfcfcf')=>{const [x,y]=pos(id);el('rect',{x:x-4,y:y-4,width:8,height:8,rx:1,fill:col,stroke:'#333','stroke-width':1.5},g)};
- if(selected===p&&!p.ghost){const L=legs(p).map(pos),xs=L.map(q=>q[0]),ys=L.map(q=>q[1]);
-  const x0=Math.min(...xs)-12,x1b=Math.max(...xs)+(p.t==='led'?40:p.t==='res'?34:p.t==='buz'?44:p.t==='sonar'?92:isSensor(p.t)?78:12);
-  el('rect',{x:x0,y:Math.min(...ys)-12,width:x1b-x0,height:Math.max(...ys)-Math.min(...ys)+24,rx:6,fill:'#3a7bff22',stroke:'#2a6bff','stroke-width':2.5,'stroke-dasharray':'5 3','pointer-events':'none'},g)}
- if(!p.ghost)g.onpointerdown=e=>{if(tool==='del'){e.preventDefault();return remove(p)}
-   startOp(e,{kind:'move',p});if(p.t==='btn'){p.down=true;tick()}};
- if(p.t==='led'){
-  const on=ledOn[p.id],mx=x1+22,my=(y1+y2)/2;
-  const leg=`M${x1},${y1} L${mx-4},${my-6}`,sleg=`M${mx-4},${my+4} L${x2},${y2}`;
-  el('path',{d:leg,stroke:'#888','stroke-width':4,fill:'none'},g);el('path',{d:sleg,stroke:'#888','stroke-width':3,fill:'none'},g);
+ const D=CAT[p.t],L=legs(p),[ax,ay]=pos(p.at),live=!p.icon&&!p.ghost;
+ const g=el('g',{style:'cursor:'+(tool==='del'?'pointer':'move')},par);
+ if(live&&op&&op.p===p&&op.moved&&op.kind==='move')g.setAttribute('opacity',.3);
+ const lp=i=>live&&op&&op.kind==='leg'&&op.p===p&&op.i===i&&op.moved&&ptr?ptr:pos(L[i]);
+ const A=L.map((_,i)=>att(p,i,ax,ay));
+ const T=(x,y,t,o={})=>{const e=el('text',{x,y,'font-size':9,'font-weight':700,'pointer-events':'none',...o},g);e.textContent=t;return e};
+ if(p.t==='res'){
+  const [x1,y1]=lp(0),[x2,y2]=lp(1),dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ang=Math.atan2(dy,dx)*180/Math.PI,mx=(x1+x2)/2,my=(y1+y2)/2,bl=Math.min(38,Math.max(14,len-12));
+  el('line',{x1,y1,x2,y2,stroke:'#999','stroke-width':3},g);
+  const rb=el('g',{transform:`translate(${mx} ${my}) rotate(${ang})`},g);
+  el('rect',{x:-bl/2,y:-6,width:bl,height:12,rx:5,fill:'#d9b77e',stroke:'#a87'},rb);
+  [...bands(p.v||220).map(n=>BC[n][1]),'#c9a227'].forEach((c,i)=>el('rect',{x:-bl/2+[.16,.32,.48,.76][i]*bl,y:-6,width:Math.max(2,bl*.08),height:12,fill:c},rb));
+  if(Math.abs(dx)>Math.abs(dy))T(mx-12,my+19,fmt(p.v||220),{fill:'#333','font-weight':400});else T(mx+9,my+3,fmt(p.v||220),{fill:'#333','font-weight':400});
+  if(live&&curFull){const n=curFull(L[0]);if(flowNets.some(z=>z.hi===n||z.lo===n)){
+   const fwd=curDirect(L[0]).hi||(!curDirect(L[1]).hi&&curDirect(L[1]).lo);flowEl(`M${x1},${y1} L${x2},${y2}`,!fwd,g,3)}}
+ }else{
+  L.forEach((h,i)=>{const [x,y]=lp(i),[bx,by]=A[i];
+   el('line',{x1:x,y1:y,x2:bx,y2:by,stroke:p.t==='servo'?['#7a4a1e','#d33','#f39c12'][i]:'#a0a0a0','stroke-width':p.t==='servo'||(p.t==='led'&&i===0)||(p.t==='rgb'&&i===1)?4:3,'stroke-linecap':'round'},g)});
+  body(p,D,g,ax,ay,A,T,lp);
+ }
+ // the square at the end of every leg: drag it to move just that leg
+ L.forEach((h,i)=>{const [x,y]=lp(i);const plain=['res','btn','tilt','reed'].includes(p.t);
+  const r=el('rect',{x:x-4.5,y:y-4.5,width:9,height:9,rx:1.5,fill:plain?'#cfcfcf':PINC(D.pins[i]),stroke:'#333','stroke-width':1.5},g);
+  if(live){r.style.cursor='crosshair';r.onpointerdown=e=>{if(tool==='del'){e.preventDefault();e.stopPropagation();return remove(p)}startOp(e,{kind:'leg',p,i})}}});
+ if(live){
+  if(selected===p){const b=g.getBBox();g.insertBefore(el('rect',{x:b.x-6,y:b.y-6,width:b.width+12,height:b.height+12,rx:6,fill:'#3a7bff22',stroke:'#2a6bff','stroke-width':2.5,'stroke-dasharray':'5 3','pointer-events':'none'},g),g.firstChild)}
+  g.onpointerdown=e=>{if(tool==='del'){e.preventDefault();return remove(p)}
+   startOp(e,{kind:'move',p,h0:nearMain(svgPt(e))});if(p.t==='btn'||p.t==='touch'){p.down=true;tick()}};}
+}
+function body(p,D,g,ax,ay,A,T,lp){
+ const t=p.t,flow=(...pts)=>flowEl('M'+pts.join(' L'),false,g,3);
+ if(t==='led'){const on=ledOn[p.id],mx=ax+22,my=ay+11;
   if(on)el('circle',{cx:mx,cy:my,r:24,fill:p.c,opacity:.4*on,'pointer-events':'none'},g);
   el('circle',{cx:mx,cy:my,r:12,fill:p.burnt?'#333':p.c,opacity:on?.35+.65*on:.4,stroke:'#0004'},g);
   el('line',{x1:mx+8,y1:my-8,x2:mx+8,y2:my+8,stroke:'#0005','stroke-width':2},g);
-  if(on)flowEl(`${leg} L${mx-4},${my+4} L${x2},${y2}`,false,g,3);
-  pin(a,'#ff9c9c');pin(b,'#9cc4ff');
-  el('text',{x:mx+16,y:y1+4,'font-size':9,fill:'#c00','font-weight':700,'pointer-events':'none'},g).textContent='+ long';
-  el('text',{x:mx+16,y:y2+4,'font-size':9,fill:'#036','font-weight':700,'pointer-events':'none'},g).textContent='− short';
- }else if(p.t==='res'){
-  el('line',{x1,y1,x2,y2,stroke:'#999','stroke-width':3},g);
-  el('rect',{x:x1-6,y:y1+14,width:12,height:y2-y1-28,rx:5,fill:'#d9b77e',stroke:'#a87'},g);pin(a);pin(b);
-  for(const [i,c] of [...bands(p.v||220).map(n=>BC[n][1]),'#c9a227'].entries())el('rect',{x:x1-6,y:y1+19+i*6,width:12,height:3,fill:c},g);
-  el('text',{x:x1+9,y:(y1+y2)/2+3,'font-size':9,fill:'#333','pointer-events':'none'},g).textContent=fmt(p.v||220);
-  if(!p.ghost&&curFull){const n=curFull(a);if(flowNets.some(z=>z.hi===n||z.lo===n)){
-   const fwd=curDirect(a).hi||(!curDirect(b).hi&&curDirect(b).lo);flowEl(`M${x1},${y1} L${x2},${y2}`,!fwd,g,3)}}
- }else if(p.t==='buz'){
-  const mx=x1+20,my=(y1+y2)/2,on=buzOn[p.id];
-  el('path',{d:`M${x1},${y1} L${mx-6},${my-8}`,stroke:'#888','stroke-width':4,fill:'none'},g);el('path',{d:`M${x2},${y2} L${mx-6},${my+8}`,stroke:'#888','stroke-width':3,fill:'none'},g);
+  if(on)flow(lp(0),A[0],A[1],lp(1));
+  T(mx+16,ay+4,'+ long',{fill:'#c00'});T(mx+16,ay+26,'− short',{fill:'#036'});
+ }else if(t==='rgb'){const c=rgbOn[p.id]||[0,0,0],lit=Math.max(...c),cx=ax+40,cy=ay+33;
+  const mix=lit?`rgb(${c.map(v=>Math.round(255*v/lit)).join(',')})`:'#e8eef5';
+  if(lit)el('circle',{cx,cy,r:30,fill:mix,opacity:.45*lit,'pointer-events':'none'},g);
+  el('circle',{cx,cy,r:15,fill:p.burnt?'#333':mix,opacity:lit?.55+.45*lit:.9,stroke:'#0004'},g);
+  el('line',{x1:cx+11,y1:cy-10,x2:cx+11,y2:cy+10,stroke:'#0004','stroke-width':2},g);
+  [0,2,3].forEach((i,j)=>{if(c[j])flow(lp(i),A[i],A[1],lp(1))});
+  ['R','−','G','B'].forEach((n,i)=>T(ax+6,ay+i*22-4,n,{fill:['#c00','#036','#080','#04c'][i],'font-size':8}));
+ }else if(t==='buz'){const mx=ax+20,my=ay+22,on=buzOn[p.id];
   el('circle',{cx:mx,cy:my,r:18,fill:'#1d1d1d',stroke:'#000'},g);el('circle',{cx:mx,cy:my,r:4,fill:'#444'},g);
-  el('text',{x:mx-4,y:my-6,'font-size':11,fill:'#f66','font-weight':700,'pointer-events':'none'},g).textContent='+';
-  if(on)for(const r of[24,31]){el('path',{d:`M${mx+r*.7},${my-r*.7} A${r},${r} 0 0 1 ${mx+r*.7},${my+r*.7}`,stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g)}
-  pin(a,'#ff9c9c');pin(b,'#9cc4ff');
-  el('text',{x:mx+20,y:y1+4,'font-size':9,fill:'#c00','font-weight':700,'pointer-events':'none'},g).textContent='+ long';
-  el('text',{x:mx+20,y:y2+4,'font-size':9,fill:'#036','font-weight':700,'pointer-events':'none'},g).textContent='− short';
- }else if(isSensor(p.t)){
-  const L=legs(p).map(pos),top=L[0][1]-12,bot=L[L.length-1][1]+12,w=p.t==='sonar'?78:64;
-  el('rect',{x:x1+8,y:top,width:w,height:bot-top,rx:4,fill:p.t==='pir'?'#1f7a3a':'#1d4fb8',stroke:'#0003'},g);
-  PINS[p.t].forEach((n,i)=>el('text',{x:x1+12,y:L[i][1]+3,'font-size':7.5,fill:'#fff','font-weight':700,'pointer-events':'none'},g).textContent=n);
-  const cx_=x1+8+w-24,cy_=(top+bot)/2;
-  if(p.t==='pir'){const m=motionOn(p);
-   if(m)el('circle',{cx:cx_,cy:cy_,r:27,fill:'#ff4d4d',opacity:.35,'pointer-events':'none'},g);
-   el('circle',{cx:cx_,cy:cy_,r:19,fill:'#f4f4f0',stroke:'#bbb'},g);
-   for(const d of[-10,0,10]){el('line',{x1:cx_+d,y1:cy_-17,x2:cx_+d,y2:cy_+17,stroke:'#ccc'},g);el('line',{x1:cx_-17,y1:cy_+d,x2:cx_+17,y2:cy_+d,stroke:'#ccc'},g)}
-   if(m)el('text',{x:cx_-14,y:bot+12,'font-size':10,'font-weight':700,fill:'#c00','pointer-events':'none'},g).textContent='👋 motion';
-  }else if(p.t==='ldr'){
-   el('circle',{cx:cx_,cy:cy_,r:11,fill:'#e2a23b',stroke:'#9a6a1f'},g);
-   el('path',{d:`M${cx_-7},${cy_-4} h4 v8 h4 v-8 h4 v8`,stroke:'#7a2b10','stroke-width':1.5,fill:'none'},g);
-   el('text',{x:cx_-14,y:bot+12,'font-size':10,'font-weight':700,fill:'#333','pointer-events':'none'},g).textContent=(p.level>=50?'☀️ ':'🌙 ')+p.level+'%';
-  }else{
-   for(const dy of[-15,15]){el('circle',{cx:cx_,cy:cy_+dy,r:13,fill:'#cfd3d6',stroke:'#888','stroke-width':2},g);el('circle',{cx:cx_,cy:cy_+dy,r:8,fill:'#555'},g)}
-   el('text',{x:cx_-16,y:bot+12,'font-size':10,'font-weight':700,fill:'#333','pointer-events':'none'},g).textContent='📏 '+p.dist+' cm';
+  T(mx-4,my-6,'+',{fill:'#f66','font-size':11});
+  if(on){for(const r of[24,31])el('path',{d:arc(mx,my,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);flow(lp(0),A[0],A[1],lp(1))}
+  T(mx+20,ay+4,'+ long',{fill:'#c00'});T(mx+20,ay+48,'− short',{fill:'#036'});
+ }else if(t==='btn'){
+  el('rect',{x:ax-2,y:ay+6,width:26,height:32,rx:3,fill:'#555',stroke:'#222'},g);
+  el('circle',{cx:ax+11,cy:ay+22,r:9,fill:p.down?'#700':'#c22',stroke:'#500'},g);
+ }else if(t==='tilt'){const cx=ax+20,cy=ay+22,closed=D.sw(p);
+  const b=el('g',{transform:p.on?`rotate(35 ${cx} ${cy})`:''},g);
+  el('rect',{x:cx-8,y:ay+4,width:16,height:36,rx:6,fill:'#222',stroke:'#000'},b);el('circle',{cx,cy:p.on?ay+12:ay+33,r:5,fill:'#ccc'},b);
+  T(cx+14,cy+3,closed?'upright: ON':'tilted: OFF',{fill:'#333'});
+ }else if(t==='reed'){const closed=D.sw(p),y1=ay+12,y2=ay+54,m=(y1+y2)/2;
+  el('rect',{x:ax-6,y:y1,width:12,height:y2-y1,rx:6,fill:'#cfe8ff',opacity:.85,stroke:'#7aa7c7'},g);
+  el('line',{x1:ax,y1,x2:ax-(closed?0:2),y2:m+(closed?2:-3),stroke:'#8a6d3b','stroke-width':2},g);
+  el('line',{x1:ax,y1:y2,x2:ax+(closed?0:2),y2:m+(closed?-2:3),stroke:'#8a6d3b','stroke-width':2},g);
+  if(p.on){el('rect',{x:ax+12,y:m-8,width:12,height:16,fill:'#d33'},g);el('rect',{x:ax+24,y:m-8,width:12,height:16,fill:'#36c'},g);T(ax+15,m+4,'N',{fill:'#fff'});T(ax+27,m+4,'S',{fill:'#fff'})}
+  T(ax+10,y2+12,closed?'closed':'open',{fill:'#333'});
+ }else if(D.mod){const n=p.L.length,w=D.w||64,top=ay-12,bot=ay+(n-1)*22+12,bx=ax+8,cx=bx+w-24,cy=(top+bot)/2;
+  if(t==='servo'){el('rect',{x:bx,y:top,width:w,height:bot-top,rx:6,fill:'#1d5fbf',stroke:'#0f3a80'},g);
+   const hx=bx+w-28,hy=cy,ang=p.ang||0;el('circle',{cx:hx,cy:hy,r:14,fill:'#2a6fd6',stroke:'#0f3a80'},g);
+   const hg=el('g',{transform:`rotate(${ang} ${hx} ${hy})`},g);
+   el('rect',{x:hx-5,y:hy-30,width:10,height:34,rx:5,fill:'#fff',stroke:'#999'},hg);el('circle',{cx:hx,cy:hy-24,r:2,fill:'#bbb'},hg);
+   el('circle',{cx:hx,cy:hy,r:5,fill:'#eee',stroke:'#999'},g);T(bx+22,bot-4,'SERVO',{fill:'#cfe0ff','font-size':7});
+   T(bx,bot+12,Math.round(ang)+'°',{fill:'#333','font-size':10});
+  }else{el('rect',{x:bx,y:top,width:w,height:bot-top,rx:4,fill:D.col||'#1d4fb8',stroke:'#0003'},g);
+   if(t==='traffic'){const on=trafOn[p.id]||[0,0,0];
+    ['#ff2a2a','#ffb000','#19d040'].forEach((c,i)=>{const y=ay+i*22;if(on[i]){el('circle',{cx:bx+29,cy:y,r:14,fill:c,opacity:.45*on[i],'pointer-events':'none'},g);flow(lp(i),A[i])}
+     el('circle',{cx:bx+29,cy:y,r:8,fill:c,opacity:on[i]?.4+.6*on[i]:.3,stroke:'#000'},g)});
+    if(on.some(Boolean))flow(A[3],lp(3));
+   }else if(t==='fan'){const on=fanOn[p.id];el('circle',{cx,cy,r:21,fill:'#333'},g);
+    const fg=el('g',on?{class:'spin',style:`animation-delay:-${performance.now()%500}ms`}:{},g);el('circle',{cx,cy,r:20,fill:'none'},fg);
+    for(const a of[0,120,240])el('ellipse',{cx,cy:cy-10,rx:6,ry:10,fill:'#9ad',transform:`rotate(${a} ${cx} ${cy})`},fg);
+    el('circle',{cx,cy,r:4,fill:'#ccc'},g);T(bx,bot+12,on?'🌀 spinning':'stopped',{fill:'#333','font-size':10});
+   }else{const s=DECO[t](g,cx,cy,p,D.out?D.out(p):0);if(s)T(bx,bot+12,s,{fill:'#333','font-size':10})}
+   if(D.out)el('circle',{cx:bx+w-7,cy:top+7,r:3.5,fill:modOut[p.id]?'#ff3b3b':'#5a2a2a',stroke:'#0006'},g);
   }
-  legs(p).forEach((id,i)=>pin(id,i===0?'#ff9c9c':i===L.length-1?'#9cc4ff':'#e8e8e8'));
- }else if(p.t==='btn'){
-  const L=legs(p).map(pos);
-  for(const [x,y] of L)el('line',{x1:x,y1:y,x2:x1+11+(x>x1?6:-6),y2:(y1+y2)/2+(y>y1?8:-8),stroke:'#999','stroke-width':3},g);
-  el('rect',{x:x1-2,y:y1+6,width:26,height:y2-y1-12,rx:3,fill:'#555',stroke:'#222'},g);
-  el('circle',{cx:x1+11,cy:(y1+y2)/2,r:9,fill:p.down?'#700':'#c22',stroke:'#500'},g);
-  for(const id of legs(p))pin(id);
+  D.pins.forEach((n,i)=>T(bx+3,ay+i*22+3,n,{fill:'#fff','font-size':7.5}));
  }
 }
+// pictures on the sensor boards; each returns the status text shown underneath
+const DECO={
+ pir(g,x,y,p,on){if(on)el('circle',{cx:x,cy:y,r:27,fill:'#ff4d4d',opacity:.35,'pointer-events':'none'},g);
+  el('circle',{cx:x,cy:y,r:19,fill:'#f4f4f0',stroke:'#bbb'},g);
+  for(const d of[-10,0,10]){el('line',{x1:x+d,y1:y-17,x2:x+d,y2:y+17,stroke:'#ccc'},g);el('line',{x1:x-17,y1:y+d,x2:x+17,y2:y+d,stroke:'#ccc'},g)}
+  return on?'👋 motion':'no motion'},
+ ldr(g,x,y,p){el('circle',{cx:x,cy:y,r:11,fill:'#e2a23b',stroke:'#9a6a1f'},g);
+  el('path',{d:`M${x-7},${y-4} h4 v8 h4 v-8 h4 v8`,stroke:'#7a2b10','stroke-width':1.5,fill:'none'},g);
+  return (p.level>=50?'☀️ ':'🌙 ')+p.level+'%'},
+ sonar(g,x,y,p){for(const d of[-15,15]){el('circle',{cx:x,cy:y+d,r:13,fill:'#cfd3d6',stroke:'#888','stroke-width':2},g);el('circle',{cx:x,cy:y+d,r:8,fill:'#555'},g)}
+  return '📏 '+p.dist+' cm'},
+ sound(g,x,y,p,on){el('rect',{x:x-22,y:y-22,width:10,height:10,fill:'#2a63d6',stroke:'#fff'},g);
+  el('circle',{cx:x+2,cy:y+4,r:13,fill:'#cfd3d6',stroke:'#777','stroke-width':2},g);el('circle',{cx:x+2,cy:y+4,r:8,fill:'#222'},g);
+  if(on)for(const r of[18,24])el('path',{d:arc(x+2,y+4,r),stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);
+  return on?'👏 heard it!':'quiet'},
+ touch(g,x,y,p,on){el('circle',{cx:x,cy:y,r:17,fill:on?'#ffe08a':'#e6c35c',stroke:'#7a5a10','stroke-width':2},g);el('circle',{cx:x,cy:y,r:10,fill:'none',stroke:'#7a5a10'},g);
+  if(on)el('text',{x:x-10,y:y+7,'font-size':19,'pointer-events':'none'},g).textContent='👆';return on?'touched':'not touched'},
+ line(g,x,y,p,on){el('rect',{x:x-8,y:y-17,width:16,height:34,rx:2,fill:'#111'},g);el('circle',{cx:x,cy:y-8,r:5,fill:'#58a6ff'},g);el('circle',{cx:x,cy:y+8,r:5,fill:'#333',stroke:'#888'},g);
+  return on?'⚫ on the line':'⚪ white floor'},
+ flame(g,x,y,p,on){el('path',{d:`M${x-7},${y+14} v-14 a7,7 0 0 1 14,0 v14 z`,fill:'#111',stroke:'#555'},g);
+  if(on)el('text',{x:x+4,y:y-6,'font-size':20,'pointer-events':'none'},g).textContent='🔥';return on?'🔥 flame!':'no flame'},
+ obstacle(g,x,y,p,on){for(const d of[-11,11])el('rect',{x:x+2,y:y+d-6,width:18,height:12,rx:5,fill:d<0?'#e9f2ff':'#222',stroke:'#666'},g);
+  if(on)el('text',{x:x+20,y:y+7,'font-size':17,'pointer-events':'none'},g).textContent='✋';return on?'object!':'clear'},
+ water(g,x,y,p,on){el('rect',{x:x-14,y:y-22,width:32,height:44,rx:3,fill:'#a31515'},g);
+  for(let i=0;i<5;i++)el('line',{x1:x-11+(i%2?4:0),y1:y-17+i*8.5,x2:x+15-(i%2?0:4),y2:y-17+i*8.5,stroke:'#e6e6e6','stroke-width':2.5},g);
+  if(on)el('text',{x:x-6,y:y+6,'font-size':15,'pointer-events':'none'},g).textContent='💧';return on?'💧 wet':'dry'},
+};
 // ---------- Raspberry Pi 5 (GPIO header on the right edge, USB/Ethernet at the bottom) ----------
 function drawPi(){
  // A photo of a real Raspberry Pi 5, straightened using its four mounting holes (GPIO header on the right, pin 1 at the top)
  // and run through a cartoon filter (flattened colours + outlines), so every chip marking and label is exact.
- // The photo is 699 × 1076 px at 1×; the image is 2× for sharp text. The interactive header is drawn on top of it.
  const k=.727;el('image',{href:'pi5.webp?v=3',x:-304,y:-10,width:699*k,height:1085*k,'pointer-events':'none'});
 }
-// ---------- parts palette (drag onto board) ----------
-function palette(){
- const X=655;el('rect',{x:X,y:40,width:168,height:730,rx:8,fill:'#fff',stroke:'#ccc'});
- el('text',{x:X+10,y:60,'font-size':13,'font-weight':700}).textContent='Parts – drag onto board';
- const T=(x,y,t,o={},par=S)=>{const e=el('text',{x,y,'font-size':9,fill:'#555',...o},par);e.textContent=t;return e};
- const item=(type,x,y,w,h)=>{const g=el('g',{class:'pal'});el('rect',{x,y,width:w,height:h,rx:6,fill:'#f6f6f6',stroke:'#ddd'},g);
-  g.onpointerdown=e=>startOp(e,{kind:'new',type});return g};
- // LED (big, to show the legs)
- let g=item('led',X+6,68,156,148);const c=document.getElementById('ledc').value,lx=X+34;
- el('path',{d:`M${lx-12},112 v-18 a12,12 0 0 1 24,0 v18 z`,fill:c,opacity:.9,stroke:'#0004'},g);
- el('rect',{x:lx-15,y:110,width:30,height:5,fill:c,stroke:'#0004'},g);
- el('line',{x1:lx-6,y1:115,x2:lx-6,y2:200,stroke:'#999','stroke-width':3},g);el('line',{x1:lx+6,y1:115,x2:lx+6,y2:178,stroke:'#999','stroke-width':3},g);
- flowEl(`M${lx-6},200 L${lx-6},92 L${lx+6},92 L${lx+6},178`,false,g,3);
- T(X+58,96,'flat edge = − side',{},g);
- T(X+58,140,'+ long leg (anode)',{fill:'#c00','font-weight':700},g);T(X+58,151,'→ GPIO / +',{fill:'#c00'},g);
- T(X+58,172,'− short leg (cathode)',{fill:'#036','font-weight':700},g);T(X+58,183,'→ GND',{fill:'#036'},g);
- T(X+12,210,'Current flows long leg → short leg',{'font-size':8},g);
- // small cards: 2 columns x 3 rows
- const card=(type,col,row,title,sub)=>{const x=X+6+col*80,y=222+row*100;const g=item(type,x,y,76,94);
-  T(x+38,y+76,title,{'text-anchor':'middle','font-size':9.5,fill:'#222','font-weight':700},g);T(x+38,y+88,sub,{'text-anchor':'middle','font-size':7.5},g);return [g,x+38,y+34]};
- let [g2,cx_,cy_]=card('res',0,0,'Resistor '+fmt(+document.getElementById('resv').value),'no + or −');
- el('line',{x1:cx_-32,y1:cy_,x2:cx_+32,y2:cy_,stroke:'#999','stroke-width':3},g2);flowEl(`M${cx_-32},${cy_} L${cx_+32},${cy_}`,false,g2,3);
- el('rect',{x:cx_-18,y:cy_-8,width:36,height:16,rx:7,fill:'#d9b77e',stroke:'#a87'},g2);
- [...bands(+document.getElementById('resv').value).map(n=>BC[n][1]),'#c9a227'].forEach((col,i)=>el('rect',{x:cx_-12+i*6+(i===3?4:0),y:cy_-8,width:3,height:16,fill:col},g2));
- [g2,cx_,cy_]=card('btn',1,0,'Push button','4 prongs, no + or −');
- for(const [dx,dy] of[[-1,-1],[1,-1],[-1,1],[1,1]])el('line',{x1:cx_+dx*10,y1:cy_+dy*10,x2:cx_+dx*19,y2:cy_+dy*19,stroke:'#999','stroke-width':3},g2);
- el('rect',{x:cx_-14,y:cy_-14,width:28,height:28,rx:3,fill:'#555'},g2);el('circle',{cx:cx_,cy:cy_,r:9,fill:'#c22'},g2);
- [g2,cx_,cy_]=card('buz',0,1,'Buzzer','+ long leg, − short');
- el('line',{x1:cx_-5,y1:cy_+10,x2:cx_-5,y2:cy_+32,stroke:'#999','stroke-width':3},g2);el('line',{x1:cx_+5,y1:cy_+10,x2:cx_+5,y2:cy_+24,stroke:'#999','stroke-width':3},g2);
- el('circle',{cx:cx_,cy:cy_-2,r:17,fill:'#1d1d1d'},g2);el('circle',{cx:cx_,cy:cy_-2,r:4,fill:'#444'},g2);T(cx_-12,cy_-6,'+',{fill:'#f66','font-size':12,'font-weight':700},g2);
- for(const r of[22,28])el('path',{d:`M${cx_+r*.7},${cy_-2-r*.7} A${r},${r} 0 0 1 ${cx_+r*.7},${cy_-2+r*.7}`,stroke:'#f0a500','stroke-width':2,fill:'none',class:'wave'},g2);
- [g2,cx_,cy_]=card('pir',1,1,'Motion (PIR)','VCC · OUT · GND');
- el('rect',{x:cx_-26,y:cy_-24,width:52,height:44,rx:3,fill:'#1f7a3a'},g2);el('circle',{cx:cx_,cy:cy_-2,r:17,fill:'#f4f4f0',stroke:'#bbb'},g2);
- for(const d of[-8,0,8]){el('line',{x1:cx_+d,y1:cy_-17,x2:cx_+d,y2:cy_+13,stroke:'#ccc'},g2)}
- for(const d of[-10,0,10])el('line',{x1:cx_+d,y1:cy_+20,x2:cx_+d,y2:cy_+30,stroke:'#999','stroke-width':3},g2);
- [g2,cx_,cy_]=card('ldr',0,2,'Light sensor','VCC · OUT · GND');
- el('rect',{x:cx_-26,y:cy_-24,width:52,height:44,rx:3,fill:'#1d4fb8'},g2);el('circle',{cx:cx_+8,cy:cy_-2,r:11,fill:'#e2a23b',stroke:'#9a6a1f'},g2);
- el('path',{d:`M${cx_+1},${cy_-6} h4 v8 h4 v-8 h4 v8`,stroke:'#7a2b10','stroke-width':1.5,fill:'none'},g2);el('circle',{cx:cx_-15,cy:cy_-12,r:3,fill:'#f33'},g2);
- for(const d of[-10,0,10])el('line',{x1:cx_+d,y1:cy_+20,x2:cx_+d,y2:cy_+30,stroke:'#999','stroke-width':3},g2);
- [g2,cx_,cy_]=card('sonar',1,2,'Distance','VCC·TRIG·ECHO·GND');
- el('rect',{x:cx_-32,y:cy_-20,width:64,height:36,rx:3,fill:'#1d4fb8'},g2);
- for(const dx of[-15,15]){el('circle',{cx:cx_+dx,cy:cy_-2,r:13,fill:'#cfd3d6',stroke:'#888','stroke-width':2},g2);el('circle',{cx:cx_+dx,cy:cy_-2,r:8,fill:'#555'},g2)}
- for(const d of[-12,-4,4,12])el('line',{x1:cx_+d,y1:cy_+16,x2:cx_+d,y2:cy_+30,stroke:'#999','stroke-width':3},g2);
- // legend
- T(X+10,546,'Wires',{'font-size':10,fill:'#222','font-weight':700});
- T(X+10,560,'Drag from a pin to a hole. Drag a');T(X+10,571,'wire end to move it.');
- T(X+10,594,'Electricity',{'font-size':10,fill:'#222','font-weight':700});
- flowEl(`M${X+10},606 L${X+158},606`,false,S,4);
- T(X+10,622,'Moving yellow dashes = current');T(X+10,633,'flowing from + to − (GND).');
- T(X+10,656,'Sensors',{'font-size':10,fill:'#222','font-weight':700});
- T(X+10,670,'VCC → + rail, GND → − rail,');T(X+10,681,'OUT → a GPIO pin. Use the');T(X+10,692,'Sensor controls to test them.');
- T(X+10,715,'Click a part to select it, then');T(X+10,726,'press Delete to remove it.');
+// ---------- parts panel (tabs) ----------
+const TABS=['Basics','Sensors','Outputs'];let ptab='Basics';
+function buildParts(){
+ const tabs=document.getElementById('ptabs'),grid=document.getElementById('pgrid');tabs.innerHTML='';grid.innerHTML='';
+ for(const t of TABS){const b=document.createElement('button');b.textContent=t;b.className=t===ptab?'on':'';b.onclick=()=>{ptab=t;buildParts()};tabs.appendChild(b)}
+ for(const [k,D] of Object.entries(CAT)){if(D.tab!==ptab)continue;
+  const c=document.createElement('div');c.className='pcard'+(tool==='place'&&placeType===k?' on':'');c.dataset.t=k;c.title='Drag onto the board – or click it, then click a hole';
+  const sv=document.createElementNS(NS,'svg');c.appendChild(sv);
+  const nm=document.createElement('b');nm.textContent=D.name;const sb=document.createElement('small');sb.textContent=D.sub;c.append(nm,sb);grid.appendChild(c);
+  drawPart({...newPart(k,'c5'),icon:1,id:-1,level:80,dist:40},sv);sv.querySelectorAll('text').forEach(e=>e.remove());
+  const b=sv.firstChild.getBBox();sv.setAttribute('viewBox',`${b.x-4} ${b.y-4} ${b.width+8} ${b.height+8}`);
+  c.onpointerdown=e=>startOp(e,{kind:'new',type:k});}
 }
+// ---------- selected part: pins, settings, example code ----------
+const GPN=[...new Set([...HL,...HR])];
+function gpioOf(h){if(!curFull)return null;const n=curFull(h);for(const l of GPN)if(l.startsWith('GP')&&curFull('N:'+l)===n)return +l.slice(2);return null}
+function conn(h){if(!curDirect)return '';const d=curDirect(h),f=curFull(h),out=[];
+ for(const l of GPN)if(curDirect('N:'+l)===d)out.push(l);
+ for(const k in RAILX)if(curDirect(k+':1')===d)out.push((k[1]==='+'?'+':'−')+' rail');
+ if(!out.length)for(const l of GPN)if(l.startsWith('GP')&&curFull('N:'+l)===f)out.push(l+' (through the resistor)');
+ if(!out.length){const o=new Set();for(const q of parts)if(q!==selected&&q.t!=='wire')for(const x of legs(q))if(curDirect(x)===d)o.add(CAT[q.t].name);if(o.size)out.push([...o].join(', '))}
+ return out.join(', ')||'nothing yet'}
+function pinCheck(n,h){if(!curFull)return '';const f=curFull(h),d=curDirect(h),gp=gpioOf(h);
+ if(/^(VCC|V\+)$/.test(n))return d.hi&&!d.lo?'✔':'⚠ needs + / 3V3';
+ if(/^(GND|−)/.test(n))return f.lo&&!f.hi?'✔':'⚠ needs − / GND';
+ if(/^(\+|OUT|TRIG|ECHO|SIG|IN|R|Y|G|Red|Green|Blue)/.test(n))return gp!=null?'✔':f.hi&&!f.lo&&!/OUT|ECHO/.test(n)?'✔ always on':'⚠ wire to a GP pin';
+ return ''}
+let propsKey='';
+function props(){const box=document.getElementById('props'),p=selected;
+ if(!p||!parts.includes(p)){if(propsKey!=='-'){propsKey='-';box.innerHTML='<div class="hint"><b>Tip:</b> click a part on the board to see where each pin goes. Drag the little <b>square at the end of a leg</b> to move just that leg to any hole, rail or Pi pin. Arrow keys nudge the selected part.</div>'}return}
+ const isW=p.t==='wire',D=isW?null:CAT[p.t],L=legs(p),names=isW?['End A','End B']:D.pins;
+ const rows=L.map((h,i)=>[names[i],holeName(h),conn(h),isW?'':pinCheck(names[i],h)]);
+ const key=[p.id,JSON.stringify(rows),p.c,p.v,p.on?1:0].join('|');if(key===propsKey)return;propsKey=key;
+ box.innerHTML='';const hd=document.createElement('div');hd.className='phead';hd.textContent=isW?'Wire':D.name;box.appendChild(hd);
+ const tb=document.createElement('table');tb.className='pins';
+ for(const [n,hl,c,ck] of rows){const tr=tb.insertRow();tr.innerHTML=`<td><b>${n}</b><br><small>${hl}</small></td><td>→ ${c}${ck?` <span class="${ck[0]==='✔'?'ok':'bad'}">${ck}</span>`:''}</td>`}
+ box.appendChild(tb);
+ if(p.t==='led'||isW){const d=document.createElement('div');d.className='pset';d.textContent=isW?'Colour ':'LED colour ';
+  for(const [c,nm] of (isW?WC.map(c=>[c,'']):LEDCOLS)){const s=document.createElement('span');s.className='sw'+(p.c===c?' on':'');s.style.background=c;s.title=nm;
+   s.onclick=()=>{p.c=c;if(isW)wireCol=c;else{document.getElementById('ledc').value=c;buildParts()}tick()};d.appendChild(s)}box.appendChild(d)}
+ if(p.t==='res'){const d=document.createElement('div');d.className='pset';d.textContent='Value ';const s=document.createElement('select');
+  for(const v of[100,220,330,470,1000,4700,10000]){const o=document.createElement('option');o.value=v;o.textContent=fmt(v);s.appendChild(o)}s.value=p.v;s.onchange=()=>{p.v=+s.value;tick()};d.appendChild(s);box.appendChild(d)}
+ if(isSensor(p.t))box.appendChild(ctlFor(p,false));
+ if(p.t==='rgb')box.insertAdjacentHTML('beforeend','<div class="hint">Common-cathode RGB LED: the longest leg is − (GND). Each colour leg needs its own resistor and GPIO pin. Real ones have 4 legs, not 3.</div>');
+ const bar=document.createElement('div');bar.className='pbar';
+ const B=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;bar.appendChild(b)};
+ if(!isW&&EX[p.t])B('📋 Example code',()=>{const code=EX[p.t]((i,def)=>{for(const k of [].concat(i)){const n=gpioOf(p.L[k]);if(n!=null)return n}return def});
+  const cur=editor.getValue();if(cur.trim()&&cur!==PROJ[ps.value].code&&!confirm('Replace the code in the editor with example code for the '+D.name+'?'))return;
+  editor.setValue(code);msg('📋 Example code for the '+D.name+' is in the editor – press ▶ Run.')});
+ if(!isW)B('↺ Straighten legs',()=>{const L2=defLegs(p.t,p.at);if(fits({...p,L:L2},p)){p.L=L2;tick()}else msg('Can\'t straighten the legs – a hole it needs is in use.')});
+ B('🗑 Delete',()=>remove(p));box.appendChild(bar)}
+const EX={
+ led:g=>`from gpiozero import LED\nfrom time import sleep\n\nled = LED(${g(0,17)})\n\nwhile True:\n    led.on()\n    sleep(0.5)\n    led.off()\n    sleep(0.5)\n`,
+ rgb:g=>`from gpiozero import RGBLED\nfrom time import sleep\n\nled = RGBLED(red=${g(0,17)}, green=${g(2,27)}, blue=${g(3,22)})\n\nwhile True:\n    led.color = (1, 0, 0)   # red\n    sleep(1)\n    led.color = (0, 1, 0)   # green\n    sleep(1)\n    led.color = (0, 0, 1)   # blue\n    sleep(1)\n    led.color = (1, 0, 1)   # red + blue = purple\n    sleep(1)\n    led.color = (1, 1, 1)   # all three = white\n    sleep(1)\n`,
+ buz:g=>`from gpiozero import Buzzer\n\nbuzzer = Buzzer(${g(0,17)})\n\nbuzzer.beep(0.2, 0.8, n=5, background=False)\nprint("Done!")\n`,
+ btn:g=>`from gpiozero import Button\n\nbutton = Button(${g([0,1,2,3],2)})\n\nwhile True:\n    button.wait_for_press()\n    print("Pressed!")\n    button.wait_for_release()\n`,
+ pir:g=>`from gpiozero import MotionSensor\n\npir = MotionSensor(${g(1,4)})\n\nwhile True:\n    pir.wait_for_motion()\n    print("Motion!")\n    pir.wait_for_no_motion()\n    print("All quiet")\n`,
+ ldr:g=>`from gpiozero import LightSensor\nfrom time import sleep\n\nsensor = LightSensor(${g(1,4)})\n\nwhile True:\n    print("Light:", round(sensor.value * 100), "%")\n    sleep(1)\n`,
+ sonar:g=>`from gpiozero import DistanceSensor\nfrom time import sleep\n\nsensor = DistanceSensor(echo=${g(2,24)}, trigger=${g(1,23)})\n\nwhile True:\n    print(round(sensor.distance * 100), "cm")\n    sleep(0.5)\n`,
+ sound:g=>`from gpiozero import DigitalInputDevice\nfrom signal import pause\n\nmic = DigitalInputDevice(${g(1,4)})\n\ndef heard():\n    print("I heard a clap!")\n\nmic.when_activated = heard\npause()\n`,
+ touch:g=>`from gpiozero import Button\nfrom signal import pause\n\n# the touch module sends HIGH when touched, so pull_up=False\ntouch = Button(${g(1,4)}, pull_up=False)\n\ntouch.when_pressed = lambda: print("Touched!")\ntouch.when_released = lambda: print("Let go")\npause()\n`,
+ line:g=>`from gpiozero import LineSensor\nfrom signal import pause\n\nsensor = LineSensor(${g(1,4)})\n\nsensor.when_line = lambda: print("On the black line")\nsensor.when_no_line = lambda: print("Off the line")\npause()\n`,
+ flame:g=>`from gpiozero import DigitalInputDevice\nfrom time import sleep\n\nflame = DigitalInputDevice(${g(1,4)})\n\nwhile True:\n    if flame.is_active:\n        print("FIRE!")\n    sleep(0.5)\n`,
+ obstacle:g=>`from gpiozero import DigitalInputDevice\nfrom signal import pause\n\neye = DigitalInputDevice(${g(1,4)})\n\neye.when_activated = lambda: print("Something is in front of me!")\neye.when_deactivated = lambda: print("All clear")\npause()\n`,
+ water:g=>`from gpiozero import DigitalInputDevice\nfrom time import sleep\n\nrain = DigitalInputDevice(${g(1,4)})\n\nwhile True:\n    print("Raining!" if rain.is_active else "Dry")\n    sleep(1)\n`,
+ tilt:g=>`from gpiozero import Button\nfrom time import sleep\n\n# one leg to the GPIO pin, the other to GND.\n# The ball inside joins the legs while it is upright.\ntilt = Button(${g([0,1],4)})\n\nwhile True:\n    if tilt.is_pressed:\n        print("Upright")\n    else:\n        print("Tilted!")\n    sleep(0.5)\n`,
+ reed:g=>`from gpiozero import Button\nfrom signal import pause\n\n# one leg to the GPIO pin, the other to GND.\n# A magnet pulls the reeds together and closes the switch.\nreed = Button(${g([0,1],4)})\n\nreed.when_pressed = lambda: print("Magnet near")\nreed.when_released = lambda: print("Magnet gone")\npause()\n`,
+ servo:g=>`from gpiozero import AngularServo\nfrom time import sleep\n\nservo = AngularServo(${g(2,17)}, min_angle=-90, max_angle=90)\n\nwhile True:\n    for angle in [-90, 0, 90, 0]:\n        servo.angle = angle\n        sleep(1)\n`,
+ traffic:g=>`from gpiozero import TrafficLights\nfrom time import sleep\n\nlights = TrafficLights(${g(0,22)}, ${g(1,27)}, ${g(2,17)})\n\nwhile True:\n    lights.red.on();   sleep(2)\n    lights.amber.on(); sleep(1)\n    lights.red.off(); lights.amber.off()\n    lights.green.on(); sleep(2)\n    lights.green.off()\n    lights.amber.on(); sleep(1)\n    lights.amber.off()\n`,
+ fan:g=>`from gpiozero import DigitalOutputDevice\nfrom time import sleep\n\nfan = DigitalOutputDevice(${g(1,17)})\n\nwhile True:\n    fan.on()\n    print("Fan on")\n    sleep(3)\n    fan.off()\n    print("Fan off")\n    sleep(2)\n`,
+};
+// ---------- pointer: drag parts, legs and wire ends ----------
 let dragged=false,op=null,selected=null;
-const isHole=id=>id&&!id.includes(':')&&+id.slice(1)>=1;
-const usedBy=(id,ign)=>parts.some(q=>q!==ign&&legs(q).includes(id));
-function fits(p,ign){if(!isHole(p.at))return false;const L=legs(p);return L.every(l=>COLS.includes(l[0])&&+l.slice(1)<=ROWS&&!usedBy(l,ign))}
 const svgPt=e=>{const pt=S.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(S.getScreenCTM().inverse());return [p.x,p.y]};
 // find the nearest hole/pin to the pointer by position, so wires and parts lying on top never block a drop
 const ALLHOLES=[];HL.forEach((_,i)=>ALLHOLES.push('P:L'+i,'P:R'+i));
@@ -388,15 +526,21 @@ S.addEventListener('pointermove',e=>{if(!op)return;ptr=svgPt(e);
  if(!op.moved&&Math.hypot(ptr[0]-op.sx,ptr[1]-op.sy)>6){op.moved=true;if(op.p&&op.p.down)op.p.down=false}
  if(op.moved){hover=holeAt(e);render()}});
 S.addEventListener('pointerup',e=>{if(!op)return;const o=op;op=null;const id=holeAt(e);
- if(!o.moved&&o.p){selected=o.p;if(o.p.t==='pir')wave(o.p)}
- if(o.moved&&id){
-  if(o.kind==='new'){const p=newPart(o.type,id);nid--;p.id=nid++;
-   if(fits(p))parts.push(p);else msg(isHole(id)?'No room there – the holes are used or it goes off the board.':'Put parts in the main area (a–j).')}
-  else if(o.kind==='move'){const tmp={...o.p,at:id};if(fits(tmp,o.p))o.p.at=id;else msg('Can\'t move it there.')}
-  else if(o.kind==='end'){if(usedBy(id,o.p))msg('That hole is already used.');else{const other=o.end==='a'?o.p.b:o.p.a;if(id!==other)o.p[o.end]=id}}}
+ if(!o.moved){
+  if(o.kind==='new'){tool='place';placeType=o.type;setTools();buildParts()}
+  else if(o.p){selected=o.p;if(o.p.t==='pir')pulse(o.p,3000);if(o.p.t==='sound')pulse(o.p,600)}}
+ else if(o.kind==='new'){
+  if(isHole(id)){const p=newPart(o.type,id);if(fits(p)){p.id=nid++;parts.push(p);selected=p}else msg('No room there – the holes are used or it goes off the board.')}
+  else msg('Drop parts in the main area (a–j). Then you can drag any leg to a rail or a Pi pin.')}
+ else if(o.kind==='move'){const s=shifted(o.p,...holeDelta(o.h0,nearMain(ptr)));
+  if(s&&fits(s,o.p)){o.p.at=s.at;o.p.L=s.L;selected=o.p}else msg('Can\'t move it there – a hole is in use or it would go off the board.')}
+ else if(o.kind==='leg'){
+  if(!id)msg('Drop the leg on a hole.');
+  else if(id!==o.p.L[o.i]&&(usedBy(id,o.p)||o.p.L.includes(id)))msg('That hole is already used.');
+  else{o.p.L[o.i]=id;selected=o.p}}
+ else if(o.kind==='end'&&id){if(usedBy(id,o.p))msg('That hole is already used.');else{const other=o.end==='a'?o.p.b:o.p.a;if(id!==other)o.p[o.end]=id}}
  ptr=null;tick()});
-S.addEventListener('pointermove',e=>{if(!drag||op)return;const pt=S.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(S.getScreenCTM().inverse());ptr=[p.x,p.y];
- hover=holeAt(e);render()});
+S.addEventListener('pointermove',e=>{if(!drag||op)return;ptr=svgPt(e);hover=holeAt(e);render()});
 S.addEventListener('pointerup',e=>{if(drag){const id=holeAt(e);
   if(id===drag){wStart=drag}
   else if(id){if(used(id))msg('That hole is already used.');else{parts.push({t:'wire',a:drag,b:id,c:wireCol,id:nid++});dragged=true;setTimeout(()=>dragged=false,0)}}
@@ -409,47 +553,58 @@ function clickHole(id){
   if(!wStart){if(used(id))return msg('That hole is already used.');wStart=id}
   else if(wStart===id)wStart=null;
   else{if(used(id))return msg('That hole is already used.');parts.push({t:'wire',a:wStart,b:id,c:wireCol,id:nid++});wStart=null}
- }else if(['led','res','btn','buz'].includes(tool)){
-  if(id.includes(':'))return msg('Put components in the main area (a–j).');
-  const p=newPart(tool,id);
+ }else if(tool==='place'){
+  if(!isHole(id))return msg('Put parts in the main area (a–j). Then you can drag any leg to a rail or a Pi pin.');
+  const p=newPart(placeType,id);
   if(!fits(p))return msg('No room there – the holes are used or it goes off the board.');
-  parts.push(p);
+  p.id=nid++;parts.push(p);selected=p;tool='wire';placeType=null;setTools();buildParts();
  }
  tick();
 }
-function wave(p){p.motionUntil=performance.now()+3000;tick();setTimeout(tick,3050)}
+function pulse(p,ms){p.until=performance.now()+ms;tick();setTimeout(tick,ms+50)}
 let sctlKey='';
 function sensorPanel(){
- const list=parts.filter(p=>isSensor(p.t)),key=list.map(p=>p.id+p.t+p.at).join(),box=document.getElementById('sctl');
+ const list=parts.filter(p=>isSensor(p.t)),key=list.map(p=>p.id+p.t+p.at+(p.on?1:0)).join(),box=document.getElementById('sctl');
  if(key===sctlKey)return;sctlKey=key;box.innerHTML='';
  if(list.length)box.insertAdjacentHTML('beforeend','<div class="hint" style="margin-top:8px"><b>Sensor controls</b> – change what the sensors "see":</div>');
- for(const p of list){const d=document.createElement('div');d.className='sc';const where=' (row '+p.at.slice(1)+')';
-  if(p.t==='pir'){d.innerHTML='<span>🚶 Motion sensor'+where+'</span>';const b=document.createElement('button');b.textContent='👋 Wave hand';b.onclick=()=>wave(p);d.appendChild(b)}
-  else{const ldr=p.t==='ldr';d.innerHTML='<span>'+(ldr?'☀️ Light level':'📏 Distance')+where+'</span>';
-   const r=document.createElement('input');r.type='range';r.min=ldr?0:2;r.max=ldr?100:200;r.value=ldr?p.level:p.dist;
-   const o=document.createElement('b');o.textContent=r.value+(ldr?'%':' cm');
-   r.oninput=()=>{if(ldr)p.level=+r.value;else p.dist=+r.value;o.textContent=r.value+(ldr?'%':' cm');tick()};d.append(r,o)}
-  box.appendChild(d)}
+ for(const p of list)box.appendChild(ctlFor(p,true));
 }
+function ctlFor(p,where){const D=CAT[p.t],[kind,label_,a,b,unit,field]=D.ctl,d=document.createElement('div');d.className='sc';
+ const nm=document.createElement('span');nm.textContent=(kind==='slider'?label_+' – ':'')+D.name+(where?' (row '+p.at.slice(1)+')':'');d.appendChild(nm);
+ if(kind==='pulse'||kind==='hold'){const bt=document.createElement('button');bt.textContent=label_;
+  if(kind==='pulse')bt.onclick=()=>pulse(p,a);else bt.onpointerdown=e=>{e.preventDefault();p.down=true;tick()};d.appendChild(bt)}
+ else if(kind==='toggle'){const lb=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!p.on;cb.onchange=()=>{p.on=cb.checked;tick()};lb.append(cb,' '+label_);d.appendChild(lb)}
+ else{const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.value=p[field];r.dataset.sid=p.id;
+  const o=document.createElement('b');o.textContent=r.value+unit;o.dataset.sid=p.id;
+  r.oninput=()=>{p[field]=+r.value;document.querySelectorAll(`[data-sid="${p.id}"]`).forEach(e=>{if(e.tagName==='INPUT')e.value=r.value;else e.textContent=r.value+unit});tick()};d.append(r,o)}
+ return d}
 function remove(p){parts=parts.filter(q=>q!==p);if(selected===p)selected=null;tick()}
-addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&selected&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();remove(selected)}
- if(e.key==='Escape'){selected=null;render()}});
+addEventListener('keydown',e=>{const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+ if((e.key==='Delete'||e.key==='Backspace')&&selected&&!typing){e.preventDefault();remove(selected)}
+ if(selected&&selected.t!=='wire'&&!typing&&/^Arrow/.test(e.key)){e.preventDefault();
+  const [dc,dr]={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];const s=shifted(selected,dc,dr);
+  if(s&&fits(s,selected)){selected.at=s.at;selected.L=s.L;tick()}}
+ if(e.key==='Escape'){selected=null;wStart=null;if(tool==='place'){tool='wire';placeType=null;setTools();buildParts()}render()}});
 function msg(m){const c=document.getElementById('console');c.innerHTML+=m+'<br>';c.scrollTop=1e9}
-const TOOLS={wire:['〰 Wire','Drag from a pin or hole to another hole to make a wire (or click one, then the other). Click a GP pin name to switch it ON/OFF by hand.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],buz:['🔔 Buzzer','Click a hole. + (long leg) goes in that row, − (short leg) two rows below.'],btn:['🔘 Button','Click a hole. The button\'s 4 prongs go in 2 columns, 2 rows apart. Pressing it joins the top row to the bottom row.'],del:['🗑 Delete','Click a part or wire to remove it. Or click any part to select it (blue outline) and press the Delete key.']};
+const TOOLS={wire:['〰 Wire / select','Drag from a hole or Pi pin to another hole to make a wire. Click a part to select it; drag a leg\'s square to move just that leg. Click a GP pin name to switch it ON/OFF by hand.'],del:['🗑 Delete','Click a part or wire to remove it. (Or select it and press the Delete key.)']};
 const wcol=document.getElementById('wcol');
+function hintText(){return selected&&selected.t==='wire'?'Wire selected – click a colour to change it, or press Delete.':tool==='place'?'Now click a hole on the board to put the '+CAT[placeType].name+' there. (Esc cancels.)':TOOLS[tool][1]}
 function drawSwatches(){wcol.innerHTML='';const cur=selected&&selected.t==='wire'?selected.c:wireCol;
  for(const c of WC){const d=document.createElement('span');d.className='sw'+(c===cur?' on':'');d.style.background=c;d.title='Wire colour';
-  d.onclick=()=>{wireCol=c;if(selected&&selected.t==='wire')selected.c=c;render();drawSwatches()};wcol.appendChild(d)}
- document.getElementById('toolhint').textContent=selected&&selected.t==='wire'?'Wire selected – click a colour to change it, or press Delete.':TOOLS[tool][1];}
-document.getElementById('ledc').onchange=document.getElementById('resv').onchange=()=>render();
+  d.onclick=()=>{wireCol=c;if(selected&&selected.t==='wire')selected.c=c;render()};wcol.appendChild(d)}
+ document.getElementById('toolhint').textContent=hintText();}
+const ledc=document.getElementById('ledc');for(const [v,n] of LEDCOLS){const o=document.createElement('option');o.value=v;o.textContent=n;ledc.appendChild(o)}
+ledc.onchange=()=>{if(selected&&selected.t==='led')selected.c=ledc.value;buildParts();tick()};
+document.getElementById('resv').onchange=e=>{if(selected&&selected.t==='res')selected.v=+e.target.value;buildParts();tick()};
 const tb=document.getElementById('tools');
-for(const k in TOOLS){const b=document.createElement('button');b.textContent=TOOLS[k][0];b.onclick=()=>{tool=k;wStart=null;setTools()};b.dataset.k=k;tb.appendChild(b)}
-function setTools(){for(const b of tb.children)b.classList.toggle('on',b.dataset.k===tool);document.getElementById('toolhint').textContent=TOOLS[tool][1];render()}
+for(const k in TOOLS){const b=document.createElement('button');b.textContent=TOOLS[k][0];b.onclick=()=>{tool=k;placeType=null;wStart=null;setTools();buildParts()};b.dataset.k=k;tb.appendChild(b)}
+function setTools(){for(const b of tb.children)b.classList.toggle('on',b.dataset.k===tool);document.getElementById('toolhint').textContent=hintText();render()}
 // ---------- projects ----------
 const W=(a,b,c)=>({t:'wire',a,b,c}),LED=(at,c)=>({t:'led',at,c}),RES=at=>({t:'res',at,v:220}),BTN=at=>({t:'btn',at});
 const GP2='P:L1',GND='P:R2',GP17='P:L5',GP27='P:L6',GP22='P:L7',V33='P:L0';
 const btnC=[W(GND,'L-:1','#111'),W('L-:2','a2','#111'),W(GP2,'a4','#2aa7df'),BTN('c2')];
 const SEN=(t,at)=>({t,at});
+const RESL=(a,b)=>({t:'res',at:a,L:[a,b],v:220});
 const pwr=[W('P:L0','L+:1','#e33'),W(GND,'L-:1','#111')];
 const ledAt=(pin,r,c,wc)=>[W(pin,'a'+r,wc),LED('c'+r,c),RES('e'+(r+1)),W('a'+(r+4),'L-:'+(r+4),'#111')];
 const PROJ=[
@@ -581,6 +736,112 @@ while True:
    if(state.go!=null){const s=(t-state.go)/1000;g=0;
     if(s<2)a=1;else if(s<6){r=1;if(!state.said){state.said=1;io.print('Cross now!')}}else if(s<7){r=1;a=1}else{state.go=null;state.said=0;g=1}}
    io.write('GP22',r);io.write('GP27',a);io.write('GP17',g)}},
+ {n:'11. RGB colour mixer',d:'An RGB LED is three LEDs (red, green, blue) in one bulb. Real ones have 4 legs: Red, − (the longest, to GND), Green, Blue. Each colour has its own resistor (across the middle gap) and its own GPIO pin. Mix them to make any colour!',
+  parts:[W(GND,'L-:1','#111'),{t:'rgb',at:'b3'},W('a4','L-:4','#111'),RESL('e3','f3'),RESL('e5','f5'),RESL('e6','f6'),W(GP17,'j3','#e33'),W(GP27,'j5','#7b3'),W(GP22,'j6','#2aa7df')],
+  code:`from gpiozero import RGBLED
+from time import sleep
+
+led = RGBLED(red=17, green=27, blue=22)
+
+colours = {
+    "red": (1, 0, 0),
+    "green": (0, 1, 0),
+    "blue": (0, 0, 1),
+    "yellow": (1, 1, 0),
+    "cyan": (0, 1, 1),
+    "purple": (1, 0, 1),
+    "white": (1, 1, 1),
+}
+
+while True:
+    for name, colour in colours.items():
+        print(name)
+        led.color = colour
+        sleep(1)
+    print("fade red -> blue")
+    for i in range(11):
+        led.color = (1 - i / 10, 0, i / 10)
+        sleep(0.15)`},
+ {n:'12. Servo motor',d:'A servo turns to an exact angle and holds it. Brown = GND, red = V+ (5V), orange = SIG, which goes to a GPIO pin. The code sweeps it from −90° to +90°.',
+  parts:[W('P:R0','L+:1','#e33'),W(GND,'L-:1','#111'),SEN('servo','c4'),W('a4','L-:4','#111'),W('a5','L+:5','#e33'),W(GP17,'a6','#f90')],
+  code:`from gpiozero import AngularServo
+from time import sleep
+
+servo = AngularServo(17, min_angle=-90, max_angle=90)
+
+while True:
+    for angle in [-90, -45, 0, 45, 90]:
+        servo.angle = angle
+        print("Angle:", angle)
+        sleep(0.8)
+    servo.angle = 0
+    sleep(1)`},
+ {n:'13. Clap switch (sound sensor)',d:'A sound-sensor module sends a short HIGH pulse on OUT when it hears a loud noise. Press 👏 Clap (or click the sensor) to switch the lamp on and off.',
+  parts:[...pwr,SEN('sound','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'#ffd21a','#2aa7df')],
+  code:`from gpiozero import DigitalInputDevice, LED
+from signal import pause
+
+mic = DigitalInputDevice(4)
+lamp = LED(17)
+
+def clap():
+    lamp.toggle()
+    print("Clap! The lamp is", "ON" if lamp.is_lit else "OFF")
+
+mic.when_activated = clap
+pause()`},
+ {n:'14. Fire alarm (flame sensor)',d:'A flame sensor sees the infra-red light from a fire. Tick 🔥 Flame nearby: the buzzer beeps and the red LED flashes. (Tick 🔊 Sound to hear it.)',
+  parts:[...pwr,SEN('flame','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'red','#2aa7df'),W(GP27,'a17','#a4c'),SEN('buz','c17'),W('a19','L-:19','#111')],
+  code:`from gpiozero import DigitalInputDevice, LED, Buzzer
+from time import sleep
+
+flame = DigitalInputDevice(4)
+led = LED(17)
+buzzer = Buzzer(27)
+
+while True:
+    if flame.is_active:
+        print("FIRE! FIRE!")
+        led.on(); buzzer.on()
+        sleep(0.2)
+        led.off(); buzzer.off()
+        sleep(0.2)
+    else:
+        sleep(0.1)`},
+ {n:'15. Traffic-light module',d:'A ready-made traffic-light board has its resistors built in: R, Y and G go to GPIO pins and GND goes to ground. Much less wiring than project 5!',
+  parts:[W(GND,'L-:1','#111'),SEN('traffic','c6'),W(GP22,'a6','#e33'),W(GP27,'a7','#f90'),W(GP17,'a8','#7b3'),W('a9','L-:9','#111')],
+  code:`from gpiozero import TrafficLights
+from time import sleep
+
+lights = TrafficLights(22, 27, 17)
+
+while True:
+    lights.red.on();   sleep(3)
+    lights.amber.on(); sleep(1)
+    lights.red.off(); lights.amber.off()
+    lights.green.on(); sleep(3)
+    lights.green.off()
+    lights.amber.on(); sleep(1)
+    lights.amber.off()`},
+ {n:'16. Door alarm (magnet switch)',d:'A reed switch closes when a magnet is near. Put it on a door frame and the magnet on the door. One leg goes to GP4, the other to GND. Untick 🧲 Magnet nearby to "open the door".',
+  parts:[W(GND,'L-:1','#111'),{t:'reed',at:'c4',on:true},W('P:L3','a4','#f90'),W('a7','L-:7','#111'),...ledAt(GP17,12,'red','#2aa7df')],
+  code:`from gpiozero import Button, LED
+from signal import pause
+
+door = Button(4)      # closed (pressed) while the magnet is near
+led = LED(17)
+
+def opened():
+    print("Door OPEN!")
+    led.on()
+
+def closed():
+    print("Door closed")
+    led.off()
+
+door.when_released = opened
+door.when_pressed = closed
+pause()`},
 ];
 const ps=document.getElementById('proj');
 PROJ.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.n;ps.appendChild(o)});
@@ -593,21 +854,23 @@ editor.on('change',clearErr);
 function showProj(){const p=PROJ[ps.value];document.getElementById('desc').textContent=p.d;editor.setValue(p.code);clearErr();stop()}
 document.getElementById('reset').onclick=()=>{editor.setValue(PROJ[ps.value].code)};
 ps.onchange=showProj;
-document.getElementById('load').onclick=()=>{parts=PROJ[ps.value].parts.map(p=>({level:70,dist:50,v:220,...p,id:nid++,c:p.c||'red'}));stop();tick()};
-document.getElementById('clear').onclick=()=>{parts=[];stop();tick()};
+document.getElementById('load').onclick=()=>{parts=PROJ[ps.value].parts.map(p=>{const q={level:70,dist:50,v:220,on:false,ang:0,...p,id:nid++,c:p.c||'red'};if(q.t!=='wire')q.L=[...(p.L||defLegs(q.t,q.at))];return q});selected=null;stop();tick()};
+document.getElementById('clear').onclick=()=>{parts=[];selected=null;stop();tick()};
 document.getElementById('run').onclick=runPython;
 document.getElementById('stop').onclick=()=>stop();
-function stop(){stopFlag=true;for(const k in blinkers)clearInterval(blinkers[k]);blinkers={};if(running)msg('■ Stopped');running=false;state={outs:{}};tick()}
+function stop(){stopFlag=true;for(const k in blinkers)clearInterval(blinkers[k]);blinkers={};if(running)msg('■ Stopped');running=false;state=fresh();tick()}
 // ---------- Python (Skulpt) with a gpiozero-style library wired to the breadboard ----------
 let stopFlag=false,blinkers={},rpend=false;
 const redraw=()=>{if(!rpend){rpend=true;requestAnimationFrame(()=>{rpend=false;if(!op||!op.moved){simulate();render()}})}};
 window.__bb={
- write(p,v){if(blinkers[p]){clearInterval(blinkers[p]);delete blinkers[p]}else if(state.outs[p]===(v?1:0))return;state.outs[p]=v?1:0;redraw()},
+ write(p,v){if(blinkers[p]){clearInterval(blinkers[p]);delete blinkers[p]}else if(state.outs[p]===(v?1:0)&&state.pwm[p]===undefined)return;delete state.pwm[p];state.outs[p]=v?1:0;redraw()},
+ pwm(p,v){if(blinkers[p]){clearInterval(blinkers[p]);delete blinkers[p]}v=Math.max(0,Math.min(1,+v||0));if(state.pwm[p]===v&&state.outs[p]===(v>0?1:0))return;state.pwm[p]=v;state.outs[p]=v>0?1:0;redraw()},
+ servo(p,v){state.servo[p]=v==null?null:Math.max(-1,Math.min(1,+v));redraw()},
  input(p){delete state.outs[p];redraw()},
  read(p,pull=1){if(state.outs[p]!==undefined)return state.outs[p];const n=solveAll(state.outs).full('N:'+p);return n.lo&&!n.hi?0:n.hi&&!n.lo?1:pull},
  light(p){const f=solveAll(state.outs).full;const s=parts.find(q=>q.t==='ldr'&&powered(f,q)&&f(legs(q)[1])===f('N:'+p));return s?s.level/100:0},
  distance(echo,trig){const f=solveAll(state.outs).full;const s=parts.find(q=>q.t==='sonar'&&powered(f,q)&&f(legs(q)[2])===f('N:'+echo)&&f(legs(q)[1])===f('N:'+trig));return s?s.dist/100:null},
- blink(p,on,off,n){if(blinkers[p])clearInterval(blinkers[p]);let v=1,c=0;state.outs[p]=1;redraw();
+ blink(p,on,off,n){if(blinkers[p])clearInterval(blinkers[p]);delete state.pwm[p];let v=1,c=0;state.outs[p]=1;redraw();
   const step=()=>{v=1-v;state.outs[p]=v;redraw();if(v===1&&n&&++c>=n){state.outs[p]=0;redraw();return}blinkers[p]=setTimeout(step,v?on:off)};blinkers[p]=setTimeout(step,on)},
 };
 const PYLIB={
@@ -617,6 +880,8 @@ const PYLIB={
  m.read=new Sk.builtin.func(function(p,pull){return new Sk.builtin.int_(__bb.read(J(p),pull===undefined?1:J(pull)))});
  m.light=new Sk.builtin.func(function(p){return new Sk.builtin.float_(__bb.light(J(p)))});
  m.distance=new Sk.builtin.func(function(e,t){var d=__bb.distance(J(e),J(t));return d===null?N:new Sk.builtin.float_(d)});
+ m.pwm=new Sk.builtin.func(function(p,v){__bb.pwm(J(p),J(v));return N});
+ m.servo=new Sk.builtin.func(function(p,v){__bb.servo(J(p),v===N?null:J(v));return N});
  m.blink=new Sk.builtin.func(function(p,a,b,n){__bb.blink(J(p),J(a),J(b),J(n));return N});
  m.now=new Sk.builtin.func(function(){return new Sk.builtin.float_(performance.now())});
  m.wait=new Sk.builtin.func(function(ms){var t=J(ms);return Sk.misceval.promiseToSuspension(new Promise(function(r){setTimeout(function(){r(N)},t)}))});
@@ -687,7 +952,110 @@ class LED:
     is_active = property(lambda self: self._v == 1)
     def close(self):
         self.off()
-PWMLED = LED
+class PWMLED(LED):
+    def __init__(self, pin, active_high=True, initial_value=0, frequency=100, pin_factory=None):
+        self.pin = _pin(pin)
+        self._v = 0
+        self.value = initial_value
+    def on(self):
+        self.value = 1
+    def off(self):
+        self.value = 0
+    def toggle(self):
+        self.value = 1 - self._v
+    def _get_value(self):
+        return self._v
+    def _set_value(self, v):
+        v = max(0.0, min(1.0, float(v)))
+        self._v = v
+        _bb.pwm(self.pin, v)
+    value = property(_get_value, _set_value)
+    is_lit = property(lambda self: self._v > 0)
+    is_active = property(lambda self: self._v > 0)
+    def pulse(self, fade_in_time=1, fade_out_time=1, n=None, background=True):
+        self.blink(fade_in_time, fade_out_time, n, background)
+_NAMED = {"red": (1, 0, 0), "green": (0, 1, 0), "blue": (0, 0, 1), "yellow": (1, 1, 0), "cyan": (0, 1, 1),
+          "magenta": (1, 0, 1), "purple": (0.5, 0, 1), "orange": (1, 0.4, 0), "pink": (1, 0.3, 0.6), "white": (1, 1, 1), "black": (0, 0, 0), "off": (0, 0, 0)}
+class RGBLED:
+    def __init__(self, red=None, green=None, blue=None, active_high=True, initial_value=(0, 0, 0), pwm=True, pin_factory=None):
+        self._pins = [_pin(red), _pin(green), _pin(blue)]
+        self._c = (0, 0, 0)
+        self.color = initial_value
+    def _get_color(self):
+        return self._c
+    def _set_color(self, c):
+        if isinstance(c, str):
+            c = _NAMED.get(c.lower(), (1, 1, 1))
+        c = tuple([max(0.0, min(1.0, float(x))) for x in c])
+        self._c = c
+        for i in range(3):
+            _bb.pwm(self._pins[i], c[i])
+    color = property(_get_color, _set_color)
+    value = property(_get_color, _set_color)
+    red = property(lambda self: self._c[0], lambda self, v: self._set_color((v, self._c[1], self._c[2])))
+    green = property(lambda self: self._c[1], lambda self, v: self._set_color((self._c[0], v, self._c[2])))
+    blue = property(lambda self: self._c[2], lambda self, v: self._set_color((self._c[0], self._c[1], v)))
+    is_lit = property(lambda self: max(self._c) > 0)
+    is_active = property(lambda self: max(self._c) > 0)
+    def on(self):
+        self.color = (1, 1, 1)
+    def off(self):
+        self.color = (0, 0, 0)
+    def toggle(self):
+        self.color = tuple([1 - x for x in self._c])
+    def blink(self, on_time=1, off_time=1, fade_in_time=0, fade_out_time=0, on_color=(1, 1, 1), off_color=(0, 0, 0), n=None, background=True):
+        for i in range(3):
+            if on_color[i] > 0:
+                _bb.blink(self._pins[i], on_time * 1000, off_time * 1000, n or 0)
+            else:
+                _bb.write(self._pins[i], 0)
+        self._c = tuple(on_color)
+        if not background and n:
+            sleep((on_time + off_time) * n)
+    def pulse(self, fade_in_time=1, fade_out_time=1, on_color=(1, 1, 1), off_color=(0, 0, 0), n=None, background=True):
+        self.blink(fade_in_time, fade_out_time, 0, 0, on_color, off_color, n, background)
+    def close(self):
+        self.off()
+class Servo:
+    def __init__(self, pin, initial_value=0.0, min_pulse_width=1/1000, max_pulse_width=2/1000, frame_width=20/1000, pin_factory=None):
+        self.pin = _pin(pin)
+        self._v = None
+        self.value = initial_value
+    def _get_value(self):
+        return self._v
+    def _set_value(self, v):
+        if v is not None:
+            v = max(-1.0, min(1.0, float(v)))
+        self._v = v
+        _bb.servo(self.pin, v)
+    value = property(_get_value, _set_value)
+    is_active = property(lambda self: self._v is not None)
+    def min(self):
+        self.value = -1
+    def mid(self):
+        self.value = 0
+    def max(self):
+        self.value = 1
+    def detach(self):
+        self.value = None
+    def close(self):
+        self.detach()
+class AngularServo(Servo):
+    def __init__(self, pin, initial_angle=0.0, min_angle=-90, max_angle=90, min_pulse_width=1/1000, max_pulse_width=2/1000, frame_width=20/1000, pin_factory=None):
+        self.min_angle = min_angle
+        self.max_angle = max_angle
+        Servo.__init__(self, pin, None)
+        self.angle = initial_angle
+    def _get_angle(self):
+        if self._v is None:
+            return None
+        return self.min_angle + (self._v + 1) / 2 * (self.max_angle - self.min_angle)
+    def _set_angle(self, a):
+        if a is None:
+            self.value = None
+        else:
+            self.value = (a - self.min_angle) / (self.max_angle - self.min_angle) * 2 - 1
+    angle = property(_get_angle, _set_angle)
 class Buzzer(LED):
     def beep(self, on_time=1, off_time=1, n=None, background=True):
         self.blink(on_time, off_time, n, background)
@@ -774,16 +1142,20 @@ class DistanceSensor(_Input):
 OutputDevice = LED
 DigitalOutputDevice = LED
 class Button:
-    def __init__(self, pin, pull_up=True, bounce_time=None, hold_time=1):
+    def __init__(self, pin, pull_up=True, active_state=None, bounce_time=None, hold_time=1, hold_repeat=False, pin_factory=None):
         self.pin = _pin(pin)
+        self._pull = 0 if pull_up is False or pull_up is None else 1
+        self._act = 1 if pull_up is False else 0
+        if pull_up is None:
+            self._act = 1 if active_state else 0
         _bb.input(self.pin)
         self.when_pressed = None
         self.when_released = None
         self._last = self.is_pressed
         _bbpoll.buttons.append(self)
-    is_pressed = property(lambda self: _bb.read(self.pin) == 0)
-    is_active = property(lambda self: _bb.read(self.pin) == 0)
-    value = property(lambda self: 1 if _bb.read(self.pin) == 0 else 0)
+    is_pressed = property(lambda self: _bb.read(self.pin, self._pull) == self._act)
+    is_active = property(lambda self: self.is_pressed)
+    value = property(lambda self: 1 if self.is_pressed else 0)
     def wait_for_press(self, timeout=None):
         while not self.is_pressed:
             sleep(0.02)
@@ -802,8 +1174,36 @@ class Button:
                     f(self)
     def close(self):
         pass
-InputDevice = Button
-DigitalInputDevice = Button
+class DigitalInputDevice(_Input):
+    def __init__(self, pin, pull_up=False, active_state=None, bounce_time=None, pin_factory=None):
+        self._pull = 1 if pull_up else 0
+        self._act = 0 if pull_up else 1
+        if active_state is not None:
+            self._act = 1 if active_state else 0
+        self.when_activated = None
+        self.when_deactivated = None
+        self._watch(pin)
+    is_active = property(lambda self: _bb.read(self.pin, self._pull) == self._act)
+    value = property(lambda self: 1 if self.is_active else 0)
+    _on = property(lambda self: self.when_activated)
+    _off = property(lambda self: self.when_deactivated)
+    def wait_for_active(self, timeout=None):
+        self._wait(True)
+    def wait_for_inactive(self, timeout=None):
+        self._wait(False)
+InputDevice = DigitalInputDevice
+class LineSensor(DigitalInputDevice):
+    def __init__(self, pin, pull_up=False, active_state=None, queue_len=5, sample_rate=100, threshold=0.5, partial=False, pin_factory=None):
+        self.when_line = None
+        self.when_no_line = None
+        DigitalInputDevice.__init__(self, pin, pull_up, active_state)
+    line_detected = property(lambda self: self.is_active)
+    _on = property(lambda self: self.when_line or self.when_activated)
+    _off = property(lambda self: self.when_no_line or self.when_deactivated)
+    def wait_for_line(self, timeout=None):
+        self._wait(True)
+    def wait_for_no_line(self, timeout=None):
+        self._wait(False)
 class TrafficLights:
     def __init__(self, red=None, amber=None, green=None, yellow=None, pwm=False):
         if amber is None:
@@ -824,7 +1224,7 @@ class TrafficLights:
 async function runSkulpt(){
  if(typeof Sk==='undefined')return msg('❌ Python could not load – check your internet connection.');
  stop();await new Promise(r=>setTimeout(r,30));
- stopFlag=false;prog={};state={outs:{}};running=true;msg('▶ Running your code…');tick();
+ stopFlag=false;prog={};state=fresh();running=true;msg('▶ Running your code…');tick();
  let buf='';
  Sk.configure({__future__:Sk.python3,yieldLimit:50,execLimit:null,
   output:t=>{buf+=t;const L=buf.split('\n');buf=L.pop();L.forEach(l=>msg(l.replace(/</g,'&lt;')))},
@@ -907,7 +1307,7 @@ const GPIO_PY=()=>PYLIB['src/lib/gpiozero.py'].replace('import _bbpoll\nfrom tim
 let pyLoad=null,pyRun=null;
 function getPyodide(){
  if(!pyLoad)pyLoad=loadPyodide().then(py=>{
-  py.registerJsModule('_bb',{write:(p,v)=>__bb.write(p,v),input:p=>__bb.input(p),read:(p,pull=1)=>__bb.read(p,pull),light:p=>__bb.light(p),distance:(e,t)=>__bb.distance(e,t),blink:(p,a,b,n)=>__bb.blink(p,a,b,n),stopped:()=>stopFlag});
+  py.registerJsModule('_bb',{write:(p,v)=>__bb.write(p,v),input:p=>__bb.input(p),read:(p,pull=1)=>__bb.read(p,pull),light:p=>__bb.light(p),distance:(e,t)=>__bb.distance(e,t),blink:(p,a,b,n)=>__bb.blink(p,a,b,n),pwm:(p,v)=>__bb.pwm(p,v),servo:(p,v)=>__bb.servo(p,v==null?null:v),stopped:()=>stopFlag});
   py.FS.writeFile('/home/pyodide/_bbrt.py',BBRT_PY);py.FS.writeFile('/home/pyodide/gpiozero.py',GPIO_PY());
   py.setStdout({batched:t=>msg(esc(t))});py.setStderr({batched:t=>msg('<span style="color:#f77">'+esc(t)+'</span>')});
   py.setStdin({stdin:()=>{const v=prompt('Your program is asking for input:');return v===null?'':v}});
@@ -918,7 +1318,7 @@ async function runPython(){
  stop();clearErr();if(pyRun){await pyRun.catch(()=>{});pyRun=null}
  let py;if(!window.__pyReady){msg('⏳ Loading Python 3… (only slow the first time)')}
  try{py=await getPyodide();window.__pyReady=1}catch(e){msg('❌ Could not load Python – check your internet connection.');return}
- stopFlag=false;prog={};state={outs:{}};running=true;msg('▶ Running your code…');tick();
+ stopFlag=false;prog={};state=fresh();running=true;msg('▶ Running your code…');tick();
  py.globals.set('__code',editor.getValue());
  const run=py.runPythonAsync('import _bbrt\n_bbrt.run(__code)');pyRun=run;
  try{await run;if(!stopFlag)msg('✔ Program finished.')}
@@ -933,5 +1333,5 @@ function tick(){
  simulate();render();
 }
 
-showProj();setTools();msg('Pick a project and click "Build it for me", or build your own! Tip: click a GP pin name (like GP17) to turn it on and light your LED.');
+buildParts();showProj();setTools();msg('Pick a project and click "Build it for me", or build your own! Tip: click a GP pin name (like GP17) to turn it on and light your LED.');
 </script></body></html>
