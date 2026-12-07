@@ -23,6 +23,13 @@ table.pins{border-collapse:collapse;width:100%;font-size:.76rem}table.pins td{bo
 table.pins small{color:#777}.ok{color:#1a8f5a;font-weight:700}.bad{color:#c25400;font-weight:700}
 .pset{margin-top:6px;font-size:.8rem}.pset .sw{width:20px;height:20px;margin:2px}
 .pbar button,#props .sc button{margin:3px 3px 0 0;padding:5px 7px;border:1px solid #bbb;border-radius:7px;background:#fafafa;cursor:pointer;font-size:.78rem}
+.board{position:relative}
+.picbar{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.88rem}
+.seg{display:inline-flex;border:1px solid #bbb;border-radius:8px;overflow:hidden}.seg button{border:0;padding:6px 10px;background:#fafafa;cursor:pointer;font-size:.85rem}
+.seg button.on{background:var(--accent);color:#fff}.dg{cursor:pointer}.dg small{color:#777}
+#ptip{display:none;position:absolute;z-index:5;max-width:290px;background:#1b2021;color:#eef;padding:8px 10px;border-radius:8px;font-size:.82rem;line-height:1.35;box-shadow:0 4px 14px #0005;pointer-events:none}
+#ptip b{color:#ffe24a}
+.spot{cursor:help}.spot:hover rect{fill:#ffe24a55;stroke-width:3}
 .spin{animation:spin .5s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes spin{to{transform:rotate(360deg)}}
 .side{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002}
@@ -78,7 +85,7 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 </head><body>
 <header><h1>Breadboard Simulator</h1><p>Build circuits, wire up the GPIO pins, and run the code. Hover any hole to see what it is connected to.</p></header>
 <div class="wrap">
-<div class="board"><svg id="svg" viewBox="-318 -22 985 812"></svg>
+<div class="board"><div class="picbar">Raspberry Pi picture: <span class="seg"><button data-m="cartoon">🎨 Cartoon</button><button data-m="photo">📷 Photo</button></span> <label class="dg"><input type="checkbox" id="diag"> 🔍 Diagram mode <small>– hover over the Pi to learn what each part does</small></label></div><div id="ptip"></div><svg id="svg" viewBox="-318 -22 985 812"></svg>
  <div id="partsbox"><h3>Parts</h3><div id="ptabs"></div><div class="hint" style="font-size:.75rem">Drag a part onto the board, or click it and then click a hole.</div><div id="pgrid"></div><div id="props"></div></div></div>
 <div class="side">
  <div class="card"><h2>1. Choose a project</h2>
@@ -271,6 +278,7 @@ function render(){
   else{el('rect',{x:tx,y:y-10,width:40,height:20,fill:'#15803f',stroke:'#7fd6a0','stroke-width':1});
    el('text',{x:tx+20,y:y+4,'text-anchor':'middle','font-size':11,fill:l==='GND'?'#b9f5cf':'#ffd7d7','font-family':'monospace'}).textContent=l}
   hole(id,x,y,hb,'#ddd');}
+ if(diag)drawDiagram();
  // board
  el('rect',{x:255,y:40,width:385,height:690,rx:6,fill:'#ece6da'});
  el('rect',{x:438,y:40,width:14,height:690,fill:'#6f6050'});
@@ -438,10 +446,46 @@ const DECO={
   if(on)el('text',{x:x-6,y:y+6,'font-size':15,'pointer-events':'none'},g).textContent='💧';return on?'💧 wet':'dry'},
 };
 // ---------- Raspberry Pi 5 (GPIO header on the right edge, USB/Ethernet at the bottom) ----------
-function drawPi(){
- // A photo of a real Raspberry Pi 5, straightened using its four mounting holes (GPIO header on the right, pin 1 at the top)
- // and run through a cartoon filter (flattened colours + outlines), so every chip marking and label is exact.
- const k=.727;el('image',{href:'pi5.webp?v=3',x:-304,y:-10,width:699*k,height:1085*k,'pointer-events':'none'});
+// A photo of a real Raspberry Pi 5, straightened using its four mounting holes (GPIO header on the right, pin 1 at the top).
+// The cartoon version flattens only the colours; the brightness detail comes straight from the photo, so every chip marking stays sharp.
+let piMode=localStorage.getItem('bbPi')||'cartoon',diag=false;
+const PIK=.727,PX=lx=>-304+lx*PIK,PY=ly=>-10+ly*PIK;
+function drawPi(){el('image',{href:piMode==='photo'?'pi5-photo.webp?v=1':'pi5.webp?v=4',x:-304,y:-10,width:699*PIK,height:1085*PIK,'pointer-events':'none'})}
+// diagram mode: [x1,y1,x2,y2] in photo units (699 × 1085), name, what it does
+const PIPARTS=[
+ [195,298,402,512,'Processor (BCM2712)','The brain of the Pi. This Broadcom "system on a chip" has four Arm Cortex-A76 cores running at 2.4 GHz plus a VideoCore VII graphics processor. It runs Linux and your Python code. The metal lid spreads out the heat.'],
+ [420,312,562,498,'Memory (RAM)','LPDDR4X SDRAM: the Pi\'s short-term memory (2, 4, 8 or 16 GB depending on the model). It holds the programs that are running. Everything in it is lost when the power goes off – your files are kept on the microSD card underneath.'],
+ [368,628,524,772,'RP1 input/output chip','Raspberry Pi\'s own chip. It runs the GPIO pins, the USB ports, Ethernet and the camera connectors, and talks to the processor over PCI Express. When your code turns on GP17, RP1 is the chip that actually switches the pin.'],
+ [172,92,252,178,'Power chip (PMIC)','Power-management chip (Renesas DA9091). It turns the 5 V from the USB-C socket into the lower voltages the chips need – including the 3.3 V on the 3V3 pins and GPIO pins – and it watches the power button.'],
+ [4,84,52,202,'USB-C power in','Power goes in here: 5 V at up to 5 A from a USB-C supply (the official one is 27 W). The Pi has no on/off switch for the supply, just the power button.'],
+ [212,0,284,42,'Power button','New on the Pi 5. Press it to turn the Pi on, or to shut it down safely. (Pulling out the plug while it is running can damage the files on the SD card.)'],
+ [4,266,52,364,'Micro-HDMI 0','Video and sound out to a monitor or TV. The Pi 5 can drive two 4K screens at once, one on each micro-HDMI port.'],
+ [4,426,52,524,'Micro-HDMI 1','The second video output. Use micro-HDMI to HDMI cables. Port 0 (the one nearer the power socket) is the main screen.'],
+ [52,200,102,266,'Clock battery (BAT)','Plug in a small rechargeable battery here and the built-in real-time clock keeps the date and time while the Pi is unplugged.'],
+ [50,358,102,418,'UART debug port','A 3-pin serial port. Engineers plug in a debug probe here to read the start-up messages or type commands from another computer.'],
+ [298,12,472,64,'PCIe connector','A very fast PCI Express connection on a ribbon cable. Add-on boards plug in here, such as an NVMe SSD drive (much faster than an SD card) or an AI accelerator.'],
+ [450,86,617,230,'Wi-Fi & Bluetooth','The wireless radio: dual-band Wi-Fi and Bluetooth 5.0. The metal can stops it interfering with the other chips (and them with it).'],
+ [24,574,228,610,'Camera / display 1','A connector for a camera module or a DSI touchscreen, using a thin ribbon cable. Lift the little latch, slide the cable in, push the latch down.'],
+ [24,634,228,672,'Camera / display 0','The second camera/display connector – the Pi 5 can use two cameras at once, for example for 3-D vision.'],
+ [256,712,356,804,'Ethernet chip','The network chip (Ethernet "PHY"). It turns network data into the electrical signals that travel along the cable to the Ethernet socket.'],
+ [106,712,164,774,'PoE header','Power over Ethernet: with a PoE+ HAT on top, the Pi can get its power through the network cable instead of USB-C.'],
+ [596,764,664,814,'Fan connector','Plug the Active Cooler fan in here. The Pi speeds the fan up as the processor gets hotter.'],
+ [444,522,522,584,'Memory size marks','The white boxes say 1G 2G 4G 8G; the one that is filled in shows how much RAM this board has.'],
+ [36,810,236,1080,'Ethernet port','Gigabit Ethernet: plug in a network cable for fast, reliable internet – better than Wi-Fi for big downloads.'],
+ [284,846,453,1080,'USB 3.0 ports','The two ports with blue plastic inside are fast USB 3.0 (5 Gbit/s) – use them for USB drives and cameras.'],
+ [501,840,675,1080,'USB 2.0 ports','Two USB 2.0 ports (black plastic inside) for slower things like a keyboard and mouse.'],
+];
+function drawDiagram(){
+ const tip=document.getElementById('ptip');
+ const show=(e,n,d)=>{const r=document.querySelector('.board').getBoundingClientRect();tip.innerHTML='<b>'+n+'</b><br>'+d;tip.style.display='block';
+  const x=Math.min(e.clientX-r.left+14,r.width-300),y=e.clientY-r.top+16;tip.style.left=Math.max(4,x)+'px';tip.style.top=y+'px'};
+ const hide=()=>tip.style.display='none';
+ const spot=(x,y,w,h,n,d,lb)=>{const g=el('g',{class:'spot'});
+  el('rect',{x,y,width:w,height:h,rx:4,fill:'#ffe24a22',stroke:'#ffcc00','stroke-width':2},g);
+  const t=el('text',{x:x+3,y:lb?y+h+12:y+11,'font-size':9.5,'font-weight':800,fill:'#000',stroke:'#fff','stroke-width':3,'paint-order':'stroke','pointer-events':'none'},g);t.textContent=n;
+  g.onpointerenter=e=>show(e,n,d);g.onpointermove=e=>show(e,n,d);g.onpointerleave=hide;g.onpointerdown=e=>{e.stopPropagation();show(e,n,d)}};
+ for(const [x1,y1,x2,y2,n,d] of PIPARTS)spot(PX(x1),PY(y1),(x2-x1)*PIK,(y2-y1)*PIK,n,d);
+ spot(147,57,44,444,'GPIO header (40 pins)','The pins your circuits plug into. 3V3 and 5V give power, GND is ground (0 V), and every GP pin can be an input (read a button or sensor) or an output (light an LED). Turn Diagram mode off to wire them up.',1);
 }
 // ---------- parts panel (tabs) ----------
 const TABS=['Basics','Sensors','Outputs'];let ptab='Basics';
@@ -1333,5 +1377,9 @@ function tick(){
  simulate();render();
 }
 
+const segB=document.querySelectorAll('.seg button');const setPi=m=>{piMode=m;localStorage.setItem('bbPi',m);segB.forEach(b=>b.classList.toggle('on',b.dataset.m===m));render()};
+segB.forEach(b=>b.onclick=()=>setPi(b.dataset.m));
+document.getElementById('diag').onchange=e=>{diag=e.target.checked;document.getElementById('ptip').style.display='none';render()};
+segB.forEach(b=>b.classList.toggle('on',b.dataset.m===piMode));
 buildParts();showProj();setTools();msg('Pick a project and click "Build it for me", or build your own! Tip: click a GP pin name (like GP17) to turn it on and light your LED.');
 </script></body></html>
