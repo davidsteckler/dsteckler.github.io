@@ -52,6 +52,7 @@ table.pins small{color:#777}.ok{color:#1a8f5a;font-weight:700}.bad{color:#c25400
 .picbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.88rem}
 .seg{display:inline-flex;border:1px solid #bbb;border-radius:8px;overflow:hidden}.seg button{border:0;padding:6px 10px;background:#fafafa;cursor:pointer;font-size:.85rem}
 .seg button.on{background:var(--accent);color:#fff}.dg{cursor:pointer}.dg small{color:#777}
+.pirot{display:inline-flex;align-items:center;gap:3px}.pirot button{border:1px solid #bbb;border-radius:7px;padding:5px 8px;background:#fafafa;cursor:pointer;font-size:.82rem}.pirot button:hover{background:#eef4ff;border-color:#2a6bff}.pirot small{color:#777;margin-left:4px}
 #ptip{display:none;position:absolute;z-index:5;max-width:290px;background:#1b2021;color:#eef;padding:8px 10px;border-radius:8px;font-size:.82rem;line-height:1.35;box-shadow:0 4px 14px #0005;pointer-events:none}
 #ptip b{color:#ffe24a}
 .spot{cursor:help}.spot:hover rect{fill:#ffe24a55;stroke-width:3}
@@ -161,7 +162,7 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 <linearGradient id="gProp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9ced6"/></linearGradient>
 </defs></svg>
 <div class="wrap">
-<div class="board"><div class="picbar">Raspberry Pi picture: <span class="seg"><button data-m="cartoon">🎨 Cartoon</button><button data-m="photo">📷 Photo</button></span> <label class="dg"><input type="checkbox" id="diag"> 🔍 Diagram mode <small>– hover over the Pi to learn its parts</small></label></div>
+<div class="board"><div class="picbar">Pi picture: <span class="seg"><button data-m="cartoon">🎨 Cartoon</button><button data-m="photo">📷 Photo</button></span> <label class="dg" title="Hover over the Pi to learn what each part does"><input type="checkbox" id="diag"> 🔍 Diagram mode</label><span class="pirot" title="Turn the Pi on screen to match how your real Pi is lying, so the pins line up the same way">Turn Pi: <button data-r="rot" title="Rotate 90° clockwise">⟳ Rotate</button><button data-r="mir" title="Mirror left ↔ right">⇋ Mirror</button><button data-r="flip" title="Flip top ↕ bottom">⇅ Flip</button><button data-r="reset" title="Back to normal">↺</button><small id="pin1"></small></span></div>
  <div class="toolbar"><span class="tools" id="tools"></span><span>Wire <span id="wcol"></span></span>
   <span>LED <select id="ledc"></select></span><span>Resistor <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="470">470 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select></span>
   <label><input type="checkbox" id="sound" checked> 🔊 Sound</label></div>
@@ -206,7 +207,7 @@ const ry=r=>70+(r-1)*22;
 const RAILX={'L+':275,'L-':297,'R+':598,'R-':620};
 // node ids: "a5", "L-:5", "P:L1"/"P:R3"
 function pos(id){
- if(id.startsWith('P:')){const s=id[2],i=+id.slice(3);return [s==='L'?158:180,70+i*22]}
+ if(id.startsWith('P:')){const s=id[2],i=+id.slice(3);return piMap(s==='L'?158:180,70+i*22)}
  if(id.includes(':')){const [k,r]=id.split(':');return [RAILX[k],ry(+r)]}
  return [cx(id[0]),ry(+id.slice(1))];
 }
@@ -340,17 +341,19 @@ function render(){
  const hb=hover?base(hover):null;
  // Pi header
  drawPi();
- el('rect',{x:147,y:57,width:44,height:444,rx:3,fill:'#3a3a3a',stroke:'#222'});
+ const PT=piXf();
  for(let i=0;i<HL.length;i++)for(const s of['L','R']){
   const id='P:'+s+i,[x,y]=pos(id),l=label(id),gp=l.startsWith('GP');
-  const tx=s==='L'?104:196;
-  if(gp){const on=!running&&manual[l];const bg=el('rect',{x:tx,y:y-10,width:40,height:20,fill:on?'#ffe24a':'#15803f',stroke:'#7fd6a0','stroke-width':1,style:'cursor:pointer'});
-   const t=el('text',{x:tx+20,y:y+4,'text-anchor':'middle','font-size':11,fill:on?'#000':'#eafff2','font-weight':700,'font-family':'monospace',style:'cursor:pointer'});t.textContent=l;
+  // the label sits 31 units out from the pin, on the outside of its row; the box turns with the header but its text stays upright
+  const o=s==='L'?-1:1,side=PT.a===0,[cx,cy]=piMap((s==='L'?158:180)+o*(side?29/PT.sc:s==='L'?34:36),70+i*22),bw=side?Math.round(22*PT.sc)-2:40,bh=side?40:20;
+  const lab=(fill,col,weight,cur)=>{const bg=el('rect',{x:cx-(side?bw:bw)/2,y:cy-bh/2,width:bw,height:bh,fill,stroke:'#7fd6a0','stroke-width':1,style:cur?'cursor:pointer':''});
+   const t=el('text',{x:cx,y:cy+(side?0:4),'text-anchor':'middle','dominant-baseline':side?'central':'auto','font-size':side?9.5:11,fill:col,'font-weight':weight,'font-family':'monospace',style:cur?'cursor:pointer':'',transform:side?`rotate(-90 ${cx} ${cy})`:''});t.textContent=l;return [bg,t]};
+  if(gp){const on=!running&&manual[l];const [bg,t]=lab(on?'#ffe24a':'#15803f',on?'#000':'#eafff2',700,1);
    bg.onpointerdown=t.onpointerdown=e=>{e.preventDefault();if(running)return msg('Stop the code to switch pins by hand.');manual[l]=manual[l]?0:1;msg(l+(manual[l]?' is ON (3.3V)':' is OFF'));tick()};}
-  else{el('rect',{x:tx,y:y-10,width:40,height:20,fill:'#15803f',stroke:'#7fd6a0','stroke-width':1});
-   el('text',{x:tx+20,y:y+4,'text-anchor':'middle','font-size':11,fill:l==='GND'?'#b9f5cf':'#ffd7d7','font-family':'monospace'}).textContent=l}
+  else lab('#15803f',l==='GND'?'#b9f5cf':'#ffd7d7',400,0);
   hole(id,x,y,hb,'#ddd');}
  if(diag)drawDiagram();
+ {const [x0,y0]=pos('P:L0'),[hx,hy]=piMap(169,279);document.getElementById('pin1').innerHTML='pin 1 (3V3): <b>'+(y0<hy-5?'top':y0>hy+5?'bottom':'')+(Math.abs(y0-hy)>5&&Math.abs(x0-hx)>5?' ':'')+(x0<hx-5?'left':x0>hx+5?'right':'')+'</b>'}
  // board
  el('rect',{x:255,y:40,width:385,height:690,rx:6,fill:'#ece6da'});
  el('rect',{x:438,y:40,width:14,height:690,fill:'#6f6050'});
@@ -636,8 +639,20 @@ const MOD={
 // A photo of a real Raspberry Pi 5, straightened using its four mounting holes (GPIO header on the right, pin 1 at the top).
 // The cartoon version flattens only the colours; the brightness detail comes straight from the photo, so every chip marking stays sharp.
 let piMode=localStorage.getItem('bbPi')||'cartoon',diag=false;
+// Pi orientation: a 2×2 matrix [a,b,c,d] (only 0/±1) built from rotate / mirror / flip.
+// Everything on the Pi (photo, header, pins, wire ends) goes through piMap, so it all turns together.
+let piM=(()=>{try{const m=JSON.parse(localStorage.getItem('bbPiM'));if(Array.isArray(m)&&m.length===4)return m}catch(e){}return [1,0,0,1]})();
+const PIC=[-50,384.5];   // centre of the Pi picture
+function piXf(){const [a,b,c,d]=piM,side=a===0,sc=side?.705:1,T=side?[-30,384.5]:a<0?[-12,384.5]:PIC;   // header on the left: shift right so its labels fit
+ return {a,b,c,d,sc,e:T[0]-sc*(a*PIC[0]+b*PIC[1]),f:T[1]-sc*(c*PIC[0]+d*PIC[1])}}
+function piMap(x,y){const t=piXf();return [t.sc*(t.a*x+t.b*y)+t.e,t.sc*(t.c*x+t.d*y)+t.f]}
+const piTf=()=>{const t=piXf();return `matrix(${t.sc*t.a} ${t.sc*t.c} ${t.sc*t.b} ${t.sc*t.d} ${t.e} ${t.f})`},piG=()=>el('g',{transform:piTf()});
+function turnPi(k){const mul=(p,q)=>[p[0]*q[0]+p[1]*q[2],p[0]*q[1]+p[1]*q[3],p[2]*q[0]+p[3]*q[2],p[2]*q[1]+p[3]*q[3]];
+ piM=k==='reset'?[1,0,0,1]:mul({rot:[0,-1,1,0],mir:[-1,0,0,1],flip:[1,0,0,-1]}[k],piM);
+ localStorage.setItem('bbPiM',JSON.stringify(piM));render()}
 const PIK=.727,PX=lx=>-304+lx*PIK,PY=ly=>-10+ly*PIK;
-function drawPi(){el('image',{href:piMode==='photo'?'pi5-photo.webp?v=1':'pi5.webp?v=4',x:-304,y:-10,width:699*PIK,height:1085*PIK,'pointer-events':'none'})}
+function drawPi(){const g=piG();el('image',{href:piMode==='photo'?'pi5-photo.webp?v=1':'pi5.webp?v=4',x:-304,y:-10,width:699*PIK,height:1085*PIK,'pointer-events':'none'},g);
+ el('rect',{x:147,y:57,width:44,height:444,rx:3,fill:'#3a3a3a',stroke:'#222'},g)}
 // diagram mode: [x1,y1,x2,y2] in photo units (699 × 1085), name, what it does
 const PIPARTS=[
  [195,298,402,512,'Processor (BCM2712)','The brain of the Pi. This Broadcom "system on a chip" has four Arm Cortex-A76 cores running at 2.4 GHz plus a VideoCore VII graphics processor. It runs Linux and your Python code. The metal lid spreads out the heat.'],
@@ -668,8 +683,9 @@ function drawDiagram(){
   const x=Math.min(e.clientX-r.left+14,r.width-300),y=e.clientY-r.top+16;tip.style.left=Math.max(4,x)+'px';tip.style.top=y+'px'};
  const hide=()=>tip.style.display='none';
  const spot=(x,y,w,h,n,d,lb)=>{const g=el('g',{class:'spot'});
-  el('rect',{x,y,width:w,height:h,rx:4,fill:'#ffe24a22',stroke:'#ffcc00','stroke-width':2},g);
-  const t=el('text',{x:x+3,y:lb?y+h+12:y+11,'font-size':9.5,'font-weight':800,fill:'#000',stroke:'#fff','stroke-width':3,'paint-order':'stroke','pointer-events':'none'},g);t.textContent=n;
+  el('rect',{x,y,width:w,height:h,rx:4,fill:'#ffe24a22',stroke:'#ffcc00','stroke-width':2},g).setAttribute('transform',piTf());
+  const cs=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(p=>piMap(...p)),bx=Math.min(...cs.map(p=>p[0])),by=Math.min(...cs.map(p=>p[1])),bY=Math.max(...cs.map(p=>p[1]));
+  const t=el('text',{x:bx+3,y:lb?bY+12:by+11,'font-size':9.5,'font-weight':800,fill:'#000',stroke:'#fff','stroke-width':3,'paint-order':'stroke','pointer-events':'none'},g);t.textContent=n;
   g.onpointerenter=e=>show(e,n,d);g.onpointermove=e=>show(e,n,d);g.onpointerleave=hide;g.onpointerdown=e=>{e.stopPropagation();show(e,n,d)}};
  for(const [x1,y1,x2,y2,n,d] of PIPARTS)spot(PX(x1),PY(y1),(x2-x1)*PIK,(y2-y1)*PIK,n,d);
  spot(147,57,44,444,'GPIO header (40 pins)','The pins your circuits plug into. 3V3 and 5V give power, GND is ground (0 V), and every GP pin can be an input (read a button or sensor) or an output (light an LED). Turn Diagram mode off to wire them up.',1);
@@ -1627,6 +1643,7 @@ function tick(){
 
 const segB=document.querySelectorAll('.seg button');const setPi=m=>{piMode=m;localStorage.setItem('bbPi',m);segB.forEach(b=>b.classList.toggle('on',b.dataset.m===m));render()};
 segB.forEach(b=>b.onclick=()=>setPi(b.dataset.m));
+document.querySelectorAll('.pirot button').forEach(b=>b.onclick=()=>turnPi(b.dataset.r));
 document.getElementById('diag').onchange=e=>{diag=e.target.checked;document.getElementById('ptip').style.display='none';render()};
 segB.forEach(b=>b.classList.toggle('on',b.dataset.m===piMode));
 buildParts();showProj();setTools();msg('Pick a project and click "Build it for me", or build your own! Tip: click a GP pin name (like GP17) to turn it on and light your LED.');
