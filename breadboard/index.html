@@ -316,73 +316,10 @@ function drawPart(p,par=S){
 }
 // ---------- Raspberry Pi 5 (GPIO header on the right edge, USB/Ethernet at the bottom) ----------
 function drawPi(){
- // Traced from a top-down photo of a real Pi 5, turned 90° clockwise so the GPIO header runs down the right edge
- // (pin 1 at the top). Coordinates below are pixels in that rotated photo (699 × 1076); Q()/P() map them to the screen.
- const k=.727,X=x=>-304+x*k,Y=y=>-10+y*k;
- const Q=(x1,y1,x2,y2,o={},par=S)=>el('rect',{x:X(x1),y:Y(y1),width:(x2-x1)*k,height:(y2-y1)*k,...o},par);
- const T=(x,y,t,o={})=>{const e=el('text',{x:X(x),y:Y(y),'font-family':'Arial,sans-serif',...o});e.textContent=t;return e};
- const TV=(x,y,t,o={})=>T(x,y,t,{transform:`rotate(90 ${X(x)} ${Y(y)})`,...o});      // text turned with the board
- const metal={fill:'#d5d8db',stroke:'#8d9297','stroke-width':1.5,rx:2},chip={fill:'#262626',stroke:'#111','stroke-width':1,rx:2};
- const tan={fill:'#c08a52',stroke:'#7a4f25','stroke-width':1.2,rx:2},white={fill:'#f3f1ea',stroke:'#a9a59a','stroke-width':1,rx:1.5};
- const silk='#eafbe9';
- // ---- board ----
- Q(28,12,690,1040,{fill:'#21a64b',stroke:'#178a3b','stroke-width':3,rx:20});
- // faint copper traces for texture
- const tr=el('g',{stroke:'#1c9441','stroke-width':1.2,fill:'none',opacity:.9});
- for(const d of['M410 250 L560 250 L600 210','M300 520 L360 580 L360 640','M420 520 L520 600 L600 600','M120 560 L240 560 L300 500','M240 820 L300 860 L460 860','M520 720 L600 720 L640 760','M150 300 L180 270 L180 220','M420 600 L420 625'])
-  el('path',{d:d.replace(/(\d+) (\d+)/g,(m,x,y)=>X(+x)+' '+Y(+y))},tr);
- // mounting holes (yellow rings) and plain holes
- for(const [x,y] of[[70,52],[650,52],[70,740],[650,740]]){el('circle',{cx:X(x),cy:Y(y),r:23,fill:'#f2c94c',stroke:'#c99a1b','stroke-width':1.5});el('circle',{cx:X(x),cy:Y(y),r:12,fill:'#fff'})}
- for(const [x,y] of[[143,52],[578,740]])el('circle',{cx:X(x),cy:Y(y),r:12,fill:'#fff'});
- // ---- top edge: power button, STAT LED, PCIe ----
- Q(218,4,278,46,{fill:'#3a3a3a',stroke:'#111','stroke-width':1,rx:5});Q(236,12,260,38,{fill:'#777',rx:3});
- T(282,30,'PSW',{'font-size':7,fill:silk});Q(170,18,195,28,{fill:'#ddd',rx:2});T(118,30,'STAT',{'font-size':7,fill:silk});
- Q(305,22,465,60,tan);Q(318,40,452,50,{fill:'#5a3a1a'});T(370,80,'PCIe',{'font-size':8,fill:silk});
- // ---- power area (top left) ----
- Q(172,105,248,180,chip);                                                       // power-management chip
- for(let i=0;i<4;i++)Q(275,75+i*35,305,103+i*35,{fill:'#8f969c',stroke:'#5f666c','stroke-width':1,rx:2}); // inductors
- for(const [x,y] of[[185,62],[215,62],[245,62],[150,120],[150,150],[185,200],[215,200],[245,200],[150,180]])Q(x,y,x+18,y+12,{fill:'#2e2e2e',rx:1});
- T(122,100,'PWR',{'font-size':7,fill:silk});
- // raspberry logo (outline, like the silkscreen)
- {const cx=X(372),cy=Y(150),g=el('g',{fill:'none',stroke:silk,'stroke-width':1.6});
-  for(const [dx,dy] of[[0,-6],[-9,-1],[9,-1],[-5,8],[5,8],[0,15],[-11,9],[11,9]])el('circle',{cx:cx+dx,cy:cy+dy,r:5},g);
-  el('path',{d:`M${cx-13},${cy-13} q7,-9 13,-2 q6,-7 13,2`},g)}
- // ---- left edge: USB-C power, battery, HDMI 0/1, UART ----
- Q(12,88,108,196,{...metal,rx:12});Q(30,104,92,180,{fill:'#bfc3c7',stroke:'#8d9297',rx:9});Q(50,112,72,172,{fill:'#555',rx:5});
- Q(62,208,95,262,white);for(const y of[220,248])el('circle',{cx:X(45),cy:Y(y),r:4,fill:'#d8b45a'});T(100,262,'BAT',{'font-size':7,fill:silk});
- for(const [y,n] of[[275,'HDMI0'],[435,'HDMI1']]){Q(10,y,110,y+80,metal);Q(22,y+14,64,y+66,{fill:'#bfc3c7',rx:3});Q(30,y+22,50,y+58,{fill:'#555',rx:2});TV(118,y+5,n,{'font-size':7,fill:silk})}
- Q(55,360,95,420,white);TV(100,362,'UART',{'font-size':7,fill:silk});
- TV(140,322,'HDMI',{'font-size':21,fill:silk,'font-weight':900,'letter-spacing':2});
- for(const x of[45,75])el('circle',{cx:X(x),cy:Y(545),r:4,fill:'#d8b45a'});
- // ---- processor, memory, Wi-Fi ----
- Q(193,300,400,505,{fill:'#d9dcdf',stroke:'#8d9297','stroke-width':2,rx:5});
- for(const x of[230,363])Q(x,306,x+4,499,{fill:'#b9bdc1'});
- TV(330,330,'BROADCOM',{'font-size':8,fill:'#444','font-weight':700});TV(312,330,'BCM2712',{'font-size':8,fill:'#444'});
- Q(425,315,560,495,chip);Q(432,322,553,488,{fill:'none',stroke:'#3a3a3a','stroke-width':1});
- Q(457,92,612,222,{fill:'#c9cdd1',stroke:'#8d9297','stroke-width':1.5,rx:3});   // Wi-Fi / Bluetooth module
- // ---- camera / display connectors, PoE, small chips ----
- for(const [y,n] of[[570,'CAM/DISP 1'],[640,'CAM/DISP 0']]){Q(28,y,225,y+42,tan);Q(42,y+22,212,y+32,{fill:'#5a3a1a'});T(160,y-6,n,{'font-size':6.5,fill:silk})}
- Q(108,710,168,770,chip);for(const [x,y] of[[124,726],[146,726],[124,748],[146,748]])Q(x,y,x+10,y+10,{fill:'#c9a14a'});T(172,730,'PoE',{'font-size':7,fill:silk});
- Q(222,725,252,750,{fill:'#d9cdb4',stroke:'#998b6b','stroke-width':1,rx:2});        // crystal
- {const cx=X(305),cy=Y(770);el('rect',{x:cx-21,y:cy-21,width:42,height:42,fill:'#262626',stroke:'#111',transform:`rotate(45 ${cx} ${cy})`})}
- Q(140,510,180,530,{fill:'#2e2e2e',rx:1});
- // ---- RP1 I/O chip ----
- Q(368,630,518,780,chip);
- {const cx=X(443),cy=Y(710),g=el('g',{fill:'none',stroke:'#6b6b6b','stroke-width':1.3});
-  for(const [dx,dy] of[[0,-4],[-6,0],[6,0],[-3,6],[3,6],[0,11]])el('circle',{cx:cx+dx,cy:cy+dy,r:3.5},g)}
- TV(500,650,'RP1',{'font-size':8,fill:'#8a8a8a'});
- for(let i=0;i<4;i++)for(let j=0;j<3;j++)Q(300+j*22,560+i*18,308+j*22,566+i*18,{fill:'#2e2e2e'});   // tiny parts
- // ---- fan connector, inductor ----
- Q(505,790,595,835,{fill:'#333',stroke:'#111','stroke-width':1,rx:3});
- Q(605,785,668,815,white);for(let i=0;i<4;i++)Q(612+i*14,795,620+i*14,805,{fill:'#c9a14a'});T(612,778,'FAN',{'font-size':7,fill:silk});
- // ---- bottom edge: Ethernet, USB 3 (blue), USB 2 (black) ----
- Q(45,800,238,1062,{fill:'#d2d5d8',stroke:'#8d9297','stroke-width':2,rx:3});Q(58,815,225,1048,{fill:'none',stroke:'#a7acb1','stroke-width':1.2});
- T(80,880,'Trxcom',{'font-size':12,fill:'#7e848a','font-weight':700});T(70,915,'ETHERNET',{'font-size':7,fill:'#8d9297'});
- for(const [x1,x2,c,n] of[[285,450,'#2f6fdc','USB3'],[500,668,'#2b2b2b','USB2']]){
-  Q(x1,850,x2,1062,{fill:'#d2d5d8',stroke:'#8d9297','stroke-width':2,rx:3});
-  for(const dx of[.3,.62]){const cx=x1+(x2-x1)*dx;Q(cx-6,872,cx+6,905,{fill:'#b8bcc0',rx:3})}
-  for(const dx of[.25,.62])Q(x1+(x2-x1)*dx,990,x1+(x2-x1)*dx+22,1060,{fill:c,rx:2});
-  TV(x1-8,880,n,{'font-size':7,fill:silk})}
+ // A real top-down photo of a Raspberry Pi 5, turned 90° clockwise (GPIO header on the right, pin 1 at the top)
+ // and run through a cartoon filter (flattened colours + outlines), so every chip marking and label is exact.
+ // The photo is 699 × 1076 px at 1×; the image is 2× for sharp text. The interactive header is drawn on top of it.
+ const k=.727;el('image',{href:'pi5.webp?v=1',x:-304,y:-10,width:699*k,height:1076*k,'pointer-events':'none'});
 }
 // ---------- parts palette (drag onto board) ----------
 function palette(){
