@@ -15,8 +15,12 @@ svg{width:100%;height:auto;touch-action:none;user-select:none}
 .tools button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 select{padding:6px;border-radius:6px}
 pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8rem;overflow:auto;margin:6px 0}
-#console{height:110px;overflow:auto;background:#111;color:#7f7;font-family:monospace;font-size:.8rem;padding:6px;border-radius:8px}
-#warn{color:#b00020;font-weight:600;min-height:1.2em}
+#console{height:120px;overflow:auto;background:#111;color:#7f7;font-family:monospace;font-size:.8rem;padding:6px;border-radius:8px}
+#warn{color:#b00020;font-weight:600;min-height:0}
+.outhead{font:700 .8rem/1 system-ui;margin:8px 0 4px;color:#444}
+#sctl .sc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f3f7f4;border:1px solid #d6e6db;border-radius:8px;padding:6px 8px;margin-top:6px;font-size:.88rem}
+#sctl input[type=range]{flex:1;min-width:120px}
+.wave{animation:wv .6s ease-out infinite}@keyframes wv{from{opacity:1}to{opacity:0}}
 .hint{color:var(--muted);font-size:.85rem}
 .hole{cursor:pointer}
 .flow{stroke-dasharray:3 12;stroke-linecap:round;pointer-events:none;fill:none;stroke:#ffe600;animation:flow .5s linear infinite}
@@ -28,7 +32,7 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 .editor-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#1b2021;color:#bac2c1;font:700 .75rem/1 system-ui,sans-serif}
 .editor-head .eng{color:#79cab2;font:700 .7rem/1 ui-monospace,Menlo,monospace}
 #code{display:none}
-.editor-wrap .CodeMirror{height:300px;font:500 14px/1.62 "JetBrains Mono","SFMono-Regular",Consolas,Monaco,monospace;background:#202526;color:#e7eceb}
+.editor-wrap .CodeMirror{height:260px;font:500 14px/1.62 "JetBrains Mono","SFMono-Regular",Consolas,Monaco,monospace;background:#202526;color:#e7eceb}
 .CodeMirror-gutters{background:#1b2021;border-right:1px solid #333a3b}
 .CodeMirror-linenumber{color:#697271}
 .CodeMirror-cursor{border-left:2px solid #e4bd66}
@@ -63,19 +67,23 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
   <select id="proj"></select>
   <div class="proj"><button id="load">Build it for me</button><button id="clear">Clear board</button></div>
   <p id="desc" class="hint"></p>
-  <p class="hint" style="margin:6px 0 2px">✏️ Edit the Python, then press Run (or Ctrl+Enter). Use <b>gpiozero</b> (LED, Button, TrafficLights) and any normal Python 3.</p>
-  <div class="editor-wrap"><div class="editor-head"><span>main.py</span><span class="eng" id="eng">Python 3</span></div>
-  <textarea id="code"></textarea></div>
-  <div class="proj"><button id="run">▶ Run code</button><button id="stop">■ Stop</button><button id="reset">↺ Reset code</button></div>
  </div>
  <div class="card"><h2>2. Tools</h2>
   <div class="tools" id="tools"></div>
   <div>Wire colour: <span id="wcol"></span></div>
-  <div>LED colour: <select id="ledc"><option value="red">Red</option><option value="#f5a300">Amber</option><option value="#19c040">Green</option><option value="#3a7bff">Blue</option></select></div>
-  <div>Resistor: <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select></div>
+  <div>LED colour: <select id="ledc"><option value="red">Red</option><option value="#f5a300">Amber</option><option value="#19c040">Green</option><option value="#3a7bff">Blue</option></select>
+   &nbsp; Resistor: <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select>
+   &nbsp; <label><input type="checkbox" id="sound" checked> 🔊 Sound</label></div>
   <p class="hint" id="toolhint"></p>
+  <div id="sctl"></div>
  </div>
- <div class="card"><h2>Output</h2><div id="warn"></div><div id="console"></div></div>
+ <div class="card"><h2>3. Code</h2>
+  <p class="hint" style="margin:0 0 6px">Edit the Python, then press Run (or Ctrl+Enter). Use <b>gpiozero</b> and any normal Python 3.</p>
+  <div class="editor-wrap"><div class="editor-head"><span>main.py</span><span class="eng" id="eng">Python 3</span></div>
+  <textarea id="code"></textarea></div>
+  <div class="proj"><button id="run">▶ Run code</button><button id="stop">■ Stop</button><button id="reset">↺ Reset code</button></div>
+  <div class="outhead">Output</div><div id="warn"></div><div id="console"></div>
+ </div>
  <div class="card"><h2>Reading resistor colour bands</h2>
  <svg id="rsvg" viewBox="0 0 300 70" style="max-width:340px"></svg>
  <div id="bandsel"></div>
@@ -114,16 +122,28 @@ function base(id){
 const label=id=>id.startsWith('P:')?(id[2]==='L'?HL:HR)[+id.slice(3)]:id;
 let manual={},drag=null,ptr=null;let parts=[],tool='wire',wStart=null,hover=null,running=false,prog=null,state={},t0=0,lastIn={};
 const WC=['#111','#e33','#2aa7df','#f90','#7b3','#a4c','#fd0','#fff'];let wci=0,wireCol='#111';
+// rows each part's legs/pins use, counted down from the hole it is dropped on
+const SPAN={led:[0,1],res:[0,3],buz:[0,2],pir:[0,1,2],ldr:[0,1,2],sonar:[0,1,2,3]};
+const PINS={pir:['VCC','OUT','GND'],ldr:['VCC','OUT','GND'],sonar:['VCC','TRIG','ECHO','GND']};
+const isSensor=t=>t in PINS;
+const motionOn=p=>p.motionUntil&&performance.now()<p.motionUntil;
+function newPart(t,at){return {t,at,id:nid++,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value,level:70,dist:50}}
 function legs(p){
  if(p.t==='wire')return [p.a,p.b];
  const c=p.at[0],r=+p.at.slice(1);
- if(p.t==='led')return [p.at,c+(r+1)];
- if(p.t==='res')return [p.at,c+(r+3)];
+ if(SPAN[p.t])return SPAN[p.t].map(o=>c+(r+o));
  if(p.t==='btn'){const i=COLS.indexOf(c),d=(i===4||i===9)?'?':COLS[i+1];return [p.at,c+(r+2),d+r,d+(r+2)]}
 }
 const used=id=>parts.some(p=>legs(p).includes(id));
 // ---------- electrical solve ----------
-function solve(outs){
+// sensor modules drive their OUT pin once they are powered (VCC to +, GND to −)
+const powered=(f,p)=>{const L=legs(p);return f(L[0]).hi&&!f(L[0]).lo&&f(L[L.length-1]).lo};
+function solveAll(outs){
+ const s1=solve(outs);const dr=[];
+ for(const p of parts)if((p.t==='pir'||p.t==='ldr')&&powered(s1.full,p))dr.push([legs(p)[1],p.t==='pir'?(motionOn(p)?1:0):(p.level>=50?1:0)]);
+ return dr.length?solve(outs,dr):s1;
+}
+function solve(outs,drives=[]){
  const mk=withRes=>{const P={};const f=x=>{while(P[x]&&P[x]!==x)x=P[x];return x};
   const u=(a,b)=>{a=f(base(a));b=f(base(b));if(a!==b)P[a]=b};
   for(const p of parts){const [a,b]=legs(p);
@@ -131,14 +151,15 @@ function solve(outs){
   const info={};const g=k=>{k=f(k);return info[k]||(info[k]={hi:0,lo:0})};
   g('N:3V3').hi=1;g('N:5V').hi=1;g('N:GND').lo=1;
   for(const k in outs)if(outs[k]!==undefined){outs[k]?g('N:'+k).hi=1:g('N:'+k).lo=1}
+  for(const [h,v] of drives)v?g(base(h)).hi=1:g(base(h)).lo=1;
   return id=>g(id.startsWith('N:')?id:base(id))};
  return {full:mk(true),direct:mk(false)};
 }
-let ledOn={},warnings=[],flowNets=[],curFull=null,curDirect=null;
+let buzOn={},ledOn={},warnings=[],flowNets=[],curFull=null,curDirect=null;
 const flowEl=(d,rev,par=S,w=4)=>el('path',{d,'stroke-width':w,class:'flow'+(rev?' rev':''),style:`animation-delay:-${performance.now()%500}ms`},par);
 function simulate(){
  const outs=prog&&running?state.outs:manual;
- const {full,direct}=solve(outs);
+ const {full,direct}=solveAll(outs);
  ledOn={};flowNets=[];warnings=new Set();curFull=full;curDirect=direct;
  for(const p of parts){
   if(p.t!=='led')continue;const [a,k]=legs(p);
@@ -153,20 +174,34 @@ function simulate(){
  }
  const nets=new Set();for(const p of parts)for(const l of legs(p))nets.add(l);
  for(const n of nets){const d=direct(n);if(d.hi&&d.lo)warnings.add('⚡ Short circuit! Power is wired straight to ground.')}
+ buzOn={};
+ for(const p of parts){
+  if(p.t==='buz'){const [a,k]=legs(p);if(full(a).hi&&full(k).lo){buzOn[p.id]=1;flowNets.push({hi:full(a),lo:full(k)})}
+   else if(full(k).hi&&full(a).lo)warnings.add('A buzzer is in backwards – its + (long) leg must face the power.')}
+  if(isSensor(p.t)){const L=legs(p);const v=full(L[0]),g=full(L[L.length-1]);
+   if((v.hi||g.lo)&&!(v.hi&&g.lo))warnings.add('A sensor needs both VCC (to +) and GND (to −) connected.');
+   if(v.lo&&!v.hi&&g.hi)warnings.add('A sensor is wired backwards – VCC goes to +, GND to −.')}
+ }
+ buzz(Object.keys(buzOn).length>0);
  document.getElementById('warn').textContent=[...warnings].join(' ');
  return full;
 }
+// ---------- buzzer sound ----------
+let actx=null,osc=null;
+function buzz(on){on=on&&document.getElementById('sound').checked;
+ if(on&&!osc){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();osc=actx.createOscillator();const gn=actx.createGain();gn.gain.value=.03;osc.type='square';osc.frequency.value=880;osc.connect(gn).connect(actx.destination);osc.start()}catch(e){osc=null}}
+ else if(!on&&osc){try{osc.stop()}catch(e){}osc=null}}
 // ---------- drawing ----------
 const el=(t,a,par=S)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);par.appendChild(e);return e};
 function render(){
- S.innerHTML='';if(typeof drawSwatches==='function')drawSwatches();
+ S.innerHTML='';sensorPanel();if(typeof drawSwatches==='function')drawSwatches();
  const hb=hover?base(hover):null;
  // Pi header
  drawPi();
  el('rect',{x:147,y:57,width:44,height:444,rx:3,fill:'#3a3a3a',stroke:'#222'});
  for(let i=0;i<HL.length;i++)for(const s of['L','R']){
   const id='P:'+s+i,[x,y]=pos(id),l=label(id),gp=l.startsWith('GP');
-  const tx=s==='L'?60:101;
+  const tx=s==='L'?104:196;
   if(gp){const on=!running&&manual[l];const bg=el('rect',{x:tx,y:y-10,width:40,height:20,fill:on?'#ffe24a':'#15803f',stroke:'#7fd6a0','stroke-width':1,style:'cursor:pointer'});
    const t=el('text',{x:tx+20,y:y+4,'text-anchor':'middle','font-size':11,fill:on?'#000':'#eafff2','font-weight':700,'font-family':'monospace',style:'cursor:pointer'});t.textContent=l;
    bg.onpointerdown=t.onpointerdown=e=>{e.preventDefault();if(running)return msg('Stop the code to switch pins by hand.');manual[l]=manual[l]?0:1;msg(l+(manual[l]?' is ON (3.3V)':' is OFF'));tick()};}
@@ -199,7 +234,7 @@ function render(){
    h.onpointerdown=e=>{if(tool==='del'){e.preventDefault();return remove(p)}startOp(e,{kind:'end',p,end:k})}}}
  // ghost while dragging a part
  if(op&&op.moved&&op.kind!=='end'){
-  const src=op.kind==='new'?{t:op.type,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value}:op.p;
+  const src=op.kind==='new'?{t:op.type,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value,level:70,dist:50}:op.p;
   const tmp={...src,at:hover,ghost:1};
   if(hover&&isHole(hover)&&fits(tmp,op.p)){const g=el('g',{opacity:.6,'pointer-events':'none'});drawPart(tmp,g)}
   else el('circle',{cx:ptr[0],cy:ptr[1],r:10,fill:'#f008','pointer-events':'none'});}
@@ -221,7 +256,7 @@ function drawPart(p,par=S){
  if(op&&op.p===p&&op.moved)g.setAttribute('opacity',.3);
  const pin=(id,col='#cfcfcf')=>{const [x,y]=pos(id);el('rect',{x:x-4,y:y-4,width:8,height:8,rx:1,fill:col,stroke:'#333','stroke-width':1.5},g)};
  if(selected===p&&!p.ghost){const L=legs(p).map(pos),xs=L.map(q=>q[0]),ys=L.map(q=>q[1]);
-  const x0=Math.min(...xs)-12,x1b=Math.max(...xs)+(p.t==='led'?40:p.t==='res'?34:12);
+  const x0=Math.min(...xs)-12,x1b=Math.max(...xs)+(p.t==='led'?40:p.t==='res'?34:p.t==='buz'?44:p.t==='sonar'?92:isSensor(p.t)?78:12);
   el('rect',{x:x0,y:Math.min(...ys)-12,width:x1b-x0,height:Math.max(...ys)-Math.min(...ys)+24,rx:6,fill:'#3a7bff22',stroke:'#2a6bff','stroke-width':2.5,'stroke-dasharray':'5 3','pointer-events':'none'},g)}
  if(!p.ghost)g.onpointerdown=e=>{if(tool==='del'){e.preventDefault();return remove(p)}
    startOp(e,{kind:'move',p});if(p.t==='btn'){p.down=true;tick()}};
@@ -243,6 +278,34 @@ function drawPart(p,par=S){
   el('text',{x:x1+9,y:(y1+y2)/2+3,'font-size':9,fill:'#333','pointer-events':'none'},g).textContent=fmt(p.v||220);
   if(!p.ghost&&curFull){const n=curFull(a);if(flowNets.some(z=>z.hi===n||z.lo===n)){
    const fwd=curDirect(a).hi||(!curDirect(b).hi&&curDirect(b).lo);flowEl(`M${x1},${y1} L${x2},${y2}`,!fwd,g,3)}}
+ }else if(p.t==='buz'){
+  const mx=x1+20,my=(y1+y2)/2,on=buzOn[p.id];
+  el('path',{d:`M${x1},${y1} L${mx-6},${my-8}`,stroke:'#888','stroke-width':4,fill:'none'},g);el('path',{d:`M${x2},${y2} L${mx-6},${my+8}`,stroke:'#888','stroke-width':3,fill:'none'},g);
+  el('circle',{cx:mx,cy:my,r:18,fill:'#1d1d1d',stroke:'#000'},g);el('circle',{cx:mx,cy:my,r:4,fill:'#444'},g);
+  el('text',{x:mx-4,y:my-6,'font-size':11,fill:'#f66','font-weight':700,'pointer-events':'none'},g).textContent='+';
+  if(on)for(const r of[24,31]){el('path',{d:`M${mx+r*.7},${my-r*.7} A${r},${r} 0 0 1 ${mx+r*.7},${my+r*.7}`,stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g)}
+  pin(a,'#ff9c9c');pin(b,'#9cc4ff');
+  el('text',{x:mx+20,y:y1+4,'font-size':9,fill:'#c00','font-weight':700,'pointer-events':'none'},g).textContent='+ long';
+  el('text',{x:mx+20,y:y2+4,'font-size':9,fill:'#036','font-weight':700,'pointer-events':'none'},g).textContent='− short';
+ }else if(isSensor(p.t)){
+  const L=legs(p).map(pos),top=L[0][1]-12,bot=L[L.length-1][1]+12,w=p.t==='sonar'?78:64;
+  el('rect',{x:x1+8,y:top,width:w,height:bot-top,rx:4,fill:p.t==='pir'?'#1f7a3a':'#1d4fb8',stroke:'#0003'},g);
+  PINS[p.t].forEach((n,i)=>el('text',{x:x1+12,y:L[i][1]+3,'font-size':7.5,fill:'#fff','font-weight':700,'pointer-events':'none'},g).textContent=n);
+  const cx_=x1+8+w-24,cy_=(top+bot)/2;
+  if(p.t==='pir'){const m=motionOn(p);
+   if(m)el('circle',{cx:cx_,cy:cy_,r:27,fill:'#ff4d4d',opacity:.35,'pointer-events':'none'},g);
+   el('circle',{cx:cx_,cy:cy_,r:19,fill:'#f4f4f0',stroke:'#bbb'},g);
+   for(const d of[-10,0,10]){el('line',{x1:cx_+d,y1:cy_-17,x2:cx_+d,y2:cy_+17,stroke:'#ccc'},g);el('line',{x1:cx_-17,y1:cy_+d,x2:cx_+17,y2:cy_+d,stroke:'#ccc'},g)}
+   if(m)el('text',{x:cx_-14,y:bot+12,'font-size':10,'font-weight':700,fill:'#c00','pointer-events':'none'},g).textContent='👋 motion';
+  }else if(p.t==='ldr'){
+   el('circle',{cx:cx_,cy:cy_,r:11,fill:'#e2a23b',stroke:'#9a6a1f'},g);
+   el('path',{d:`M${cx_-7},${cy_-4} h4 v8 h4 v-8 h4 v8`,stroke:'#7a2b10','stroke-width':1.5,fill:'none'},g);
+   el('text',{x:cx_-14,y:bot+12,'font-size':10,'font-weight':700,fill:'#333','pointer-events':'none'},g).textContent=(p.level>=50?'☀️ ':'🌙 ')+p.level+'%';
+  }else{
+   for(const dy of[-15,15]){el('circle',{cx:cx_,cy:cy_+dy,r:13,fill:'#cfd3d6',stroke:'#888','stroke-width':2},g);el('circle',{cx:cx_,cy:cy_+dy,r:8,fill:'#555'},g)}
+   el('text',{x:cx_-16,y:bot+12,'font-size':10,'font-weight':700,fill:'#333','pointer-events':'none'},g).textContent='📏 '+p.dist+' cm';
+  }
+  legs(p).forEach((id,i)=>pin(id,i===0?'#ff9c9c':i===L.length-1?'#9cc4ff':'#e8e8e8'));
  }else if(p.t==='btn'){
   const L=legs(p).map(pos);
   for(const [x,y] of L)el('line',{x1:x,y1:y,x2:x1+11+(x>x1?6:-6),y2:(y1+y2)/2+(y>y1?8:-8),stroke:'#999','stroke-width':3},g);
@@ -323,49 +386,56 @@ function drawPi(){
 }
 // ---------- parts palette (drag onto board) ----------
 function palette(){
- const X=655;el('rect',{x:X,y:40,width:168,height:690,rx:8,fill:'#fff',stroke:'#ccc'});
+ const X=655;el('rect',{x:X,y:40,width:168,height:730,rx:8,fill:'#fff',stroke:'#ccc'});
  el('text',{x:X+10,y:60,'font-size':13,'font-weight':700}).textContent='Parts – drag onto board';
- const item=(type,y,h)=>{const g=el('g',{class:'pal'});el('rect',{x:X+6,y,width:156,height:h,rx:6,fill:'#f6f6f6',stroke:'#ddd'},g);
+ const T=(x,y,t,o={},par=S)=>{const e=el('text',{x,y,'font-size':9,fill:'#555',...o},par);e.textContent=t;return e};
+ const item=(type,x,y,w,h)=>{const g=el('g',{class:'pal'});el('rect',{x,y,width:w,height:h,rx:6,fill:'#f6f6f6',stroke:'#ddd'},g);
   g.onpointerdown=e=>startOp(e,{kind:'new',type});return g};
- // LED
- let g=item('led',70,190);const c=document.getElementById('ledc').value,lx=X+50;
- el('path',{d:`M${lx-12},120 v-22 a12,12 0 0 1 24,0 v22 z`,fill:c,opacity:.9,stroke:'#0004'},g);
- el('rect',{x:lx-15,y:118,width:30,height:5,fill:c,stroke:'#0004'},g);
- el('line',{x1:lx-6,y1:123,x2:lx-6,y2:235,stroke:'#999','stroke-width':3},g);
- el('line',{x1:lx+6,y1:123,x2:lx+6,y2:205,stroke:'#999','stroke-width':3},g);
- flowEl(`M${lx-6},235 L${lx-6},123 L${lx-6},100 L${lx+6},100 L${lx+6},205`,true,g,3);
- el('text',{x:X+70,y:178,'font-size':10,fill:'#c00','font-weight':700},g).textContent='+ long leg';
- el('text',{x:X+70,y:190,'font-size':9,fill:'#c00'},g).textContent='(anode) → power';
- el('text',{x:X+70,y:150,'font-size':10,fill:'#036','font-weight':700},g).textContent='− short leg';
- el('text',{x:X+70,y:162,'font-size':9,fill:'#036'},g).textContent='(cathode) → GND';
- el('text',{x:X+70,y:110,'font-size':9,fill:'#555'},g).textContent='flat edge = −';
- el('text',{x:X+12,y:252,'font-size':9,fill:'#555'},g).textContent='Current flows long leg → short leg';
- // Resistor
- g=item('res',268,80);const v=+document.getElementById('resv').value;
- el('line',{x1:X+16,y1:300,x2:X+152,y2:300,stroke:'#999','stroke-width':3},g);
- flowEl(`M${X+16},300 L${X+152},300`,false,g,3);
- el('rect',{x:X+46,y:288,width:76,height:24,rx:10,fill:'#d9b77e',stroke:'#a87'},g);
- [...bands(v).map(n=>BC[n][1]),'#c9a227'].forEach((col,i)=>el('rect',{x:X+56+i*14+(i===3?8:0),y:288,width:6,height:24,fill:col},g));
- el('text',{x:X+12,y:332,'font-size':10,'font-weight':700},g).textContent='Resistor '+fmt(v);
- el('text',{x:X+12,y:343,'font-size':9,fill:'#555'},g).textContent='No + or −, either way round';
- // Button
- g=item('btn',356,100);
- for(const [dx,dy] of [[-14,-14],[14,-14],[-14,14],[14,14]])el('line',{x1:X+50+dx,y1:400+dy,x2:X+50+dx*1.6,y2:400+dy*1.6,stroke:'#999','stroke-width':3},g);
- el('rect',{x:X+32,y:382,width:36,height:36,rx:4,fill:'#555'},g);el('circle',{cx:X+50,cy:400,r:12,fill:'#c22'},g);
- el('text',{x:X+82,y:396,'font-size':10,'font-weight':700},g).textContent='Push button';
- el('text',{x:X+82,y:408,'font-size':9,fill:'#555'},g).textContent='joins its legs';
- el('text',{x:X+82,y:419,'font-size':9,fill:'#555'},g).textContent='while pressed';
- el('text',{x:X+12,y:448,'font-size':9,fill:'#555'},g).textContent='No + or −';
- // Wire + legend
- el('text',{x:X+10,y:480,'font-size':10,'font-weight':700}).textContent='Wires';
- const t=el('text',{x:X+10,y:494,'font-size':9,fill:'#555'});t.textContent='Drag from a pin to a hole.';
- el('text',{x:X+10,y:506,'font-size':9,fill:'#555'}).textContent='Drag a wire end to move it.';
- el('text',{x:X+10,y:530,'font-size':10,'font-weight':700}).textContent='Electricity';
- flowEl(`M${X+10},545 L${X+158},545`,false,S,4);
- el('text',{x:X+10,y:562,'font-size':9,fill:'#555'}).textContent='Moving yellow dashes = current';
- el('text',{x:X+10,y:574,'font-size':9,fill:'#555'}).textContent='flowing from + to − (GND).';
- el('text',{x:X+10,y:596,'font-size':9,fill:'#555'}).textContent='Drag parts on the board to move';
- el('text',{x:X+10,y:608,'font-size':9,fill:'#555'}).textContent='them. Delete tool removes them.';
+ // LED (big, to show the legs)
+ let g=item('led',X+6,68,156,148);const c=document.getElementById('ledc').value,lx=X+34;
+ el('path',{d:`M${lx-12},112 v-18 a12,12 0 0 1 24,0 v18 z`,fill:c,opacity:.9,stroke:'#0004'},g);
+ el('rect',{x:lx-15,y:110,width:30,height:5,fill:c,stroke:'#0004'},g);
+ el('line',{x1:lx-6,y1:115,x2:lx-6,y2:200,stroke:'#999','stroke-width':3},g);el('line',{x1:lx+6,y1:115,x2:lx+6,y2:178,stroke:'#999','stroke-width':3},g);
+ flowEl(`M${lx-6},200 L${lx-6},92 L${lx+6},92 L${lx+6},178`,false,g,3);
+ T(X+58,96,'flat edge = − side',{},g);
+ T(X+58,140,'+ long leg (anode)',{fill:'#c00','font-weight':700},g);T(X+58,151,'→ GPIO / +',{fill:'#c00'},g);
+ T(X+58,172,'− short leg (cathode)',{fill:'#036','font-weight':700},g);T(X+58,183,'→ GND',{fill:'#036'},g);
+ T(X+12,210,'Current flows long leg → short leg',{'font-size':8},g);
+ // small cards: 2 columns x 3 rows
+ const card=(type,col,row,title,sub)=>{const x=X+6+col*80,y=222+row*100;const g=item(type,x,y,76,94);
+  T(x+38,y+76,title,{'text-anchor':'middle','font-size':9.5,fill:'#222','font-weight':700},g);T(x+38,y+88,sub,{'text-anchor':'middle','font-size':7.5},g);return [g,x+38,y+34]};
+ let [g2,cx_,cy_]=card('res',0,0,'Resistor '+fmt(+document.getElementById('resv').value),'no + or −');
+ el('line',{x1:cx_-32,y1:cy_,x2:cx_+32,y2:cy_,stroke:'#999','stroke-width':3},g2);flowEl(`M${cx_-32},${cy_} L${cx_+32},${cy_}`,false,g2,3);
+ el('rect',{x:cx_-18,y:cy_-8,width:36,height:16,rx:7,fill:'#d9b77e',stroke:'#a87'},g2);
+ [...bands(+document.getElementById('resv').value).map(n=>BC[n][1]),'#c9a227'].forEach((col,i)=>el('rect',{x:cx_-12+i*6+(i===3?4:0),y:cy_-8,width:3,height:16,fill:col},g2));
+ [g2,cx_,cy_]=card('btn',1,0,'Push button','4 prongs, no + or −');
+ for(const [dx,dy] of[[-1,-1],[1,-1],[-1,1],[1,1]])el('line',{x1:cx_+dx*10,y1:cy_+dy*10,x2:cx_+dx*19,y2:cy_+dy*19,stroke:'#999','stroke-width':3},g2);
+ el('rect',{x:cx_-14,y:cy_-14,width:28,height:28,rx:3,fill:'#555'},g2);el('circle',{cx:cx_,cy:cy_,r:9,fill:'#c22'},g2);
+ [g2,cx_,cy_]=card('buz',0,1,'Buzzer','+ long leg, − short');
+ el('line',{x1:cx_-5,y1:cy_+10,x2:cx_-5,y2:cy_+32,stroke:'#999','stroke-width':3},g2);el('line',{x1:cx_+5,y1:cy_+10,x2:cx_+5,y2:cy_+24,stroke:'#999','stroke-width':3},g2);
+ el('circle',{cx:cx_,cy:cy_-2,r:17,fill:'#1d1d1d'},g2);el('circle',{cx:cx_,cy:cy_-2,r:4,fill:'#444'},g2);T(cx_-12,cy_-6,'+',{fill:'#f66','font-size':12,'font-weight':700},g2);
+ for(const r of[22,28])el('path',{d:`M${cx_+r*.7},${cy_-2-r*.7} A${r},${r} 0 0 1 ${cx_+r*.7},${cy_-2+r*.7}`,stroke:'#f0a500','stroke-width':2,fill:'none',class:'wave'},g2);
+ [g2,cx_,cy_]=card('pir',1,1,'Motion (PIR)','VCC · OUT · GND');
+ el('rect',{x:cx_-26,y:cy_-24,width:52,height:44,rx:3,fill:'#1f7a3a'},g2);el('circle',{cx:cx_,cy:cy_-2,r:17,fill:'#f4f4f0',stroke:'#bbb'},g2);
+ for(const d of[-8,0,8]){el('line',{x1:cx_+d,y1:cy_-17,x2:cx_+d,y2:cy_+13,stroke:'#ccc'},g2)}
+ for(const d of[-10,0,10])el('line',{x1:cx_+d,y1:cy_+20,x2:cx_+d,y2:cy_+30,stroke:'#999','stroke-width':3},g2);
+ [g2,cx_,cy_]=card('ldr',0,2,'Light sensor','VCC · OUT · GND');
+ el('rect',{x:cx_-26,y:cy_-24,width:52,height:44,rx:3,fill:'#1d4fb8'},g2);el('circle',{cx:cx_+8,cy:cy_-2,r:11,fill:'#e2a23b',stroke:'#9a6a1f'},g2);
+ el('path',{d:`M${cx_+1},${cy_-6} h4 v8 h4 v-8 h4 v8`,stroke:'#7a2b10','stroke-width':1.5,fill:'none'},g2);el('circle',{cx:cx_-15,cy:cy_-12,r:3,fill:'#f33'},g2);
+ for(const d of[-10,0,10])el('line',{x1:cx_+d,y1:cy_+20,x2:cx_+d,y2:cy_+30,stroke:'#999','stroke-width':3},g2);
+ [g2,cx_,cy_]=card('sonar',1,2,'Distance','VCC·TRIG·ECHO·GND');
+ el('rect',{x:cx_-32,y:cy_-20,width:64,height:36,rx:3,fill:'#1d4fb8'},g2);
+ for(const dx of[-15,15]){el('circle',{cx:cx_+dx,cy:cy_-2,r:13,fill:'#cfd3d6',stroke:'#888','stroke-width':2},g2);el('circle',{cx:cx_+dx,cy:cy_-2,r:8,fill:'#555'},g2)}
+ for(const d of[-12,-4,4,12])el('line',{x1:cx_+d,y1:cy_+16,x2:cx_+d,y2:cy_+30,stroke:'#999','stroke-width':3},g2);
+ // legend
+ T(X+10,546,'Wires',{'font-size':10,fill:'#222','font-weight':700});
+ T(X+10,560,'Drag from a pin to a hole. Drag a');T(X+10,571,'wire end to move it.');
+ T(X+10,594,'Electricity',{'font-size':10,fill:'#222','font-weight':700});
+ flowEl(`M${X+10},606 L${X+158},606`,false,S,4);
+ T(X+10,622,'Moving yellow dashes = current');T(X+10,633,'flowing from + to − (GND).');
+ T(X+10,656,'Sensors',{'font-size':10,fill:'#222','font-weight':700});
+ T(X+10,670,'VCC → + rail, GND → − rail,');T(X+10,681,'OUT → a GPIO pin. Use the');T(X+10,692,'Sensor controls to test them.');
+ T(X+10,715,'Click a part to select it, then');T(X+10,726,'press Delete to remove it.');
 }
 let dragged=false,op=null,selected=null;
 const isHole=id=>id&&!id.includes(':')&&+id.slice(1)>=1;
@@ -381,9 +451,9 @@ S.addEventListener('pointermove',e=>{if(!op)return;ptr=svgPt(e);
  if(!op.moved&&Math.hypot(ptr[0]-op.sx,ptr[1]-op.sy)>6){op.moved=true;if(op.p&&op.p.down)op.p.down=false}
  if(op.moved){hover=holeAt(e);render()}});
 S.addEventListener('pointerup',e=>{if(!op)return;const o=op;op=null;const id=holeAt(e);
- if(!o.moved&&o.p)selected=o.p;
+ if(!o.moved&&o.p){selected=o.p;if(o.p.t==='pir')wave(o.p)}
  if(o.moved&&id){
-  if(o.kind==='new'){const p={t:o.type,at:id,id:nid++,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value};
+  if(o.kind==='new'){const p=newPart(o.type,id);nid--;p.id=nid++;
    if(fits(p))parts.push(p);else msg(isHole(id)?'No room there – the holes are used or it goes off the board.':'Put parts in the main area (a–j).')}
   else if(o.kind==='move'){const tmp={...o.p,at:id};if(fits(tmp,o.p))o.p.at=id;else msg('Can\'t move it there.')}
   else if(o.kind==='end'){if(usedBy(id,o.p))msg('That hole is already used.');else{const other=o.end==='a'?o.p.b:o.p.a;if(id!==other)o.p[o.end]=id}}}
@@ -402,21 +472,33 @@ function clickHole(id){
   if(!wStart){if(used(id))return msg('That hole is already used.');wStart=id}
   else if(wStart===id)wStart=null;
   else{if(used(id))return msg('That hole is already used.');parts.push({t:'wire',a:wStart,b:id,c:wireCol,id:nid++});wStart=null}
- }else if(['led','res','btn'].includes(tool)){
+ }else if(['led','res','btn','buz'].includes(tool)){
   if(id.includes(':'))return msg('Put components in the main area (a–j).');
-  const r=+id.slice(1),span={led:1,res:3,btn:2}[tool];
-  if(r+span>ROWS)return msg('Not enough room there.');
-  const p={t:tool,at:id,id:nid++,c:document.getElementById('ledc').value,v:+document.getElementById('resv').value};
-  if(legs(p).some(used))return msg('Those holes are already used.');
+  const p=newPart(tool,id);
+  if(!fits(p))return msg('No room there – the holes are used or it goes off the board.');
   parts.push(p);
  }
  tick();
+}
+function wave(p){p.motionUntil=performance.now()+3000;tick();setTimeout(tick,3050)}
+let sctlKey='';
+function sensorPanel(){
+ const list=parts.filter(p=>isSensor(p.t)),key=list.map(p=>p.id+p.t+p.at).join(),box=document.getElementById('sctl');
+ if(key===sctlKey)return;sctlKey=key;box.innerHTML='';
+ if(list.length)box.insertAdjacentHTML('beforeend','<div class="hint" style="margin-top:8px"><b>Sensor controls</b> – change what the sensors "see":</div>');
+ for(const p of list){const d=document.createElement('div');d.className='sc';const where=' (row '+p.at.slice(1)+')';
+  if(p.t==='pir'){d.innerHTML='<span>🚶 Motion sensor'+where+'</span>';const b=document.createElement('button');b.textContent='👋 Wave hand';b.onclick=()=>wave(p);d.appendChild(b)}
+  else{const ldr=p.t==='ldr';d.innerHTML='<span>'+(ldr?'☀️ Light level':'📏 Distance')+where+'</span>';
+   const r=document.createElement('input');r.type='range';r.min=ldr?0:2;r.max=ldr?100:200;r.value=ldr?p.level:p.dist;
+   const o=document.createElement('b');o.textContent=r.value+(ldr?'%':' cm');
+   r.oninput=()=>{if(ldr)p.level=+r.value;else p.dist=+r.value;o.textContent=r.value+(ldr?'%':' cm');tick()};d.append(r,o)}
+  box.appendChild(d)}
 }
 function remove(p){parts=parts.filter(q=>q!==p);if(selected===p)selected=null;tick()}
 addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&selected&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();remove(selected)}
  if(e.key==='Escape'){selected=null;render()}});
 function msg(m){const c=document.getElementById('console');c.innerHTML+=m+'<br>';c.scrollTop=1e9}
-const TOOLS={wire:['〰 Wire','Drag from a pin or hole to another hole to make a wire (or click one, then the other). Click a GP pin name to switch it ON/OFF by hand.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],btn:['🔘 Button','Click a hole. The button\'s 4 prongs go in 2 columns, 2 rows apart. Pressing it joins the top row to the bottom row.'],del:['🗑 Delete','Click a part or wire to remove it. Or click any part to select it (blue outline) and press the Delete key.']};
+const TOOLS={wire:['〰 Wire','Drag from a pin or hole to another hole to make a wire (or click one, then the other). Click a GP pin name to switch it ON/OFF by hand.'],led:['💡 LED','Click a hole. The LED fills that hole (+ long leg) and the one below (− short leg).'],res:['▭ Resistor','Click a hole. The resistor spans 3 rows downward.'],buz:['🔔 Buzzer','Click a hole. + (long leg) goes in that row, − (short leg) two rows below.'],btn:['🔘 Button','Click a hole. The button\'s 4 prongs go in 2 columns, 2 rows apart. Pressing it joins the top row to the bottom row.'],del:['🗑 Delete','Click a part or wire to remove it. Or click any part to select it (blue outline) and press the Delete key.']};
 const wcol=document.getElementById('wcol');
 function drawSwatches(){wcol.innerHTML='';const cur=selected&&selected.t==='wire'?selected.c:wireCol;
  for(const c of WC){const d=document.createElement('span');d.className='sw'+(c===cur?' on':'');d.style.background=c;d.title='Wire colour';
@@ -430,6 +512,8 @@ function setTools(){for(const b of tb.children)b.classList.toggle('on',b.dataset
 const W=(a,b,c)=>({t:'wire',a,b,c}),LED=(at,c)=>({t:'led',at,c}),RES=at=>({t:'res',at,v:220}),BTN=at=>({t:'btn',at});
 const GP2='P:L1',GND='P:R2',GP17='P:L5',GP27='P:L6',GP22='P:L7',V33='P:L0';
 const btnC=[W(GND,'L-:1','#111'),W('L-:2','a2','#111'),W(GP2,'a4','#2aa7df'),BTN('c2')];
+const SEN=(t,at)=>({t,at});
+const pwr=[W('P:L0','L+:1','#e33'),W(GND,'L-:1','#111')];
 const ledAt=(pin,r,c,wc)=>[W(pin,'a'+r,wc),LED('c'+r,c),RES('e'+(r+1)),W('a'+(r+4),'L-:'+(r+4),'#111')];
 const PROJ=[
  {n:'1. Button (like the picture)',d:'GP2 is an input. When the button is pressed it connects GP2 to GND, and the code notices.',
@@ -489,6 +573,71 @@ while True:
     print("Cross now!"); sleep(4)
     lights.amber.on(); sleep(1)
     lights.red.off(); lights.amber.off()`,
+  run(){}},
+ {n:'7. Buzzer beeps',d:'A buzzer works like an LED: its long leg (+) goes to the GPIO pin, its short leg (−) to GND. No resistor needed. Tick 🔊 Sound to hear it.',
+  parts:[W(GND,'L-:1','#111'),W(GP17,'a5','#e33'),SEN('buz','c5'),W('a7','L-:7','#111')],
+  code:`from gpiozero import Buzzer
+from time import sleep
+
+buzzer = Buzzer(17)
+
+for i in range(5):
+    buzzer.on()
+    sleep(0.3)
+    buzzer.off()
+    sleep(0.7)
+print("Done beeping!")`},
+ {n:'8. Motion alarm (PIR sensor)',d:'A PIR motion sensor: VCC to the + rail (3V3), GND to the − rail, OUT to GP4. Click the sensor or press 👋 Wave hand to trigger it.',
+  parts:[...pwr,SEN('pir','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'red','#2aa7df')],
+  code:`from gpiozero import MotionSensor, LED
+from signal import pause
+
+pir = MotionSensor(4)
+led = LED(17)
+
+def alarm():
+    print("Motion detected!")
+    led.on()
+
+def all_clear():
+    print("All quiet")
+    led.off()
+
+pir.when_motion = alarm
+pir.when_no_motion = all_clear
+pause()`},
+ {n:'9. Night light (light sensor)',d:'A light-sensor module: VCC to +, GND to −, OUT to GP4. Drag the Light level slider down to make it "dark" and the LED turns on.',
+  parts:[...pwr,SEN('ldr','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'#fd0','#2aa7df')],
+  code:`from gpiozero import LightSensor, LED
+from time import sleep
+
+sensor = LightSensor(4)
+led = LED(17)
+
+while True:
+    level = round(sensor.value * 100)
+    print("Light level:", level, "%")
+    if sensor.light_detected:
+        led.off()
+    else:
+        led.on()      # it's dark - switch on the night light
+    sleep(1)`},
+ {n:'10. Parking sensor (distance)',d:'An ultrasonic distance sensor: VCC to +, GND to −, TRIG to GP23, ECHO to GP24. Move the Distance slider; closer than 20 cm turns the LED on. (A real HC-SR04 needs 5V and a voltage divider on ECHO – the simulator skips that.)',
+  parts:[...pwr,SEN('sonar','c3'),W('a3','L+:3','#e33'),W('a6','L-:6','#111'),W('P:R7','a4','#a4c'),W('P:R8','a5','#7b3'),...ledAt(GP17,10,'red','#2aa7df')],
+  code:`from gpiozero import DistanceSensor, LED
+from time import sleep
+
+sensor = DistanceSensor(echo=24, trigger=23)
+led = LED(17)
+
+while True:
+    cm = sensor.distance * 100
+    print(f"Distance: {cm:.0f} cm")
+    if cm < 20:
+        led.on()      # too close!
+    else:
+        led.off()
+    sleep(0.5)`,
   run(io,t){
    if(state.go==null){if(io.read('GP2')===0){state.go=t;io.print('Wait...')}}
    let r=0,a=0,g=1;
@@ -507,18 +656,20 @@ editor.on('change',clearErr);
 function showProj(){const p=PROJ[ps.value];document.getElementById('desc').textContent=p.d;editor.setValue(p.code);clearErr();stop()}
 document.getElementById('reset').onclick=()=>{editor.setValue(PROJ[ps.value].code)};
 ps.onchange=showProj;
-document.getElementById('load').onclick=()=>{parts=PROJ[ps.value].parts.map(p=>({...p,id:nid++,c:p.c||'red'}));stop();tick()};
+document.getElementById('load').onclick=()=>{parts=PROJ[ps.value].parts.map(p=>({level:70,dist:50,v:220,...p,id:nid++,c:p.c||'red'}));stop();tick()};
 document.getElementById('clear').onclick=()=>{parts=[];stop();tick()};
 document.getElementById('run').onclick=runPython;
 document.getElementById('stop').onclick=()=>stop();
 function stop(){stopFlag=true;for(const k in blinkers)clearInterval(blinkers[k]);blinkers={};if(running)msg('■ Stopped');running=false;state={outs:{}};tick()}
 // ---------- Python (Skulpt) with a gpiozero-style library wired to the breadboard ----------
 let stopFlag=false,blinkers={},rpend=false;
-const redraw=()=>{if(!rpend){rpend=true;requestAnimationFrame(()=>{rpend=false;if(!op){simulate();render()}})}};
+const redraw=()=>{if(!rpend){rpend=true;requestAnimationFrame(()=>{rpend=false;if(!op||!op.moved){simulate();render()}})}};
 window.__bb={
- write(p,v){if(blinkers[p]){clearInterval(blinkers[p]);delete blinkers[p]}state.outs[p]=v?1:0;redraw()},
+ write(p,v){if(blinkers[p]){clearInterval(blinkers[p]);delete blinkers[p]}else if(state.outs[p]===(v?1:0))return;state.outs[p]=v?1:0;redraw()},
  input(p){delete state.outs[p];redraw()},
- read(p){if(state.outs[p]!==undefined)return state.outs[p];const n=solve(state.outs).full('N:'+p);return n.lo?0:n.hi?1:1},
+ read(p,pull=1){if(state.outs[p]!==undefined)return state.outs[p];const n=solveAll(state.outs).full('N:'+p);return n.lo&&!n.hi?0:n.hi&&!n.lo?1:pull},
+ light(p){const f=solveAll(state.outs).full;const s=parts.find(q=>q.t==='ldr'&&powered(f,q)&&f(legs(q)[1])===f('N:'+p));return s?s.level/100:0},
+ distance(echo,trig){const f=solveAll(state.outs).full;const s=parts.find(q=>q.t==='sonar'&&powered(f,q)&&f(legs(q)[2])===f('N:'+echo)&&f(legs(q)[1])===f('N:'+trig));return s?s.dist/100:null},
  blink(p,on,off,n){if(blinkers[p])clearInterval(blinkers[p]);let v=1,c=0;state.outs[p]=1;redraw();
   const step=()=>{v=1-v;state.outs[p]=v;redraw();if(v===1&&n&&++c>=n){state.outs[p]=0;redraw();return}blinkers[p]=setTimeout(step,v?on:off)};blinkers[p]=setTimeout(step,on)},
 };
@@ -526,7 +677,9 @@ const PYLIB={
 'src/lib/_bb.js':`var $builtinmodule=function(name){var m={},J=Sk.ffi.remapToJs,N=Sk.builtin.none.none$;
  m.write=new Sk.builtin.func(function(p,v){__bb.write(J(p),J(v));return N});
  m.input=new Sk.builtin.func(function(p){__bb.input(J(p));return N});
- m.read=new Sk.builtin.func(function(p){return new Sk.builtin.int_(__bb.read(J(p)))});
+ m.read=new Sk.builtin.func(function(p,pull){return new Sk.builtin.int_(__bb.read(J(p),pull===undefined?1:J(pull)))});
+ m.light=new Sk.builtin.func(function(p){return new Sk.builtin.float_(__bb.light(J(p)))});
+ m.distance=new Sk.builtin.func(function(e,t){var d=__bb.distance(J(e),J(t));return d===null?N:new Sk.builtin.float_(d)});
  m.blink=new Sk.builtin.func(function(p,a,b,n){__bb.blink(J(p),J(a),J(b),J(n));return N});
  m.now=new Sk.builtin.func(function(){return new Sk.builtin.float_(performance.now())});
  m.wait=new Sk.builtin.func(function(ms){var t=J(ms);return Sk.misceval.promiseToSuspension(new Promise(function(r){setTimeout(function(){r(N)},t)}))});
@@ -598,7 +751,89 @@ class LED:
     def close(self):
         self.off()
 PWMLED = LED
-Buzzer = LED
+class Buzzer(LED):
+    def beep(self, on_time=1, off_time=1, n=None, background=True):
+        self.blink(on_time, off_time, n, background)
+def _fire(f, dev):
+    if f:
+        try:
+            f()
+        except TypeError:
+            f(dev)
+class _Input:
+    def _watch(self, pin):
+        self.pin = _pin(pin)
+        _bb.input(self.pin)
+        self._last = self.is_active
+        _bbpoll.buttons.append(self)
+    def _check(self):
+        a = self.is_active
+        if a != self._last:
+            self._last = a
+            _fire(self._on if a else self._off, self)
+    def _wait(self, want, timeout=None):
+        while self.is_active != want:
+            sleep(0.02)
+    def close(self):
+        pass
+class MotionSensor(_Input):
+    def __init__(self, pin, pull_up=False, queue_len=1, sample_rate=10, threshold=0.5):
+        self.when_motion = None
+        self.when_no_motion = None
+        self._watch(pin)
+    is_active = property(lambda self: _bb.read(self.pin, 0) == 1)
+    motion_detected = property(lambda self: self.is_active)
+    value = property(lambda self: 1 if self.is_active else 0)
+    _on = property(lambda self: self.when_motion)
+    _off = property(lambda self: self.when_no_motion)
+    def wait_for_motion(self, timeout=None):
+        self._wait(True)
+    def wait_for_no_motion(self, timeout=None):
+        self._wait(False)
+class LightSensor(_Input):
+    def __init__(self, pin, queue_len=5, charge_time_limit=0.01, threshold=0.5):
+        self.threshold = threshold
+        self.when_light = None
+        self.when_dark = None
+        self._watch(pin)
+    value = property(lambda self: _bb.light(self.pin))
+    is_active = property(lambda self: self.value >= self.threshold)
+    light_detected = property(lambda self: self.is_active)
+    _on = property(lambda self: self.when_light)
+    _off = property(lambda self: self.when_dark)
+    def wait_for_light(self, timeout=None):
+        self._wait(True)
+    def wait_for_dark(self, timeout=None):
+        self._wait(False)
+class DistanceSensor(_Input):
+    def __init__(self, echo=None, trigger=None, max_distance=1, threshold_distance=0.3, queue_len=9, partial=True):
+        self.echo = _pin(echo)
+        self.trigger = _pin(trigger)
+        self.max_distance = max_distance
+        self.threshold_distance = threshold_distance
+        self.when_in_range = None
+        self.when_out_of_range = None
+        self._warned = False
+        _bb.write(self.trigger, 0)
+        self._watch(echo)
+    def _get_distance(self):
+        d = _bb.distance(self.echo, self.trigger)
+        if d is None:
+            if not self._warned:
+                print("DistanceSensor: no sensor found on echo=" + self.echo + ", trigger=" + self.trigger + " - check the wiring and power")
+                self._warned = True
+            return self.max_distance
+        return min(d, self.max_distance)
+    distance = property(_get_distance)
+    value = property(lambda self: self.distance / self.max_distance)
+    is_active = property(lambda self: self.distance < self.threshold_distance)
+    in_range = property(lambda self: self.is_active)
+    _on = property(lambda self: self.when_in_range)
+    _off = property(lambda self: self.when_out_of_range)
+    def wait_for_in_range(self, timeout=None):
+        self._wait(True)
+    def wait_for_out_of_range(self, timeout=None):
+        self._wait(False)
 OutputDevice = LED
 DigitalOutputDevice = LED
 class Button:
@@ -735,7 +970,7 @@ const GPIO_PY=()=>PYLIB['src/lib/gpiozero.py'].replace('import _bbpoll\nfrom tim
 let pyLoad=null,pyRun=null;
 function getPyodide(){
  if(!pyLoad)pyLoad=loadPyodide().then(py=>{
-  py.registerJsModule('_bb',{write:(p,v)=>__bb.write(p,v),input:p=>__bb.input(p),read:p=>__bb.read(p),blink:(p,a,b,n)=>__bb.blink(p,a,b,n),stopped:()=>stopFlag});
+  py.registerJsModule('_bb',{write:(p,v)=>__bb.write(p,v),input:p=>__bb.input(p),read:(p,pull=1)=>__bb.read(p,pull),light:p=>__bb.light(p),distance:(e,t)=>__bb.distance(e,t),blink:(p,a,b,n)=>__bb.blink(p,a,b,n),stopped:()=>stopFlag});
   py.FS.writeFile('/home/pyodide/_bbrt.py',BBRT_PY);py.FS.writeFile('/home/pyodide/gpiozero.py',GPIO_PY());
   py.setStdout({batched:t=>msg(esc(t))});py.setStderr({batched:t=>msg('<span style="color:#f77">'+esc(t)+'</span>')});
   py.setStdin({stdin:()=>{const v=prompt('Your program is asking for input:');return v===null?'':v}});
@@ -758,13 +993,6 @@ document.getElementById('eng').textContent=HAS_JSPI?'Python 3.13':'Python (lite 
 if(HAS_JSPI)addEventListener('load',()=>setTimeout(()=>getPyodide().then(()=>window.__pyReady=1).catch(()=>{}),800));
 // ---------- main loop ----------
 function tick(){
- if(running&&prog){
-  const full=solve(state.outs).full;
-  const io={write:(p,v)=>{state.outs[p]=v},read:p=>{if(p in state.outs&&state.outs[p]!==undefined)return state.outs[p];
-     const n=full('N:'+p);return n.lo?0:1},print:msg};
-  // inputs must not be driven: clear them before reading
-
- }
  simulate();render();
 }
 
