@@ -35,12 +35,14 @@ details.card summary{cursor:pointer;font-weight:700}
 #partsbox h3{margin:2px 0 0;font-size:.95rem}
 #ptabs{display:flex;gap:4px}#ptabs button{flex:1;padding:7px 2px;border:1px solid #bbb;border-radius:8px;background:#f1f1f1;cursor:pointer;font-weight:700;font-size:.8rem}
 #ptabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;flex:1 1 auto;min-height:130px;overflow:auto;padding:2px;align-content:start}
+#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;flex:0 1 auto;min-height:130px;overflow:auto;padding:2px;align-content:start}
 .pcard{border:1px solid #ddd;border-radius:8px;background:#f8f8f8;padding:4px 3px;text-align:center;cursor:grab;touch-action:none;user-select:none}
 .pcard:hover{border-color:#2a6bff;background:#f0f5ff}.pcard.on{outline:3px solid #2a6bff}
 .pcard svg{width:100%;height:54px;pointer-events:none}
 .pcard b{display:block;font-size:.74rem;line-height:1.15}.pcard small{display:block;color:#777;font-size:.64rem;line-height:1.15}
-#props{border-top:1px solid #ddd;padding-top:6px;flex:0 0 50%;overflow:auto}
+#pinfo{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;border-top:1px dashed #ddd;padding-top:4px}
+#pinfo svg{flex:0 1 auto;min-height:60px;max-height:170px;width:100%;display:block;margin:2px 0}#pinfo .ptx{font-size:.76rem;line-height:1.35;color:#333}#pinfo code{font-size:.72rem;background:#eef;padding:0 2px;border-radius:3px}#pinfo .pk{font:700 .78rem/1.2 system-ui;color:#333;margin-bottom:2px}#pinfo table{font-size:.74rem;border-collapse:collapse}#pinfo td{padding:1px 5px;vertical-align:top}#pinfo td:first-child{font-weight:700;white-space:nowrap}
+#props{border-top:1px solid #ddd;padding-top:6px;flex:0 1 auto;max-height:52%;overflow:auto}#props>.hint{font-size:.76rem}
 .ppv{display:block;width:100%;height:96px;background:#ece6da;border-radius:8px;margin-bottom:4px}
 .phead{font-weight:800;font-size:.95rem;margin-bottom:4px}
 table.pins{border-collapse:collapse;width:100%;font-size:.76rem}table.pins td{border-top:1px solid #eee;padding:3px 2px;vertical-align:top}
@@ -74,32 +76,58 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
 @keyframes flow{to{stroke-dashoffset:-15}}
 .pal{cursor:grab}
 #ctab td{padding:2px 6px;border:1px solid #ddd}
-.editor-wrap{border-radius:10px;overflow:hidden;border:1px solid #333a3b;background:#202526}
-.editor-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#1b2021;color:#bac2c1;font:700 .75rem/1 system-ui,sans-serif}
-.editor-head .eng{color:#79cab2;font:700 .7rem/1 ui-monospace,Menlo,monospace}
+/* code editor: a dark "One Dark" style, scoped so CodeMirror's own stylesheet can't override it */
+.editor-wrap{border-radius:10px;overflow:hidden;border:1px solid #181a1f;background:#282c34;box-shadow:0 3px 12px #0003}
+.editor-head{display:flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 10px;background:#21252b;border-bottom:1px solid #181a1f;flex:none}
+.editor-head .dots i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+.editor-head .dots i:nth-child(1){background:#ff5f57}.editor-head .dots i:nth-child(2){background:#febc2e}.editor-head .dots i:nth-child(3){background:#28c840}
+.editor-head .etab{align-self:stretch;display:flex;align-items:center;gap:6px;padding:0 13px;margin-left:4px;background:#282c34;color:#d7dae0;font:500 .78rem/1 system-ui,sans-serif;border-top:2px solid #528bff}
+.editor-head .pyi{font:700 .62rem/1 ui-monospace,Menlo,monospace;color:#ffd43b;background:#306998;border-radius:3px;padding:2px 3px}
+.editor-head .esp{flex:1}
+.editor-head button{border:0;border-radius:6px;padding:6px 11px;font:600 .76rem/1 system-ui,sans-serif;cursor:pointer;color:#d7dae0;background:#3a3f4b}
+.editor-head button:hover{background:#4b5263}.editor-head .erun{background:#2ea043;color:#fff}.editor-head .erun:hover{background:#3fb950}.editor-head .estop:hover{background:#c94a4a;color:#fff}
+.editor-wrap.running .erun{animation:runp 1.2s ease-in-out infinite}@keyframes runp{50%{box-shadow:0 0 0 3px #2ea04366}}
+.estatus{display:flex;gap:14px;align-items:center;height:22px;padding:0 10px;background:#21252b;border-top:1px solid #181a1f;color:#9da5b4;font:500 .7rem/1 system-ui,sans-serif;flex:none;white-space:nowrap;overflow:hidden}
+.estatus .eng{margin-left:auto;color:#98c379;font-weight:700}.editor-wrap.running .estatus{background:#2e7d46;color:#fff}.editor-wrap.running .estatus .eng{color:#fff}
+.editor-wrap .estatus .rn{display:none}.editor-wrap.running .estatus .rn{display:inline}
 #code{display:none}
-.editor-wrap .CodeMirror{font:500 14px/1.62 "JetBrains Mono","SFMono-Regular",Consolas,Monaco,monospace;background:#202526;color:#e7eceb}
-.CodeMirror-gutters{background:#1b2021;border-right:1px solid #333a3b}
-.CodeMirror-linenumber{color:#697271}
-.CodeMirror-cursor{border-left:2px solid #e4bd66}
-.CodeMirror .turtle-error-line{background:rgba(219,93,66,.18)!important;box-shadow:inset 3px 0 #e16f55}
-.CodeMirror-selected{background:#374243 !important}
-.cm-s-default .cm-keyword{color:#d7a7df}
-.cm-s-default .cm-def{color:#87c8dc}
-.cm-s-default .cm-variable{color:#e7eceb}
-.cm-s-default .cm-variable-2{color:#a9d0e0}
-.cm-s-default .cm-variable-3{color:#dfb48b}
-.cm-s-default .cm-number{color:#e4bd66}
-.cm-s-default .cm-string{color:#a9ce94}
-.cm-s-default .cm-comment{color:#7f9187;font-style:italic}
-.cm-s-default .cm-builtin{color:#85c7c0}
-.cm-s-default .cm-operator{color:#cfd6d5}
+.editor-wrap .CodeMirror{font:450 13.5px/1.6 "JetBrains Mono","Cascadia Code","Fira Code","SFMono-Regular",Consolas,Monaco,monospace;background:#282c34;color:#abb2bf}
+.editor-wrap .CodeMirror-gutters{background:#282c34;border-right:0}
+.editor-wrap .CodeMirror-linenumber{color:#4b5263;padding:0 12px 0 8px}
+.editor-wrap .CodeMirror-activeline-background{background:#2c313c}
+.editor-wrap .CodeMirror-activeline-gutter .CodeMirror-linenumber{color:#c8ccd4}
+.editor-wrap .CodeMirror-cursor{border-left:2px solid #528bff}
+.editor-wrap .CodeMirror-selected,.editor-wrap .CodeMirror-focused .CodeMirror-selected{background:#3e4451!important}
+.editor-wrap .CodeMirror-matchingbracket{color:#fff!important;background:#3e4451;outline:1px solid #636d83}
+.editor-wrap .CodeMirror-nonmatchingbracket{color:#e06c75!important}
+.editor-wrap .CodeMirror .turtle-error-line{background:rgba(224,108,117,.2)!important;box-shadow:inset 3px 0 #e06c75}
+.editor-wrap .CodeMirror-vscrollbar,.editor-wrap .CodeMirror-hscrollbar{scrollbar-color:#4b5263 transparent}
+.editor-wrap .CodeMirror-scrollbar-filler,.editor-wrap .CodeMirror-gutter-filler{background:#282c34}
+.editor-wrap .cm-s-default .cm-keyword{color:#c678dd}
+.editor-wrap .cm-s-default .cm-def{color:#61afef}
+.editor-wrap .cm-s-default .cm-variable{color:#e5e9f0}
+.editor-wrap .cm-s-default .cm-variable-2{color:#e06c75}
+.editor-wrap .cm-s-default .cm-variable-3,.editor-wrap .cm-s-default .cm-type{color:#e5c07b}
+.editor-wrap .cm-s-default .cm-property{color:#61afef}
+.editor-wrap .cm-s-default .cm-number,.editor-wrap .cm-s-default .cm-atom{color:#d19a66}
+.editor-wrap .cm-s-default .cm-string{color:#98c379}
+.editor-wrap .cm-s-default .cm-comment{color:#7f848e;font-style:italic}
+.editor-wrap .cm-s-default .cm-builtin{color:#56b6c2}
+.editor-wrap .cm-s-default .cm-operator{color:#56b6c2}
+.editor-wrap .cm-s-default .cm-meta{color:#e5c07b}
+.editor-wrap .cm-s-default .cm-punctuation,.editor-wrap .cm-s-default .cm-bracket{color:#abb2bf}
+.editor-wrap .cm-s-default .cm-error{color:#e06c75;background:none}
+.outhead{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px 10px;background:#21252b;color:#9da5b4;font:700 .68rem/1 system-ui,sans-serif;letter-spacing:.06em;border-radius:8px 8px 0 0;border:1px solid #181a1f;border-bottom:0}
+.outhead::before{content:"";width:7px;height:7px;border-radius:50%;background:#4b5263}.code-card.running .outhead::before{background:#3fb950;box-shadow:0 0 6px #3fb950}
+#console{background:#1e2127!important;color:#b8e0b0!important;font:12.5px/1.5 "JetBrains Mono","Cascadia Code",Consolas,monospace!important;padding:6px 10px!important;border-radius:0 0 8px 8px!important;border:1px solid #181a1f;border-top:1px solid #2c313c;scrollbar-color:#4b5263 transparent}
 .sw{display:inline-block;width:24px;height:24px;border-radius:50%;margin:3px;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px #999;vertical-align:middle}
 .sw.on{box-shadow:0 0 0 3px #2a6bff}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
 <script src="/assets/vendor/codemirror/closebrackets.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
@@ -138,7 +166,7 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
   <span>LED <select id="ledc"></select></span><span>Resistor <select id="resv"><option value="220">220 Ω</option><option value="330">330 Ω</option><option value="470">470 Ω</option><option value="1000">1 kΩ</option><option value="10000">10 kΩ</option></select></span>
   <label><input type="checkbox" id="sound" checked> 🔊 Sound</label></div>
  <div class="hint" id="toolhint" style="margin:-2px 0 0;font-size:.78rem"></div><div id="ptip"></div><div id="warn"></div><div class="brow"><svg id="svg" viewBox="-312 -14 975 798"></svg>
- <div id="partsbox"><h3>Parts</h3><div id="ptabs"></div><div class="hint" style="font-size:.75rem">Drag a part onto the board, or click it and then click a hole.</div><div id="pgrid"></div><div id="props"></div></div></div></div>
+ <div id="partsbox"><h3>Parts</h3><div id="ptabs"></div><div class="hint" style="font-size:.75rem">Drag a part onto the board, or click it and then click a hole.</div><div id="pgrid"></div><div id="pinfo"></div><div id="props"></div></div></div></div>
 <div class="side">
  <div class="card"><h2>1. Choose a project</h2>
   <select id="proj" style="max-width:100%"></select>
@@ -147,10 +175,10 @@ pre{background:#1e1e1e;color:#d4f5d4;padding:10px;border-radius:8px;font-size:.8
  </div>
  <div class="card" id="sctlcard"><div id="sctl"></div></div>
  <div class="card code-card"><h2>2. Code <small class="hint" style="font-weight:400">– edit, then ▶ Run (Ctrl+Enter). gpiozero + any Python 3.</small></h2>
-  <div class="editor-wrap"><div class="editor-head"><span>main.py</span><span class="eng" id="eng">Python 3</span></div>
-  <div class="cmbox"><textarea id="code"></textarea></div></div>
-  <div class="proj"><button id="run">▶ Run code</button><button id="stop">■ Stop</button><button id="reset">↺ Reset code</button></div>
-  <div class="outhead">Output</div><div id="console"></div>
+  <div class="editor-wrap"><div class="editor-head"><span class="dots"><i></i><i></i><i></i></span><span class="etab"><b class="pyi">py</b>main.py</span><span class="esp"></span><button id="run" class="erun" title="Run (Ctrl+Enter)">▶ Run</button><button id="stop" class="estop">■ Stop</button><button id="reset" title="Put the project's original code back">↺ Reset</button></div>
+  <div class="cmbox"><textarea id="code"></textarea></div>
+  <div class="estatus"><span class="rn">● Running</span><span id="ecur">Ln 1, Col 1</span><span>Spaces: 4</span><span>UTF-8</span><span class="eng" id="eng">Python 3</span></div></div>
+  <div class="outhead">OUTPUT</div><div id="console"></div>
  </div>
  <details class="card"><summary>📖 Reading resistor colour bands</summary>
  <svg id="rsvg" viewBox="0 0 300 70" style="max-width:340px"></svg>
@@ -307,6 +335,7 @@ function buzz(on){on=on&&document.getElementById('sound').checked;
 // ---------- drawing ----------
 const el=(t,a,par=S)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);par.appendChild(e);return e};
 function render(){
+ document.querySelector('.code-card').classList.toggle('running',!!running);document.querySelector('.editor-wrap').classList.toggle('running',!!running);
  S.innerHTML='';sensorPanel();drawSwatches();
  const hb=hover?base(hover):null;
  // Pi header
@@ -353,7 +382,7 @@ function render(){
  if(drag&&ptr){const [x,y]=pos(drag);el('line',{x1:x,y1:y,x2:ptr[0],y2:ptr[1],stroke:wireCol,'stroke-width':6,'stroke-linecap':'round','pointer-events':'none',opacity:.8})}
  if(wStart){const [x,y]=pos(wStart);el('circle',{cx:x,cy:y,r:9,fill:'none',stroke:'#f0f','stroke-width':3})}
  if(hover)el('text',{x:265,y:30,'font-size':13,fill:'#333'}).textContent='Hole '+label(hover)+' – highlighted holes are connected to it inside the board';
- props();
+ props();pinfo();
 }
 function ghost(){if(op.kind==='new')return isHole(hover)?newPart(op.type,hover):null;
  const [dc,dr]=holeDelta(op.h0,nearMain(ptr));return shifted(op.p,dc,dr)}
@@ -656,8 +685,59 @@ function buildParts(){
   const nm=document.createElement('b');nm.textContent=D.name;const sb=document.createElement('small');sb.textContent=D.sub;c.append(nm,sb);grid.appendChild(c);
   drawPart({...newPart(k,'c5'),icon:1,id:-1,level:80,dist:40},sv);sv.querySelectorAll('text').forEach(e=>e.remove());
   const b=sv.firstChild.getBBox();sv.setAttribute('viewBox',`${b.x-4} ${b.y-4} ${b.width+8} ${b.height+8}`);
-  c.onpointerdown=e=>startOp(e,{kind:'new',type:k});}
-}
+  c.onpointerdown=e=>startOp(e,{kind:'new',type:k});c.onpointerenter=()=>{hoverCard=k;pinfo()};c.onpointerleave=()=>{hoverCard=null;pinfo()}}
+ pinfo()}
+
+// ---------- "how its legs work" diagram under the part cards ----------
+let hoverCard=null,pinfoKey='';
+const PINFO_TXT=(x,y,t,a='')=>`<text x="${x}" y="${y}" ${a}>${t}</text>`;
+const LEAD=(x1,y1,x2,y2)=>`<path d="M${x1},${y1} L${x2},${y2}" stroke="#8a8a8a" stroke-width="1" fill="none"/><circle cx="${x1}" cy="${y1}" r="2" fill="#8a8a8a"/>`;
+const LEGM='fill="#aeb5bb" stroke="#7d858b" stroke-width=".6"';
+function infoSVG(t){const T=PINFO_TXT,sm='font-size="10" fill="#555"',RED='fill="#c00" font-weight="700"',BLU='fill="#036" font-weight="700"',
+ V=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" font-family="system-ui,sans-serif" font-size="11.5">${body}</svg>`;
+ if(t==='led'){const c=hexOf(document.getElementById('ledc')?.value||'red');
+  return [V(250,180,`<path d="M31,80 V34 A21,21 0 0 1 73,34 V80 z" fill="${c}" fill-opacity=".42" stroke="#0005"/>
+  <path d="M43,88 V60 h5 v28 z" fill="#9aa2a8"/><path d="M57,88 V62 h-5 l3,-14 h16 l-3,14 h-6 v26 z" fill="#8a9399"/>
+  <rect x="58" y="44" width="7" height="4" fill="#333"/><path d="M45.5,60 Q46,44 59,45" stroke="#ddd" fill="none" stroke-width="1"/>
+  <path d="M24,80 H75 V90 H24 z" fill="${c}" fill-opacity=".6" stroke="#0005"/><path d="M31,46 A21,21 0 0 1 40,18" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+  <rect x="43.5" y="90" width="3" height="84" ${LEGM}/><rect x="57.5" y="90" width="3" height="50" ${LEGM}/>
+  ${LEAD(66,56,98,40)}${T(102,38,'Big flag inside')}${T(102,51,'= − side',BLU)}
+  ${LEAD(76,86,98,80)}${T(102,78,'Flat edge on rim')}${T(102,91,'= − side',BLU)}
+  ${LEAD(59,138,98,120)}${T(102,120,'− SHORT leg',BLU+' font-size="12.5"')}${T(102,133,'cathode → GND',sm)}
+  ${LEAD(45,172,98,158)}${T(102,158,'+ LONG leg',RED+' font-size="12.5"')}${T(102,171,'anode → GP pin',sm)}`),
+  'Electricity only flows <b>one way</b> through an LED: <b style="color:#c00">in the long + leg</b> and <b style="color:#036">out the short − leg</b>. Put it in backwards and it just stays dark (no harm done). Always add a <b>resistor</b> (220&nbsp;Ω) on one of its legs, or too much current burns it out.']}
+ if(t==='rgb')return [V(250,188,`<path d="M27,76 V32 A24,24 0 0 1 75,32 V76 z" fill="#eef1f4" stroke="#0005"/><path d="M20,76 H80 V86 H20 z" fill="#e3e8ec" stroke="#0005"/>
+  <circle cx="40" cy="44" r="4" fill="#ff3030"/><circle cx="51" cy="40" r="4" fill="#20c040"/><circle cx="62" cy="44" r="4" fill="#3070ff"/>
+  ${[[30,130,'#c00','R'],[44,166,'#036','−'],[58,140,'#080','G'],[72,134,'#04c','B']].map(([x,h,c,n])=>`<rect x="${x-1.5}" y="86" width="3" height="${h-86}" ${LEGM}/><text x="${x}" y="${h+11}" text-anchor="middle" font-weight="700" fill="${c}">${n}</text>`).join('')}
+  ${LEAD(44,150,98,126)}${T(102,122,'LONGEST leg = −',BLU+' font-size="12.5"')}${T(102,135,'wire it to GND',sm)}
+  ${T(102,30,'R → GP pin','fill="#c00" font-weight="700"')}${T(102,46,'G → GP pin','fill="#080" font-weight="700"')}${T(102,62,'B → GP pin','fill="#04c" font-weight="700"')}${T(102,78,'each with its own resistor',sm)}`),
+  'Three LEDs – red, green and blue – in one bulb. Turn on more than one to mix colours: <b style="color:#c00">red</b> + <b style="color:#080">green</b> = <b style="color:#b80">yellow</b>, <b style="color:#c00">red</b> + <b style="color:#04c">blue</b> = <b style="color:#a0c">purple</b>, <b style="color:#080">green</b> + <b style="color:#04c">blue</b> = <b style="color:#099">cyan</b>, all three = white. In code: <code>RGBLED(red=, green=, blue=)</code>.']
+ if(t==='buz')return [V(250,170,`<rect x="18" y="14" width="66" height="50" rx="6" fill="#222"/><rect x="18" y="14" width="66" height="10" rx="5" fill="#3a3a3a"/><text x="27" y="46" fill="#ddd" font-size="16" font-weight="700">+</text><circle cx="51" cy="19" r="3" fill="#000"/>
+  <rect x="34.5" y="64" width="3" height="96" ${LEGM}/><rect x="63.5" y="64" width="3" height="60" ${LEGM}/>
+  ${LEAD(65,120,98,96)}${T(102,96,'− SHORT leg',BLU+' font-size="12.5"')}${T(102,109,'→ GND',sm)}
+  ${LEAD(36,154,98,140)}${T(102,140,'+ LONG leg',RED+' font-size="12.5"')}${T(102,153,'(+ on top) → GP pin',sm)}`),
+  'An <b>active buzzer</b> beeps by itself whenever it gets power. Like an LED it has a + and a − side. No resistor needed. In code: <code>Buzzer(pin)</code>, then <code>.on()</code>, <code>.off()</code> or <code>.beep()</code>.']
+ if(t==='res')return [V(250,64,`<rect x="6" y="30" width="238" height="3" ${LEGM}/><rect x="80" y="18" width="90" height="27" rx="11" fill="#d9b779" stroke="#9c7d45"/>
+  ${[[96,'#d42'],[110,'#d42'],[124,'#7a4a1f'],[152,'#c9a43a']].map(([x,c])=>`<rect x="${x}" y="19" width="7" height="25" fill="${c}"/>`).join('')}${T(6,58,'end 1',sm)}<text x="244" y="58" text-anchor="end" ${sm}>end 2</text>`),
+  '<b>No + or −</b>: it works either way round. It limits how much current flows, so an LED doesn\'t burn out. The colour bands give its value: red · red · brown = <b>220&nbsp;Ω</b>. Bigger value → less current → dimmer LED.']
+ if(t==='btn')return [V(250,140,`<rect x="24" y="24" width="70" height="70" rx="4" fill="#2b2b2b"/><circle cx="59" cy="59" r="20" fill="#c62828"/><circle cx="53" cy="53" r="7" fill="#fff" opacity=".35"/>
+  ${[[30,14],[88,14],[30,94],[88,94]].map(([x,y])=>`<rect x="${x-3}" y="${y}" width="6" height="10" ${LEGM}/>`).join('')}
+  <path d="M30,16 H88" stroke="#e0a000" stroke-width="3"/><path d="M30,102 H88" stroke="#e0a000" stroke-width="3"/><path d="M59,80 V100" stroke="#2a6bff" stroke-width="2.5" stroke-dasharray="3 3"/>
+  ${T(106,20,'top two legs:','fill="#a77800" font-weight="700"')}${T(106,33,'always joined',sm)}${T(106,96,'bottom two legs:','fill="#a77800" font-weight="700"')}${T(106,109,'always joined',sm)}
+  ${T(106,60,'press = joins top','fill="#2a6bff" font-weight="700"')}${T(106,73,'and bottom',`fill="#2a6bff" font-weight="700"`)}${T(6,134,'(seen from above)',sm)}`),
+  '4 prongs, but really just <b>2 sides</b>. Put it across the middle gap, then wire one side to a <b>GP pin</b> and the other side to <b>GND</b>. In code: <code>Button(pin)</code> – <code>.is_pressed</code>, <code>.when_pressed</code>.']
+ if(t==='tilt'||t==='reed')return [null,(t==='tilt'?'A tilt switch has a little metal ball inside. Upright, the ball joins the two legs; tip it over and they come apart.':'A reed switch has two thin metal strips in a glass tube. A magnet nearby pulls them together and joins the two legs.')+
+  ' <b>2 legs, no + or −.</b> It works just like a button: one leg to a <b>GP pin</b>, the other to <b>GND</b>. In code: <code>Button(pin)</code> – <code>.is_pressed</code> is True when the legs are joined.']
+ return null}
+const PINMEAN={VCC:'power in – wire to 3V3 (or 5V)','V+':'motor power – wire to 5V',GND:'ground – wire to GND (− rail)',OUT:'signal out – wire to a GP pin; the Pi reads it',
+ TRIG:'trigger – GP pin; the Pi sends a short ping',ECHO:'echo – GP pin; the Pi times how long the echo takes',SIG:'control signal – GP pin',IN:'control – GP pin; ON makes the motor spin',
+ R:'GP pin – red light (resistor built in)',Y:'GP pin – yellow light',G:'GP pin – green light'};
+function pinfo(){const box=document.getElementById('pinfo');if(!box)return;
+ const t=selected&&parts.includes(selected)&&selected.t!=='wire'?selected.t:tool==='place'&&placeType?placeType:hoverCard||(ptab==='Basics'?'led':null);
+ const key=t+'|'+(t==='led'?document.getElementById('ledc')?.value:'');if(key===pinfoKey)return;pinfoKey=key;
+ if(!t){box.innerHTML='<div class="hint">Point at a part to see how its pins work.</div>';return}
+ const D=CAT[t],inf=infoSVG(t);
+ box.innerHTML=`<div class="pk">How the ${D.name} ${D.mod?'pins':'legs'} work</div>`+(inf?(inf[0]||'')+`<div class="ptx">${inf[1]}</div>`:'<table>'+D.pins.map(n=>`<tr><td>${n}</td><td>${PINMEAN[n]||''}</td></tr>`).join('')+'</table>')}
 // ---------- selected part: pins, settings, example code ----------
 const GPN=[...new Set([...HL,...HR])];
 function gpioOf(h){if(!curFull)return null;const n=curFull(h);for(const l of GPN)if(l.startsWith('GP')&&curFull('N:'+l)===n)return +l.slice(2);return null}
@@ -1058,11 +1138,11 @@ pause()`},
 const ps=document.getElementById('proj');
 PROJ.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.n;ps.appendChild(o)});
 const codeEl=document.getElementById('code');
-const editor=CodeMirror.fromTextArea(codeEl,{mode:'python',autoCloseBrackets:{pairs:'()[]{}\'\'""',override:true},lineNumbers:true,indentUnit:4,tabSize:4,indentWithTabs:false,
+const editor=CodeMirror.fromTextArea(codeEl,{mode:'python',autoCloseBrackets:{pairs:'()[]{}\'\'""',override:true},lineNumbers:true,matchBrackets:true,styleActiveLine:true,indentUnit:4,tabSize:4,indentWithTabs:false,
  extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelection('add'):cm.replaceSelection('    ','end'),'Shift-Tab':cm=>cm.indentSelection('subtract'),'Ctrl-Enter':()=>runPython(),'Cmd-Enter':()=>runPython()}});
 let errLine=null;const clearErr=()=>{if(errLine!==null){editor.removeLineClass(errLine,'background','turtle-error-line');errLine=null}};
 const markErr=n=>{clearErr();if(n>0&&n<=editor.lineCount()){errLine=n-1;editor.addLineClass(errLine,'background','turtle-error-line');editor.scrollIntoView({line:errLine,ch:0},60)}};
-editor.on('change',clearErr);addEventListener('resize',()=>editor.refresh());
+editor.on('change',clearErr);editor.on('cursorActivity',cm=>{const c=cm.getCursor();document.getElementById('ecur').textContent=`Ln ${c.line+1}, Col ${c.ch+1}`});addEventListener('resize',()=>editor.refresh());
 function showProj(){const p=PROJ[ps.value];document.getElementById('desc').textContent=p.d;editor.setValue(p.code);clearErr();stop()}
 document.getElementById('reset').onclick=()=>{editor.setValue(PROJ[ps.value].code)};
 ps.onchange=showProj;
@@ -1538,7 +1618,7 @@ async function runPython(){
   const L=[...m.matchAll(/File "main\.py", line (\d+)/g)].pop();const last=m.trim().split('\n').pop();
   if(L)markErr(+L[1]);msg('<span style="color:#f77">❌ '+(L?'Line '+L[1]+': ':'')+esc(last)+'</span>')}
 }
-document.getElementById('eng').textContent=HAS_JSPI?'Python 3.13':'Python (lite mode – this browser can\'t run full Python 3)';
+document.getElementById('eng').textContent=HAS_JSPI?'Python 3.13':'Python (lite mode)';if(!HAS_JSPI)document.getElementById('eng').title='This browser can\'t run full Python 3, so a smaller Python is used';
 if(HAS_JSPI)addEventListener('load',()=>setTimeout(()=>getPyodide().then(()=>window.__pyReady=1).catch(()=>{}),800));
 // ---------- main loop ----------
 function tick(){
