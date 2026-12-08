@@ -1,0 +1,37 @@
+(function(root){
+'use strict';
+const starts=[
+{id:'top-left',label:'Top left',x:-100,y:200,heading:270,turn:'left',backTurn:'right',dx:100,edge:'top',direction:'south'},
+{id:'top-right',label:'Top right',x:100,y:200,heading:270,turn:'right',backTurn:'left',dx:-100,edge:'top',direction:'south'},
+{id:'bottom-left',label:'Bottom left',x:-100,y:-200,heading:90,turn:'right',backTurn:'left',dx:100,edge:'bottom',direction:'north'},
+{id:'bottom-right',label:'Bottom right',x:100,y:-200,heading:90,turn:'left',backTurn:'right',dx:-100,edge:'bottom',direction:'north'}
+];
+const centerCode='seth(270)\nfor i in range(3):\n    forward(200)\n    left(90)\n    forward(100)\n    left(90)';
+function makeSteps(start){
+ const setup=`penup()\ngoto(${start.x}, ${start.y})\nseth(${start.heading})`;
+ const body=['pendown()','forward(400)',`${start.turn}(90)`,'forward(100)',`${start.turn}(90)`];
+ const once=b=>setup+'\n\n'+b.join('\n');
+ const loop=b=>setup+'\nfor i in range(3):\n'+b.map(x=>'    '+x).join('\n');
+ const initialBody=body.slice(),retrace=[body[0],body[1],'backward(400)','penup()',...body.slice(2)];
+ const fixed=[...retrace.slice(0,-1),`${start.backTurn}(90)`];
+ const steps=[{tab:'Strategy first',title:'Find a pattern that is ready to repeat',kind:'strategy',desc:'Three divider lines make four columns. Watch what happens when this attempt starts in the middle and keeps making the same two turns.',task:'Play the example. Follow the first, second, and third repeats. Where does Tracy return?',note:'For this draw-and-return strategy, choose one of the four orange Xs at an outer divider’s endpoint.',hint:'Watch Tracy’s position and direction after the second repeat.',expected:null,lines:[],sample:'',success:'The second repeat closes a rectangle and returns to the start. The third retraces it. Extra repeats keep following that rectangle.'}];
+ function add(tab,title,desc,task,note,hint,code,lines,kind='build',diagram='',success=''){
+  const all=code.split('\n');steps.push({tab,title,desc,task,note,hint,expected:code,lines,kind,diagram,sample:lines.map(n=>String(n).padEnd(3,' ')+' '+all[n-1]).join('\n'),success:success||'Check Tracy’s position and direction before continuing.'});
+ }
+ add('Move to your X','Choose an X and move there',`You chose ${start.label.toLowerCase()}: (${start.x}, ${start.y}), facing ${start.direction}. Each orange X can begin a version of this strategy.`,'Choose a starting point on the left, then type these three setup commands. Run & Check.',`Lift the pen for the trip from home. seth(${start.heading}) points ${start.direction}. These setup commands run once.`,'The goal world marks the four possible starts. The selected X has a circle around it.',setup,[1,2,3],'build','start','Tracy is at your chosen X, facing along the first divider.');
+ add('Draw one line','Draw one full-height divider',`From the ${start.edge}, a divider is 400 pixels long.`,'Leave line 4 blank for a loop later. Add pendown() and forward(400) on lines 5–6. Run & Check.','One line is drawn. Tracy is now at its far end.','The world runs from y = −200 to y = 200.',once(body.slice(0,2)),[5,6],'build','line','One full-height line is drawn. Now plan the trip to the next one.');
+ add('Try turning across','Move 100 pixels to the next line','Try turning, moving across, and turning the same way again. Predict where Tracy will face.','Add lines 7–9, then Run & Check.',`Both turns are ${start.turn}(90). Tracy reaches the other ${start.edge==='top'?'bottom':'top'} endpoint of the middle divider, facing ${start.direction==='south'?'north':'south'}.`,'Keep the setup and the first divider commands.',once(body),[7,8,9],'mistake','opposite','Tracy reached the middle divider, but her heading reversed. Test what this pattern does in a loop.');
+ add('Test the rectangle','Try that pattern three times','Use a loop to test this first idea. Watch which lines are drawn again.','Type for i in range(3): on line 4. Select lines 5–9 and press Tab once. Run & Check.','The second repeat closes a rectangle and returns to the original X. The third repeat traces the same route again.','The colon ends line 4. All five commands below it need one indentation level.',loop(body),[4,5,6,7,8,9],'mistake','rectangle','The loop ran three times, but the third divider is missing. This pattern cycles around a rectangle.');
+ add('Remove the loop','Work on one repetition again','Take the loop out while you repair the drawing pattern.','Delete the loop header on line 4 and leave that line blank. Select the body on lines 5–9 and press Shift + Tab once. Run & Check.','The setup stays in place. You now have one unindented draw-and-move sequence to improve.','Delete only the loop header, then remove one indentation level from every body command.',once(initialBody),[4,5,6,7,8,9],'build','opposite','One repetition is isolated. Now change where it ends.');
+ add('Retrace the line','Return before moving across',`After forward(400), backward(400) brings Tracy back to the ${start.edge}. Moving backward preserves her heading.`,'Insert backward(400) on line 7 and penup() on line 8, before the turn. Run & Check.','Now Tracy travels across at the starting edge with her pen up. The last turn still points her the wrong way.','The original turn, forward(100), and final turn move down to lines 9–11.',once(retrace),[7,8,9,10,11],'build','retrace','Tracy is at the correct end of the middle divider. Fix her direction next.');
+ add('Restore the direction','End ready to start the next divider',`You began at the ${start.edge} of one divider, facing ${start.direction}. End at the ${start.edge} of the next divider, facing ${start.direction} again.`,`Change the final turn on line 11 to ${start.backTurn}(90). Run & Check.`,'This is the repeatable pattern: draw, retrace, lift the pen, move across, and restore the heading.','The first and last turns go in opposite directions.',once(fixed),[11],'build','ready','Ready to repeat: the next divider has the same relative starting position and heading.');
+ add('Repeat the fixed pattern','Put the working pattern in a loop','One repetition draws a divider and prepares Tracy for the next one.','Add for i in range(3): on line 4. Select lines 5–11 and press Tab once. Run & Check.','Keep lines 1–3 outside the loop. Every command from pendown() through the last turn belongs inside it.','Each repetition must start with the pen down and finish ready for the next divider.',loop(fixed),[4,5,6,7,8,9,10,11],start.id==='top-left'?'finish':'build','ready','Three evenly spaced dividers make four columns. You found a pattern that prepares its own next repetition.');
+ if(start.id!=='top-left'){
+  const code=loop(fixed)+'\n\npenup()\ngoto(200, 200)\nseth(270)';
+  add('Match the finish','Match Tracy’s position in CodeHS','Your chosen start produced all three divider lines. The CodeHS result world also shows Tracy at the top-right, facing south.','After the loop, add these three unindented commands on lines 13–15. Run & Check.','These finishing commands run once after all three repetitions. The pen stays up during the move.','Leave line 12 blank. Lines 13–15 belong at the left margin.',code,[13,14,15],'finish','ready','The drawing and Tracy’s final position match the result world. Re-create the program in CodeHS and submit it.');
+ }
+ return steps;
+}
+const api={starts,centerCode,makeSteps};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ColumnsLesson=api;
+})(typeof window!=='undefined'?window:globalThis);
