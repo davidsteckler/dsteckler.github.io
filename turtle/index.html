@@ -911,6 +911,40 @@ body.letters-embed #output{font-size:12px!important;line-height:1.35!important;m
 <link rel="stylesheet" href="/turtle/preview-embed.css?v=1">
 <link rel="stylesheet" href="/learn/student-nav.css?v=2">
 <script defer src="/learn/student-nav.js?v=2"></script>
+<style>
+/* Homepage-only, full Python runtime in a tiny workspace. */
+body.home-embed{--editor:#163e43;--editor-2:#163e43;--editor-rule:#ffffff22;--editor-text:#f1f4ed;background:#163e43!important;overflow:hidden!important}
+body.home-embed .app{display:grid!important;height:100dvh!important;min-height:0!important;grid-template-rows:36px minmax(0,1fr)!important;overflow:hidden!important;background:#163e43}
+body.home-embed .appbar{position:static!important;min-height:0!important;height:36px!important;padding:3px 8px!important;background:#163e43!important;border-color:#ffffff22!important;justify-content:flex-start!important}
+body.home-embed .appbar-right{width:100%!important;justify-content:flex-start!important}
+body.home-embed .toolbar{display:flex!important;justify-content:flex-start!important;gap:6px!important;width:100%!important}
+body.home-embed .toolbar .btn{height:28px!important;min-width:0!important;padding:0 11px!important;font-size:11px!important;border-radius:5px;box-shadow:none;background:#244e52;color:#e1efeb;border-color:#ffffff35}
+body.home-embed #runBtn{background:#d6e9de;color:#163e43;border-color:#d6e9de}
+body.home-embed #pauseBtn,body.home-embed #stepBtn,body.home-embed .shortcut,body.home-embed .resize-divider,body.home-embed .output-resize-handle,body.home-embed .world-info,body.home-embed .clear-code-btn,body.home-embed #codeHistoryBtn,body.home-embed .editor-head-right,body.home-embed .world-head-actions,body.home-embed .console-clear{display:none!important}
+body.home-embed .workspace{display:grid!important;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:5px!important;padding:5px 7px 7px!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+body.home-embed .panel{min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important;box-shadow:none!important;border:1px solid #ffffff22!important;border-radius:7px!important}
+body.home-embed .code-panel{display:grid!important;grid-column:1;grid-row:1;grid-template-rows:23px minmax(0,1fr)!important}
+body.home-embed .world-panel{display:grid!important;grid-column:2;grid-row:1;grid-template-rows:23px minmax(0,1fr) 64px!important;background:#163e43}
+body.home-embed .panel-head{min-height:0!important;height:23px!important;padding:0 7px!important;background:#163e43!important;border-color:#ffffff22!important}
+body.home-embed .panel-label{color:#c2d9d5!important;font-size:9px!important;letter-spacing:.02em}
+body.home-embed .CodeMirror{height:100%!important;min-height:0!important;font:500 11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace!important;background:#163e43!important}
+body.home-embed .CodeMirror-gutters{background:#163e43;border-color:#ffffff16}
+body.home-embed .CodeMirror-linenumber{color:#99b4b1;font-size:10px}
+body.home-embed .cm-s-default .cm-comment{color:#a5c8bf}
+body.home-embed .world-stage{display:flex!important;align-items:center!important;justify-content:center!important;padding:4px!important;min-height:0!important;height:auto!important;overflow:hidden!important;background:#f7f5ea!important}
+body.home-embed .world-wrap{box-shadow:none;border-color:#c8cfc2;background:#f7f5ea}
+body.home-embed .axis-label{display:none!important}
+body.home-embed .console{display:grid!important;grid-template-rows:16px minmax(0,1fr)!important;min-height:0!important;height:auto!important;background:#123337!important;overflow:hidden!important;border-color:#ffffff22!important}
+body.home-embed .console-head{height:16px!important;padding:0 6px;font-size:8px;color:#b2cbc6}
+body.home-embed #output{font:10px/1.3 ui-monospace,monospace!important;padding:2px 6px 4px!important;min-height:0!important;max-height:none!important;overflow:auto!important}
+body.home-embed #output .muted{color:#b5ccc6}
+body.home-embed .error-card{padding:4px;margin:0 0 3px;border-radius:4px}
+body.home-embed .error-card-top{margin-bottom:3px}
+body.home-embed .error-title{font-size:11px}
+body.home-embed .error-explanation{font-size:10px}
+body.home-embed .motion-status{font-size:9px}
+@media(max-width:440px){body.home-embed .workspace{grid-template-columns:minmax(0,1fr)!important;grid-template-rows: minmax(145px,.8fr) minmax(0,1.2fr)!important}body.home-embed .code-panel{grid-column:1;grid-row:1}body.home-embed .world-panel{grid-column:1;grid-row:2}body.home-embed .CodeMirror{font-size:12px!important}}
+</style>
 </head>
 
 <body data-student-area="create" data-student-layout="runtime">
@@ -1131,6 +1165,7 @@ for i in range(4):
   var REFERENCE_EMBED = EMBED_MODE === "reference";
   var TRACE_EMBED = EMBED_MODE === "trace" || REFERENCE_EMBED;
   var COURSE_EMBED = EMBED_MODE === "course";
+  var HOME_EMBED = COURSE_EMBED && QUERY_PARAMS.get("ui") === "home-mini-v1";
   var UNIT1_EMBED = COURSE_EMBED && QUERY_PARAMS.get("ui") === "unit1-console-v2";
   var LETTERS_EMBED = COURSE_EMBED && QUERY_PARAMS.get("ui") === "letters-compact-v1";
   var COURSE_LESSON = QUERY_PARAMS.get("lesson") || "lesson";
@@ -1249,6 +1284,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   if(REFERENCE_EMBED) document.body.classList.add("reference-embed");
   if(COURSE_EMBED) document.body.classList.add("course-embed");
   if(LETTERS_EMBED) document.body.classList.add("letters-embed");
+  if(HOME_EMBED) document.body.classList.add("home-embed");
   if(UNIT1_EMBED) document.body.classList.add("unit1-embed");
   if(PREVIEW_EMBED)document.body.classList.add("preview-embed");
   var DEFAULT_CODE = [
@@ -1353,7 +1389,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   var libraryDivider = document.getElementById("libraryDivider");
   var outputDivider = document.getElementById("outputDivider");
   function OUTPUT_MAX(){return document.body.classList.contains("unit1-embed")?Math.max(290,Math.round(window.innerHeight*0.6)):290}
-  var LAYOUT_KEY = LETTERS_EMBED ? "dsteckler-letters-editor-layout-v4" : UNIT1_EMBED ? "dsteckler-turtlecourse-editor-split-v1" : "dsteckler-turtle-layout-v3";
+  var LAYOUT_KEY = HOME_EMBED ? "dsteckler-turtle-home-layout-v1" : LETTERS_EMBED ? "dsteckler-letters-editor-layout-v4" : UNIT1_EMBED ? "dsteckler-turtlecourse-editor-split-v1" : "dsteckler-turtle-layout-v3";
   var layoutDefaults = { editor:UNIT1_EMBED?48:53, library:300, mobile:355, output:LETTERS_EMBED?100:150, libraryVisible:true }; // 150px keeps the desktop workspace in one viewport
   var layoutState = Object.assign({},layoutDefaults);
   function clamp(n,low,high){ return Math.min(high,Math.max(low,n)); }
@@ -1475,7 +1511,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     tabSize: 4,
     indentWithTabs: false,
     lineWrapping: false,
-    autofocus: !PREVIEW_EMBED,
+    autofocus: !PREVIEW_EMBED && !HOME_EMBED,
     extraKeys: {
       "Tab": function(cm){
         if(cm.somethingSelected()){
@@ -2967,10 +3003,10 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     playback.pending=null;
     playback.lastExecutedLine=null;
     playback.speed=6;
-    playback.forceInstant=!!options.check;
+    playback.forceInstant=!!options.check || HOME_EMBED;
     showExecutingLine(null);
     syncPlaybackButtons();
-    if(window.innerWidth<=560){
+    if(window.innerWidth<=560&&!HOME_EMBED){
       requestAnimationFrame(function(){worldPanel.scrollIntoView({behavior:"smooth",block:"start"});});
     }
 
@@ -3032,7 +3068,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
         playback.forceInstant=false;
         syncPlaybackButtons();
         showExecutingLine(null);
-        if(window.innerWidth<=560){
+        if(window.innerWidth<=560&&!HOME_EMBED){
           requestAnimationFrame(function(){
             worldPanel.scrollIntoView({behavior:"smooth",block:"start"});
           });
@@ -3210,11 +3246,11 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   });
 
   function fitWorld(){
-    var mobile=window.innerWidth<=840&&!REFERENCE_EMBED&&!PREVIEW_EMBED&&!LETTERS_EMBED;
+    var mobile=window.innerWidth<=840&&!REFERENCE_EMBED&&!PREVIEW_EMBED&&!LETTERS_EMBED&&!HOME_EMBED;
     var stageWidth=worldStage.offsetWidth;
     var stageHeight=worldStage.offsetHeight;
-    var usableWidth=Math.max(180,stageWidth-(mobile?20:24));
-    var usableHeight=mobile?404:Math.max(180,stageHeight-24);
+    var usableWidth=HOME_EMBED?Math.max(1,stageWidth-10):Math.max(180,stageWidth-(mobile?20:24));
+    var usableHeight=HOME_EMBED?Math.max(1,stageHeight-10):mobile?404:Math.max(180,stageHeight-24);
     var baseScale=Math.min(LETTERS_EMBED?1.75:1,usableWidth/404,usableHeight/404);
     var scale=baseScale*worldDrawingZoom/100;
     worldStage.classList.toggle("drawing-zoomed",worldDrawingZoom>100);
@@ -3340,6 +3376,10 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       });
     }
     finishPreview();
+  }else if(HOME_EMBED){
+    var homeReset=document.createElement("button");homeReset.type="button";homeReset.className="btn";homeReset.id="homeReset";homeReset.textContent="Reset";homeReset.title="Restore the example program";stopBtn.insertAdjacentElement("afterend",homeReset);
+    homeReset.addEventListener("click",function(){if(playback.active)stopCode();window.replaceTurtleCode(COURSE_CODE||DEFAULT_CODE,"Reset homepage example");clearRun();runCode(false,{check:true});});
+    requestAnimationFrame(function(){fitWorld();if(typeof Sk!=="undefined")runCode(false,{check:true});});
   }else if(TRACE_EMBED) showExecutingLine(1);
   else editor.focus();
 })();
