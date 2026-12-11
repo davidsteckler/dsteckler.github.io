@@ -2273,7 +2273,76 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       target.restore();
     }
 
+    // Tunneling only: sweep each movement segment against the worm tiles.
+    // The tiny inset allows an exact tile-edge graze without a false hit.
+    var tunnelCrash=null, tunnelExplosionFrame=null;
+    function wormImpact(x1,y1,x2,y2){
+      var ax=px(x1),ay=py(y1),dx=px(x2)-ax,dy=py(y2)-ay,best=null;
+      worms.forEach(function(w){
+        var lo=0,hi=1;
+        var bounds=[[ax,dx,w[0]*50+.5,(w[0]+1)*50-.5],[ay,dy,w[1]*50+.5,(w[1]+1)*50-.5]];
+        for(var i=0;i<2;i++){
+          var b=bounds[i];
+          if(Math.abs(b[1])<1e-9){if(b[0]<b[2]||b[0]>b[3])return;continue;}
+          var t1=(b[2]-b[0])/b[1],t2=(b[3]-b[0])/b[1];
+          lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+          if(lo>hi)return;
+        }
+        if(best===null||lo<best)best=lo;
+      });
+      return best;
+    }
+    function tunnelCrashMessage(){return "Tracy hit a worm! Change her direction or distance, then run your code again.";}
+    function resetTunnelCrash(){
+      if(tunnelExplosionFrame!==null)cancelAnimationFrame(tunnelExplosionFrame);
+      tunnelExplosionFrame=null;tunnelCrash=null;
+    }
+    function drawTunnelImpact(crash,t){
+      sctx.clearRect(0,0,400,400);
+      sctx.save();sctx.translate(crash.x,crash.y);
+      if(t<1){
+        var fade=1-t, radius=8+32*t;
+        var glow=sctx.createRadialGradient(0,0,0,0,0,radius);
+        glow.addColorStop(0,"rgba(255,248,195,"+fade+")");
+        glow.addColorStop(.35,"rgba(255,180,40,"+fade+")");
+        glow.addColorStop(1,"rgba(255,75,20,0)");
+        sctx.fillStyle=glow;sctx.fillRect(-radius,-radius,radius*2,radius*2);
+        sctx.globalAlpha=fade;sctx.strokeStyle="#ffca42";sctx.lineWidth=3;
+        sctx.beginPath();sctx.arc(0,0,5+37*t,0,Math.PI*2);sctx.stroke();
+        for(var i=0;i<16;i++){
+          var a=i*Math.PI/8+(i%3)*.12,d=(12+42*t)*(0.65+(i%4)*.12);
+          var x=Math.cos(a)*d,y=Math.sin(a)*d+10*t*t;
+          sctx.strokeStyle=i%3===0?"#fff3a4":i%3===1?"#ff922d":"#d94a32";
+          sctx.lineWidth=2.5;sctx.lineCap="round";sctx.beginPath();
+          sctx.moveTo(x,y);sctx.lineTo(x-Math.cos(a)*(5+7*fade),y-Math.sin(a)*(5+7*fade));sctx.stroke();
+        }
+        sctx.globalAlpha=1;
+      }
+      if(t>.48){
+        sctx.globalAlpha=Math.min(1,(t-.48)*4);
+        sctx.fillStyle="#70251f";sctx.strokeStyle="#fff5d8";sctx.lineWidth=2;
+        sctx.beginPath();sctx.arc(0,0,12,0,Math.PI*2);sctx.fill();sctx.stroke();
+        sctx.strokeStyle="#fff5d8";sctx.lineWidth=3;sctx.lineCap="round";
+        sctx.beginPath();sctx.moveTo(-4,-4);sctx.lineTo(4,4);sctx.moveTo(4,-4);sctx.lineTo(-4,4);sctx.stroke();
+      }
+      sctx.restore();
+    }
+    function startTunnelExplosion(){
+      var crash=tunnelCrash={x:px(state.x),y:py(state.y)};
+      state.visible=false;
+      if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){drawTunnelImpact(crash,1);return;}
+      var start=performance.now();
+      drawTunnelImpact(crash,0);
+      function frame(now){
+        if(tunnelCrash!==crash)return;
+        var t=Math.min(1,Math.max(0,(now-start)/620));
+        drawTunnelImpact(crash,t);
+        tunnelExplosionFrame=t<1?requestAnimationFrame(frame):null;
+      }
+      tunnelExplosionFrame=requestAnimationFrame(frame);
+    }
     function refreshSprite(){
+      if(tunnelCrash)return;
       sctx.clearRect(0,0,400,400);
       drawSpriteOn(sctx,false);
     }
@@ -2301,13 +2370,10 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 
     function animate(kind,amount,update,label){
       if(kind==="move"&&state.penDown&&inkOpacity>0&&inkOpacity<9)update=translucentMotion(update);
-      if(!Number.isFinite(amount) || amount === 0){
+      if(tunnelCrash)return Promise.reject(new Error(tunnelCrashMessage()));
+      if(!Number.isFinite(amount) || amount === 0 || !playback.active){
         update(1);
-        return Promise.resolve(none());
-      }
-      if(!playback.active){
-        update(1);
-        return Promise.resolve(none());
+        return tunnelCrash?Promise.reject(new Error(tunnelCrashMessage())):Promise.resolve(none());
       }
       return new Promise(function(resolve,reject){
         var operation = {
@@ -2340,6 +2406,13 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
           operation.lastTime=now;
           operation.fraction=Math.min(1,operation.fraction+dt/durationMs(kind,amount));
           update(operation.fraction);
+          if(tunnelCrash){
+            operation.finished=true;
+            if(motion===operation)motion=null;
+            motionStatus.textContent="";
+            reject(new Error(tunnelCrashMessage()));
+            return;
+          }
           if(operation.fraction>=1)finish();
           else operation.raf=requestAnimationFrame(frame);
         }
@@ -2364,11 +2437,15 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     function moveTo(x,y){
       x=Number(x);y=Number(y);
       if(!Number.isFinite(x)||!Number.isFinite(y))return;
+      if(tunnelCrash)return;
       var ox=state.x,oy=state.y;
+      var hit=TUNNELING_EMBED&&playback.active?wormImpact(ox,oy,x,y):null;
+      if(hit!==null){x=ox+(x-ox)*hit;y=oy+(y-oy)*hit;}
       drawSegment(ox,oy,x,y);
       state.x=x;state.y=y;
       recordFillPoint();
-      refreshSprite();
+      if(hit!==null)startTunnelExplosion();
+      else refreshSprite();
     }
 
     function animateMoveTo(x,y,label){
@@ -2484,6 +2561,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     }
 
     function reset(){
+      resetTunnelCrash();
       inkOpacity=9;
       ctx.globalAlpha=1;
       inkGlow=0;
@@ -2811,6 +2889,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       installBuiltins:installBuiltins,
       syncAnimationPause:syncAnimationPause,
       cancelAnimation:cancelAnimation,
+      tunnelCrashed:function(){return !!tunnelCrash;},
+      tunnelCrashMessage:tunnelCrashMessage,
       snapshot:function(){
         var heading=((Number(state.heading)||0)%360+360)%360;
         return {
@@ -2917,6 +2997,10 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   }
   function debugStatement(susp,token,line){
     return new Promise(function(resolve,reject){
+      if(TurtleRuntime.tunnelCrashed()){
+        reject(new Error(TurtleRuntime.tunnelCrashMessage()));
+        return;
+      }
       if(token!==runToken||!playback.active){
         reject(new Error("Playback stopped"));
         return;
@@ -3042,6 +3126,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
         }
       });
       if(token!==runToken)return;
+      if(TurtleRuntime.tunnelCrashed())throw new Error(TurtleRuntime.tunnelCrashMessage());
       if(UNIT1_EMBED){
         appendOutput("✓ Run complete.","success");
       }else if(!output.textContent.trim()){
@@ -3054,6 +3139,13 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       return {ok:true};
     }catch(err){
       if(token!==runToken)return {ok:false,error:"Run stopped."};
+      if(TurtleRuntime.tunnelCrashed()){
+        var crashMessage=TurtleRuntime.tunnelCrashMessage();
+        appendOutput("\n"+crashMessage+(debugLine?" (Line "+debugLine+")":"")+"\n","error");
+        setStatus("bad");
+        if(COURSE_EMBED)window.parent.postMessage({type:"pythoncourse-run-complete",lesson:COURSE_LESSON,code:userCode,run:{ok:false,error:crashMessage},runtime:TurtleRuntime.snapshot()},window.location.origin);
+        return {ok:false,error:crashMessage};
+      }
       renderError(err);
       setStatus("bad");
       if(COURSE_EMBED)window.parent.postMessage({type:"pythoncourse-run-complete",lesson:COURSE_LESSON,code:userCode,run:{ok:false,error:formatError(err)},runtime:TurtleRuntime.snapshot()},window.location.origin);
