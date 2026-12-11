@@ -1410,7 +1410,8 @@
 
   function responsesKey(){return "dsteckler-pythoncourse-responses-v1-"+current.id+(current.contentVersion?"-"+current.contentVersion:"");}
   function readResponses(){try{return JSON.parse(localStorage.getItem(responsesKey())||"{}")||{};}catch(e){return {};}}
-  function saveResponse(id,value){var saved=readResponses();saved[id]=value;try{localStorage.setItem(responsesKey(),JSON.stringify(saved));return true;}catch(e){return false;}}
+  function saveResponse(id,value){var saved=readResponses();saved[id]=value;try{localStorage.setItem(responsesKey(),JSON.stringify(saved));refreshWalkChecks();return true;}catch(e){return false;}}
+  function refreshWalkChecks(){var saved=readResponses();document.querySelectorAll(".walk-rail .step-dot").forEach(function(d,i){var step=current.steps[i];if(!step)return;var a=saved[step.question?step.question.id:step.id],done=step.question?a&&a.checked&&a.choice===step.question.answer:step.check?a&&a.passed:saved["walk:"+step.id]===true||(step.response&&typeof a==="string"&&a.trim());var m=d.querySelector(".step-marker");if(m)m.textContent=done?"✓":String(i+1);d.classList.toggle("is-done",!!done);});}
   function understandingComplete(){var saved=readResponses();return current.steps.filter(function(step){return step.question;}).every(function(step){var value=saved[step.question.id];return value&&value.checked&&value.choice===step.question.answer;});}
   function practiceComplete(){var saved=readResponses();return understandingComplete()&&current.steps.filter(function(step){return step.check;}).every(function(step){return saved[step.id]&&saved[step.id].passed;});}
   function renderUnderstanding(){var saved=readResponses(),questions=current.steps.filter(function(step){return step.question;}),passed=questions.filter(function(step){var value=saved[step.question.id];return value&&value.checked&&value.choice===step.question.answer;}).length;document.getElementById("understandingStatus").textContent=(current.objective?current.objective+" · ":"")+passed+" / "+questions.length+" understanding checks";}
@@ -1531,7 +1532,14 @@
     var data=event.data||{},step=current.steps[stepIndex];
     if(data.type!=="pythoncourse-run-complete"||data.lesson!==loadedEditorKey||pendingCheck)return;
     if(step.question){var status=document.getElementById("predictionPlayback");if(status)status.textContent=data.run&&data.run.ok?"Example finished. Compare the result with your prediction.":"Example stopped with an error. Read its name and line in Output.";return;}
-    if(!step.check)return;
+    if(!step.check){
+      if(data.run&&data.run.ok&&current.id==="1-1-make-path"){
+        var goals={0:"forward(80)\nleft(90)\nforward(80)",1:"forward(140)\nleft(90)\nforward(80)",2:"forward(80)\nleft(90)\nforward(80)",4:"forward(80)\nleft(90)\nforward(80)\nbackward(30)\nright(90)\nforward(40)"};
+        var normalize=function(code){return String(code||"").split("\n").map(function(l){return l.replace(/\s+/g,"");}).filter(Boolean).join("\n");};
+        if(goals[stepIndex]&&stepIndex!==2&&normalize(data.code)===normalize(goals[stepIndex]))saveResponse("walk:"+step.id,true);
+      }
+      return;
+    }
     var result=evaluateStudentCode({check:step.check},data);result.checkpoint=true;
     if(result.ok){saveResponse(step.id,{passed:true,code:data.code});document.getElementById("checkCheckpoint").textContent="✓ Assignment passed";celebrateTarget(true);showCheckFeedback(result);}
     else{var doc=frame.contentDocument,banner=doc.getElementById("courseTargetSuccess"),marker=doc.getElementById("courseTarget");if(banner)banner.remove();if(marker)marker.style.borderColor="";}
@@ -1562,6 +1570,7 @@
     document.getElementById("stepPhase").textContent=step.phase||"Practice the commands";
     highlightLessonLines();
     document.getElementById("stepTask").textContent=step.task;
+    if(current.id==="1-1-make-path"&&stepIndex===0){document.getElementById("stepTask").innerHTML='<strong>Start with a blank editor.</strong><ol style="padding-left:18px;margin:5px 0"><li>Type <code>forward(80)</code> on line 1. Run.</li><li>On line 2, type <code>left(90)</code>. Run and watch Tracy turn.</li><li>On line 3, type <code>forward(80)</code>. Run to complete the corner.</li></ol>';}
     document.getElementById("stepTip").textContent=step.tip||"";
     var hint=document.getElementById("stepHint");
     hint.open=false;
@@ -1582,6 +1591,7 @@
       d.classList.toggle("past",i<stepIndex);
       var answer=readResponses()[current.steps[i].question?current.steps[i].question.id:current.steps[i].id],done=current.steps[i].question?answer&&answer.checked&&answer.choice===current.steps[i].question.answer:current.steps[i].check&&answer&&answer.passed;var marker=d.querySelector(".step-marker");if(marker)marker.textContent=done?"✓":String(i+1);d.classList.toggle("is-done",!!done);if(i===stepIndex)d.setAttribute("aria-current","step");else d.removeAttribute("aria-current");
     });
+    refreshWalkChecks();
     document.getElementById("backBtn").disabled=stepIndex===0;
     var next=document.getElementById("nextBtn");
     if(stepIndex===current.steps.length-1){
