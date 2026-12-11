@@ -1,6 +1,19 @@
 (() => {
   'use strict';
   const activities = [
+    ["Tutorial library","Browse every guided Turtle challenge in course order.","All levels","tutorial","Python Turtle · step-by-step","/tutorial/"],
+    ["Shorter dashed line","Practice lifting and lowering the pen.","Beginner","tutorial","penup() · pendown()","/shorterdashedline/"],
+    ["Caterpillar","Draw separate circles without connecting lines.","Beginner","tutorial","Circles · pen control","/caterpillar/"],
+    ["Etch-a-Sketch","Draw shapes in different parts of the Turtle world.","Beginner","tutorial","Coordinates · shapes","/etchasketch/"],
+    ["Remixed caterpillar","Build a colorful scene with a caterpillar, sky and ground.","Beginner","tutorial","Filled shapes · coordinates","/remixedcaterpillar/"],
+    ["Draw a letter","Build letters and initials from movement commands.","Beginner → Advanced","tutorial","Turning · movement","/drawaletter/"],
+    ["Four horizontal circles","Work with circles and spacing.","Beginner","tutorial","Coordinates · circles","/4hcr/"],
+    ["Tunneling","Navigate a maze without touching the obstacles.","Medium","tutorial","Heading · turns","/tunneling/"],
+    ["Row of circles","Find a repeated movement pattern and correct spacing.","Medium","tutorial","For loops · circle()","/rowofcircles/"],
+    ["Color-changing staircase","Repeat steps while changing the background color.","Medium","tutorial","For loops · bgcolor()","/colorchangingstaircase/"],
+    ["Four columns 2.0","Find a movement pattern that repeats from the same relative position.","Medium","tutorial","For loops · relative position","/4columns2/"],
+    ["Draw a pattern","Build and remix patterns using variables and loops.","Medium → Advanced","tutorial","Variables · loops · patterns","/drawapattern/"],
+    ["Python sandbox","Save projects in your browser, reopen them or download your code.","All levels","tool","Turtle · saved projects","/sandbox/"],
     ['Raspberry Pi Lab','26 Python projects: games, buttons, lights, sensors, cameras, and a robot.','Beginner → Advanced','challenge','Python · Linux · Pygame · physical computing','/pi/'],
     ['Is it AI or just Technology?','Play two games about AI and everyday technology, including paper and money.','Beginner','challenge','AI · technology · reasoning','/isitai/'],
     ['Route puzzle','Reach the goal using movement and turns.','Beginner','challenge','Movement · debugging','/learn/python/?lesson=1-2-solve-route'],
@@ -24,9 +37,14 @@
   const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let filter = 'all';
   function render() {
-    const search = document.getElementById('learningSearch').value.toLowerCase().trim();
-    const found = activities.filter(item=>(filter==='all'||item[3]===filter)&&item.slice(0,5).join(' ').toLowerCase().includes(search));
-    document.getElementById('activityGrid').innerHTML=found.map(([title,description,level,category,skills,url])=>'<a class="activity-card" href="'+url+'"><div class="activity-meta"><span>'+escape(level)+'</span></div><h3>'+escape(title)+'</h3><p>'+escape(description)+'</p><span class="activity-skill">'+escape(skills)+'</span></a>').join('');
+    const search = document.getElementById('learningSearch').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const found = activities.filter(item=>(filter==='all'||item[3]===filter)&&search.every(term=>item.slice(0,5).join(' ').toLowerCase().includes(term)));
+    const groups = [['tutorial','Guided classroom tutorials'],['challenge','Interactive challenges'],['creative','Creative projects & discoveries'],['tool','Tools & reference']];
+    const makeCard = ([title,description,level,category,skills,url])=>'<a class="activity-card" href="'+url+'"><div class="activity-meta"><span>'+escape(level)+'</span></div><h3>'+escape(title)+'</h3><p>'+escape(description)+'</p><span class="activity-skill">'+escape(skills)+'</span></a>';
+    document.getElementById('activityGrid').innerHTML = groups.map(([category,title])=>{
+      const group=found.filter(item=>item[3]===category);
+      return group.length ? (filter==='all'?'<h3 class="activity-group-title">'+escape(title)+'</h3>':'')+group.map(makeCard).join('') : '';
+    }).join('');
     document.getElementById('noResults').hidden=found.length>0;
     document.getElementById('resultCount').textContent=found.length+' activities';
   }
@@ -37,12 +55,14 @@
   }));
   document.getElementById('learningSearch').addEventListener('input',render);
   function refreshProgress() {
-    const available=window.PYTHON_COURSE.units.flatMap(unit=>unit.lessons).filter(lesson=>lesson.available);
     try {
+      const available=(window.PYTHON_COURSE?.units||[]).flatMap(unit=>unit.lessons||[]).filter(lesson=>lesson.available);
       const progress=JSON.parse(localStorage.getItem('dsteckler-pythoncourse-progress-v3-unit1')||localStorage.getItem('dsteckler-pythoncourse-progress-v2')||'{}')||{};
       const complete=available.filter(lesson=>progress[lesson.id]).length;
-      document.getElementById('pythonProgress').textContent=complete+' / '+available.length+' complete';
-      document.getElementById('pythonProgressFill').style.width=(complete/available.length*100)+'%';
+      if(available.length){
+        document.getElementById('pythonProgress').textContent=complete+' / '+available.length+' complete';
+        document.getElementById('pythonProgressFill').style.width=(complete/available.length*100)+'%';
+      }
       const recent=JSON.parse(localStorage.getItem('dsteckler-learning-recent-v1')||'null');
       if(recent?.url&&recent?.title){
         const url=new URL(recent.url,location.origin);
