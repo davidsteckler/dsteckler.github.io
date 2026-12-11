@@ -174,6 +174,8 @@
   </main>
   <footer>Progress is saved on this browser. For graded work, follow your teacher's submission directions.</footer>
 
+<script src="/pythoncourse/course-data.js?v=unit1-v4b"></script>
+<script src="/pythoncourse/unit-two-data.js?v=loops-v1"></script>
 <script>
 (function(){
 "use strict";
@@ -207,6 +209,11 @@ var COURSE=[
   {n:3,title:"Designing and Communicating Solutions",sub:"Unit 3: Python Basics",color:"#f0a21a",lessons:[]},
   {n:4,title:"[Project] Design a Mural",sub:"Unit 4: Python Basics",color:"#a8322b",lessons:[]}
 ];
+// Additional practice uses the original Python course data and its own saved progress.
+if(window.PYTHON_COURSE){
+  var extra=window.PYTHON_COURSE.units.filter(function(u){return u.lessons.some(function(l){return l.available;});});
+  COURSE.push({n:5,title:"Python Practice Studio",sub:"Guided walkthroughs · Turtle basics and loops",color:"#176b73",lessons:extra.map(function(u,i){return {n:"5."+(i+1),title:u.title,acts:u.lessons.filter(function(l){return l.available;}).map(function(l){return {id:"5."+(i+1)+"."+l.number.split(".").pop(),type:l.type==="Create"?"project":l.type==="Solve"?"assignment":"example",name:l.title,pythonId:l.id,url:"/pythoncourse/?lesson="+encodeURIComponent(l.id)};})};})});
+}
 var KEY="dsteckler-turtlecourse-unit1-v1",UI_KEY="dsteckler-turtlecourse-home-v1";
 // Same one-time renumbering as the lesson page (1.1.7→1.1.6, 1.1.8→1.1.7).
 (function(){try{
@@ -221,8 +228,9 @@ var done={};try{var st=JSON.parse(localStorage.getItem(KEY)||"null");if(st&&st.d
 var ui={open:{"u1":true,"l1.1":true}};try{var u=JSON.parse(localStorage.getItem(UI_KEY)||"null");if(u&&u.open)ui=u}catch(e){}
 function saveUi(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui))}catch(e){}}
 function esc(x){return String(x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function href(a){return "/turtlecourse/#"+a.id}
+function href(a){return a.url||"/turtlecourse/#"+a.id}
 
+try{var practice=JSON.parse(localStorage.getItem("dsteckler-pythoncourse-progress-v3-unit1")||"{}")||{};COURSE.forEach(function(u){u.lessons.forEach(function(l){l.acts.forEach(function(a){if(a.pythonId&&practice[a.pythonId])done[a.id]=true;});});});}catch(e){}
 var all=[];COURSE.forEach(function(u){u.lessons.forEach(function(l){l.acts.forEach(function(a){all.push(a)})})});
 var next=all.filter(function(a){return !done[a.id]})[0];
 
