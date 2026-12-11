@@ -11,7 +11,7 @@ window.PYTHON_COURSE = {
         {
           "id": "1-1-make-path",
           "number": "1.1",
-          "title": "Make a Path",
+          "title": "Draw a Flag",
           "type": "Make",
           "available": true,
           "notes": "Purpose: Separate distance from direction. This is the foundation for planning routes and later repeating them with loops. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask the student to change one value and predict which visible property it controls.",
@@ -72,120 +72,55 @@ window.PYTHON_COURSE = {
                 "label": "Keep the drawing inside the grid",
                 "limit": 190,
                 "fail": "A line or circle extends beyond the grid. Reduce a distance or radius, or change the route."
+              },
+              {
+                "type": "flagGoal",
+                "label": "Match the flag and pole drawing",
+                "fail": "Compare the base, pole and three exposed flag edges with the goal. The flag attaches to the upper 30 pixels of the pole."
               }
             ]
           },
           "starter": "",
           "visuals": [
             {
-              "label": "Pixel key",
-              "bg": "#fbfaf6",
-              "caption": "Retrace a stem to add a branch.",
-              "previewCode": "forward(70)\nbackward(25)\nleft(90)\nforward(20)\nbackward(20)\nright(90)\nforward(25)\nright(90)\nforward(15)",
+              "label": "Flag on a pole",
+              "bg": "#ffffff",
+              "caption": "The flag is 40 pixels wide and 30 pixels tall. Its pole is 80 pixels tall.",
+              "previewCode": "forward(80)\nleft(90)\nforward(80)\nbackward(30)\nright(90)\nforward(40)\nleft(90)\nforward(30)\nleft(90)\nforward(40)",
               "paths": [
                 {
                   "points": [
                     [
-                      14,
-                      54.714
+                      20,
+                      85
                     ],
                     [
-                      146,
-                      54.714
+                      100,
+                      85
                     ],
                     [
-                      98.857,
-                      54.714
+                      100,
+                      5
                     ],
                     [
-                      98.857,
-                      17
+                      100,
+                      35
                     ],
                     [
-                      98.857,
-                      54.714
+                      140,
+                      35
                     ],
                     [
-                      146,
-                      54.714
+                      140,
+                      5
                     ],
                     [
-                      146,
-                      83
+                      100,
+                      5
                     ]
                   ],
-                  "stroke": "#202525",
-                  "width": 3.7714285714285714
-                }
-              ],
-              "circles": []
-            },
-            {
-              "label": "Signal arrow",
-              "bg": "#fbfaf6",
-              "caption": "A shaft and two branches.",
-              "previewCode": "forward(70)\nleft(135)\nforward(25)\nbackward(25)\nleft(90)\nforward(25)",
-              "paths": [
-                {
-                  "points": [
-                    [
-                      14,
-                      50
-                    ],
-                    [
-                      146,
-                      50
-                    ],
-                    [
-                      112.665,
-                      16.665
-                    ],
-                    [
-                      146,
-                      50
-                    ],
-                    [
-                      112.665,
-                      83.335
-                    ]
-                  ],
-                  "stroke": "#202525",
-                  "width": 3.7714285714285714
-                }
-              ],
-              "circles": []
-            },
-            {
-              "label": "Mountain signal",
-              "bg": "#fbfaf6",
-              "caption": "Change the angles to change the silhouette.",
-              "previewCode": "forward(25)\nleft(45)\nforward(50)\nright(90)\nforward(50)\nbackward(20)",
-              "paths": [
-                {
-                  "points": [
-                    [
-                      14,
-                      74.38
-                    ],
-                    [
-                      48.479,
-                      74.38
-                    ],
-                    [
-                      97.239,
-                      25.62
-                    ],
-                    [
-                      146,
-                      74.38
-                    ],
-                    [
-                      126.496,
-                      54.876
-                    ]
-                  ],
-                  "stroke": "#202525",
-                  "width": 2.7583129196171097
+                  "stroke": "#253239",
+                  "width": 2
                 }
               ],
               "circles": []
@@ -194,8 +129,8 @@ window.PYTHON_COURSE = {
           "steps": [
             {
               "id": "1-1-make-path-type-example",
-              "title": "Type the example.",
-              "body": "The turtle starts at (0, 0), facing right. forward() moves along its current direction; left() turns in place.",
+              "title": "Draw the base and pole",
+              "body": "Your goal is the flag in the drawing guide. Begin with its base and upright pole.",
               "task": "Start with an empty editor. Type the numbered commands. Run after each new movement or drawing command.",
               "phase": "Type the example",
               "example": "forward(80)\nleft(90)\nforward(80)",
@@ -209,7 +144,7 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-distance",
-              "title": "Lengthen the first side.",
+              "title": "Test a longer base",
               "body": "The number in forward() is a distance in grid units.",
               "task": "On line 1, change forward(80) to forward(140). Keep lines 2–3. Run and compare the first side.",
               "phase": "Change specific lines",
@@ -220,7 +155,7 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-angle",
-              "title": "Change the corner.",
+              "title": "Test a different angle",
               "body": "The number in left() is a turn in degrees. A 90° turn makes a square corner.",
               "task": "Restore forward(80) on line 1. Change line 2 to left(45). Run. Then restore left(90) and Run again.",
               "phase": "Change specific lines",
@@ -232,7 +167,7 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-predict",
-              "title": "Predict a backward move.",
+              "title": "Predict a retrace",
               "body": "Commit to a prediction before checking. Then compare it with the run.",
               "task": "Choose an answer, then Check prediction & run. Watch again to follow the highlighted lines.",
               "phase": "Predict and test",
@@ -254,8 +189,8 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-retrace",
-              "title": "Add a branch from a retraced line.",
-              "body": "backward() changes position while keeping the same direction.",
+              "title": "Add the bottom of the flag",
+              "body": "The pole already reaches the top of the flag. Move backward down the pole before turning to draw the bottom edge.",
               "task": "Keep the original three-line example. Add backward(30) on line 4 and Run. Add right(90) on line 5 and forward(40) on line 6. Run again.",
               "phase": "Change specific lines",
               "focusLines": [
@@ -267,7 +202,7 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-reason",
-              "title": "Predict two opposite turns.",
+              "title": "Predict the next direction",
               "body": "Commit to a prediction before checking. Then compare it with the run.",
               "task": "Choose an answer, then Check prediction & run. Watch again to follow the highlighted lines.",
               "phase": "Predict and test",
@@ -289,7 +224,7 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-evidence",
-              "title": "Record one result.",
+              "title": "Compare your distances",
               "body": "Your notes stay in this lesson and save as you type.",
               "task": "In the first example, line 1 changed from 80 to 140. Which side became longer? Did the 90° corner change? Record both observations.",
               "phase": "Lesson notes",
@@ -302,7 +237,7 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-transfer",
-              "title": "Required: reach (90, 30).",
+              "title": "Practice: reach the target",
               "body": "Use exactly this three-command route. Change the two movement distances.",
               "task": "Type the program, change only the numbers on lines 1 and 3, then Run and Check assignment.",
               "phase": "Required assignment",
@@ -412,130 +347,61 @@ window.PYTHON_COURSE = {
             },
             {
               "id": "1-1-make-path-choice",
-              "title": "Create a branching symbol.",
-              "body": "Make a key, an arrow, a mountain signal, or a symbol of your own. Choose its distances and angles.",
-              "task": "Build from the blank project editor. Run as you build, then Check my code.",
+              "title": "Finish the flag",
+              "body": "Recreate the base, pole and bottom of the flag from the walkthrough. Then use two more turns and movements to close the rectangular flag.",
+              "task": "Start with your blank project editor. Build the flag shown in the goal picture. Think about which way Tracy must face to draw the top edge.",
               "phase": "Create your own",
               "draftId": "project",
               "lab": "\n",
               "typed": true,
               "requirements": [
-                "At least 4 movements and 2 turns.",
-                "Use backward() at least once to retrace.",
-                "Use at least 2 different movement distances.",
-                "Keep the drawing inside the grid."
+                "Base: 80 pixels to the right from the origin.",
+                "Pole: 80 pixels tall, straight up.",
+                "Flag: 40 pixels wide and 30 pixels tall, attached at the top of the pole.",
+                "Retrace part of the pole with backward().",
+                "Use only forward(), backward(), left() and right()."
               ],
               "tip": "Retrace to a point where you want another branch, then turn before drawing the branch.",
               "visuals": [
                 {
-                  "label": "Pixel key",
-                  "bg": "#fbfaf6",
-                  "caption": "Retrace a stem to add a branch.",
-                  "previewCode": "forward(70)\nbackward(25)\nleft(90)\nforward(20)\nbackward(20)\nright(90)\nforward(25)\nright(90)\nforward(15)",
+                  "label": "Flag on a pole",
+                  "bg": "#ffffff",
+                  "caption": "The flag is 40 pixels wide and 30 pixels tall. Its pole is 80 pixels tall.",
+                  "previewCode": "forward(80)\nleft(90)\nforward(80)\nbackward(30)\nright(90)\nforward(40)\nleft(90)\nforward(30)\nleft(90)\nforward(40)",
                   "paths": [
                     {
                       "points": [
                         [
-                          14,
-                          54.714
+                          20,
+                          85
                         ],
                         [
-                          146,
-                          54.714
+                          100,
+                          85
                         ],
                         [
-                          98.857,
-                          54.714
+                          100,
+                          5
                         ],
                         [
-                          98.857,
-                          17
+                          100,
+                          35
                         ],
                         [
-                          98.857,
-                          54.714
+                          140,
+                          35
                         ],
                         [
-                          146,
-                          54.714
+                          140,
+                          5
                         ],
                         [
-                          146,
-                          83
+                          100,
+                          5
                         ]
                       ],
-                      "stroke": "#202525",
-                      "width": 3.7714285714285714
-                    }
-                  ],
-                  "circles": []
-                },
-                {
-                  "label": "Signal arrow",
-                  "bg": "#fbfaf6",
-                  "caption": "A shaft and two branches.",
-                  "previewCode": "forward(70)\nleft(135)\nforward(25)\nbackward(25)\nleft(90)\nforward(25)",
-                  "paths": [
-                    {
-                      "points": [
-                        [
-                          14,
-                          50
-                        ],
-                        [
-                          146,
-                          50
-                        ],
-                        [
-                          112.665,
-                          16.665
-                        ],
-                        [
-                          146,
-                          50
-                        ],
-                        [
-                          112.665,
-                          83.335
-                        ]
-                      ],
-                      "stroke": "#202525",
-                      "width": 3.7714285714285714
-                    }
-                  ],
-                  "circles": []
-                },
-                {
-                  "label": "Mountain signal",
-                  "bg": "#fbfaf6",
-                  "caption": "Change the angles to change the silhouette.",
-                  "previewCode": "forward(25)\nleft(45)\nforward(50)\nright(90)\nforward(50)\nbackward(20)",
-                  "paths": [
-                    {
-                      "points": [
-                        [
-                          14,
-                          74.38
-                        ],
-                        [
-                          48.479,
-                          74.38
-                        ],
-                        [
-                          97.239,
-                          25.62
-                        ],
-                        [
-                          146,
-                          74.38
-                        ],
-                        [
-                          126.496,
-                          54.876
-                        ]
-                      ],
-                      "stroke": "#202525",
-                      "width": 2.7583129196171097
+                      "stroke": "#253239",
+                      "width": 2
                     }
                   ],
                   "circles": []
@@ -545,14 +411,16 @@ window.PYTHON_COURSE = {
           ],
           "group": "Movement",
           "objective": "Distance, direction, and backward movement",
-          "purpose": "Separate distance from direction. This is the foundation for planning routes and later repeating them with loops.",
+          "purpose": "Build a flag by controlling distance and direction. Retrace the pole to attach the flag.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Draw a Flag",
+          "goalDescription": "Draw the flag on a pole shown in the goal picture. Learn to move, turn and retrace a line to build it."
         },
         {
           "id": "1-2-solve-route",
           "number": "1.2",
-          "title": "Route Puzzle",
+          "title": "Design a Badge Outline",
           "type": "Solve",
           "available": true,
           "notes": "Purpose: Close an outline and restore its direction. A later shape or function can then start from a predictable state. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask which line first differs from the intended result before offering a hint.",
@@ -1297,12 +1165,14 @@ window.PYTHON_COURSE = {
             }
           ],
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Design a Badge Outline",
+          "goalDescription": "Draw a closed badge with room for a design inside. Return Tracy to the start."
         },
         {
           "id": "1-3-create-route",
           "number": "1.3",
-          "title": "Route Designer",
+          "title": "Draw a Heart Monitor",
           "type": "Create",
           "available": true,
           "notes": "Purpose: Plan a route from several parts and resize it deliberately. Later, variables and parameters will control these distances. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask what the student planned before typing and what they revised after running.",
@@ -1867,12 +1737,14 @@ window.PYTHON_COURSE = {
           "objective": "Proportions and planned routes",
           "purpose": "Plan a route from several parts and resize it deliberately. Later, variables and parameters will control these distances.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Draw a Heart Monitor",
+          "goalDescription": "Draw a recognizable pulse, with a rise, a dip and a return to a horizontal line."
         },
         {
           "id": "1-4-make-bubbles",
           "number": "1.4",
-          "title": "Make a Bubble Trail",
+          "title": "Draw a Growing Bubble Trail",
           "type": "Make",
           "available": true,
           "notes": "Purpose: Control a circle’s radius and its spacing separately. These become separate parameters in reusable drawing functions. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask the student to change one value and predict which visible property it controls.",
@@ -2689,12 +2561,14 @@ window.PYTHON_COURSE = {
           "objective": "Radius, diameter, and spacing",
           "purpose": "Control a circle’s radius and its spacing separately. These become separate parameters in reusable drawing functions.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Draw a Growing Bubble Trail",
+          "goalDescription": "Make a bent trail of bubbles that grow larger as they travel across the world."
         },
         {
           "id": "1-5-solve-bubbles",
           "number": "1.5",
-          "title": "Bubble Pattern Puzzle",
+          "title": "Draw an Alternating Bubble Chain",
           "type": "Solve",
           "available": true,
           "notes": "Purpose: Identify a size pattern and a placement pattern separately. Later, loops and variables will generate both. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask which line first differs from the intended result before offering a hint.",
@@ -3652,12 +3526,14 @@ window.PYTHON_COURSE = {
             }
           ],
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Draw an Alternating Bubble Chain",
+          "goalDescription": "Make a five-circle trail with alternating small and large bubbles."
         },
         {
           "id": "1-6-create-bubbles",
           "number": "1.6",
-          "title": "Bubble Creature",
+          "title": "Build a Bubble Creature",
           "type": "Create",
           "available": true,
           "notes": "Purpose: Use radius, movement, and heading to place parts of a drawing. Later, a function can build the same creature at different sizes. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask what the student planned before typing and what they revised after running.",
@@ -4647,12 +4523,14 @@ window.PYTHON_COURSE = {
           "objective": "Circle placement and overlapping parts",
           "purpose": "Use radius, movement, and heading to place parts of a drawing. Later, a function can build the same creature at different sizes.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Build a Bubble Creature",
+          "goalDescription": "Draw a creature with a head, eyes and other circle-shaped body parts."
         },
         {
           "id": "1-7-make-sequence",
           "number": "1.7",
-          "title": "Make Sense of Sequence",
+          "title": "Draw a Cliff Trail",
           "type": "Make",
           "available": true,
           "notes": "Purpose: Predict execution one command at a time. The order of operations will matter even more when programs contain decisions and loops. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask the student to change one value and predict which visible property it controls.",
@@ -5183,12 +5061,14 @@ window.PYTHON_COURSE = {
           "objective": "Execution order and tracing",
           "purpose": "Predict execution one command at a time. The order of operations will matter even more when programs contain decisions and loops.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Draw a Cliff Trail",
+          "goalDescription": "Build a three-segment climbing path using exactly five commands."
         },
         {
           "id": "1-8-solve-debug",
           "number": "1.8",
-          "title": "Debug Challenge",
+          "title": "Repair a Broken Trail",
           "type": "Solve",
           "available": true,
           "notes": "Purpose: Separate syntax errors, unknown commands, and wrong results. This gives you a method for debugging longer programs. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask which line first differs from the intended result before offering a hint.",
@@ -5702,12 +5582,14 @@ window.PYTHON_COURSE = {
             }
           ],
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Repair a Broken Trail",
+          "goalDescription": "Fix a broken trail program and design your own working three-segment path."
         },
         {
           "id": "1-9-create-five-lines",
           "number": "1.9",
-          "title": "Five-Command Logo",
+          "title": "Draw a Five-Command Logo",
           "type": "Create",
           "available": true,
           "notes": "Purpose: Choose commands that each contribute to a design. Later, functions will package several useful commands into one call. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask what the student planned before typing and what they revised after running.",
@@ -6284,12 +6166,14 @@ window.PYTHON_COURSE = {
           "objective": "Designing within a command budget",
           "purpose": "Choose commands that each contribute to a design. Later, functions will package several useful commands into one call.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Draw a Five-Command Logo",
+          "goalDescription": "Build a lollipop, balloon or orbit icon using exactly five Turtle commands."
         },
         {
           "id": "1-10-make-color",
           "number": "1.10",
-          "title": "Make a Neon Lightning Bolt",
+          "title": "Draw a Neon Lightning Bolt",
           "type": "Make",
           "available": true,
           "notes": "Purpose: Set drawing state before the stroke it should affect. Later, reusable shapes can receive color and width as parameters. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask the student to change one value and predict which visible property it controls.",
@@ -6956,12 +6840,14 @@ window.PYTHON_COURSE = {
           "objective": "Color, background, and line width",
           "purpose": "Set drawing state before the stroke it should affect. Later, reusable shapes can receive color and width as parameters.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Draw a Neon Lightning Bolt",
+          "goalDescription": "Create a glowing zigzag lightning bolt with colorful, thick lines."
         },
         {
           "id": "1-11-solve-style",
           "number": "1.11",
-          "title": "Repair the Neon Sign",
+          "title": "Design a Neon Sign Frame",
           "type": "Solve",
           "available": true,
           "notes": "Purpose: Repair appearance while preserving geometry. This separates what a program draws from how it draws it. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask which line first differs from the intended result before offering a hint.",
@@ -7580,12 +7466,14 @@ window.PYTHON_COURSE = {
           "objective": "Contrast and style-only repairs",
           "purpose": "Repair appearance while preserving geometry. This separates what a program draws from how it draws it.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Design a Neon Sign Frame",
+          "goalDescription": "Draw a closed, two-color frame on a black background."
         },
         {
           "id": "1-12-create-night",
           "number": "1.12",
-          "title": "Design an Arcade Badge",
+          "title": "Design a Space Badge",
           "type": "Create",
           "available": true,
           "notes": "Purpose: Control whether movement draws. Independent pieces become easier to combine into scenes and reusable functions. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask what the student planned before typing and what they revised after running.",
@@ -8120,12 +8008,14 @@ window.PYTHON_COURSE = {
           "objective": "Pen state and separate drawing parts",
           "purpose": "Control whether movement draws. Independent pieces become easier to combine into scenes and reusable functions.",
           "draftVersion": "unit1-v4",
-          "contentVersion": "unit1-v4"
+          "contentVersion": "unit1-v4",
+          "goalTitle": "Design a Space Badge",
+          "goalDescription": "Draw a neon planet and separate smaller stars or objects, with no connecting lines."
         },
         {
           "id": "1-13-make-ascii",
           "number": "1.13",
-          "title": "Make Block Art",
+          "title": "Make a Pixel Character",
           "type": "Make",
           "available": true,
           "notes": "Purpose: Treat spaces and characters as exact data. Later, variables and loops will build changing text displays. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask the student to change one value and predict which visible property it controls.",
@@ -8466,12 +8356,14 @@ window.PYTHON_COURSE = {
           "purpose": "Treat spaces and characters as exact data. Later, variables and loops will build changing text displays.",
           "draftVersion": "unit1-v4",
           "contentVersion": "unit1-v4",
-          "outputMode": "text"
+          "outputMode": "text",
+          "goalTitle": "Make a Pixel Character",
+          "goalDescription": "Print a recognizable pixel face or other small character using text blocks."
         },
         {
           "id": "1-14-solve-ascii",
           "number": "1.14",
-          "title": "ASCII Repair",
+          "title": "Make a Symmetrical Pixel Alien",
           "type": "Solve",
           "available": true,
           "notes": "Purpose: Count character positions to repair alignment. Later, formatted strings will organize numbers and status messages. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask which line first differs from the intended result before offering a hint.",
@@ -8823,12 +8715,14 @@ window.PYTHON_COURSE = {
           "purpose": "Count character positions to repair alignment. Later, formatted strings will organize numbers and status messages.",
           "draftVersion": "unit1-v4",
           "contentVersion": "unit1-v4",
-          "outputMode": "text"
+          "outputMode": "text",
+          "goalTitle": "Make a Symmetrical Pixel Alien",
+          "goalDescription": "Repair a centered arrow, then print a symmetrical alien or other icon."
         },
         {
           "id": "1-15-create-ascii",
           "number": "1.15",
-          "title": "ASCII Dashboard",
+          "title": "Build a Game Status Display",
           "type": "Create",
           "available": true,
           "notes": "Purpose: Make a visual meter agree with its numbers. Later, variables will update the picture and label from the same value. Students type the example and test the named line changes. Predictions record the first answer as well as the revised answer. A wrong first prediction can become a checked, correct explanation after observation. Fixed assignments must pass before the creative project opens. Discuss the saved note and ask the student to identify the command responsible for the observed result. Project checks grade the stated measurable requirements; the visual idea and quality of the design remain a teacher conversation. Ask what the student planned before typing and what they revised after running.",
@@ -9345,7 +9239,9 @@ window.PYTHON_COURSE = {
           "purpose": "Make a visual meter agree with its numbers. Later, variables will update the picture and label from the same value.",
           "draftVersion": "unit1-v4",
           "contentVersion": "unit1-v4",
-          "outputMode": "text"
+          "outputMode": "text",
+          "goalTitle": "Build a Game Status Display",
+          "goalDescription": "Print two labeled status meters with accurate bars and fractions."
         }
       ]
     },
