@@ -1007,7 +1007,7 @@ body{background:#f4f0e9}.topbar{padding:0;box-shadow:none;gap:0}.top-inner{flex:
 @media(min-width:1081px){.student-shell .shell,.shell{height:calc(100dvh - 43px);width:min(100% - 26px,1720px)}.studio{grid-template-columns:minmax(0,var(--etch-guide-width,44%)) 10px minmax(0,1fr)!important}.guide{grid-template-columns:minmax(0,var(--etch-rail-width)) 9px minmax(0,1fr)!important}.lesson-pane{grid-column:3;grid-row:1}.editor-pane{grid-column:3;grid-row:1}.guide .lesson{padding:16px 18px 12px}.scene-visual{width:min(100%,36dvh,290px)}}
 @media(max-width:1080px){html,body,body.student-shell{height:auto;overflow:auto}.student-shell .shell,.shell{height:auto;width:min(100% - 24px,1680px);padding:10px 0}.course-grid{display:block}.course-grid .lesson-pane{height:auto;min-height:0;overflow:visible}.course-grid:not(.show-editor) .editor-pane,.course-grid .editor-pane{display:flex;height:auto;min-height:0}.work-panel .editor-frame{height:790px;min-height:700px;flex:none}.guide>.lesson-pane{grid-column:auto;grid-row:auto}.guide-top{grid-column:auto}.course-grid .sidebar{height:auto;max-height:80vh}.course-map-button{display:inline-block}.topbar{position:static;height:auto}.top-inner{height:43px}.navlinks #notebookButton{display:none}.navlinks a:last-of-type{display:none}}
 @media(max-width:650px){.guide{grid-template-columns:1fr}.step-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.step-item .step-tab{font-size:10px!important}.navlinks a{display:none!important}.project-identity strong{max-width:45vw;overflow:hidden;text-overflow:ellipsis}.work-head .live{font-size:8px}.work-panel .editor-frame{height:1050px}}
-</style></head>
+.example.sample.etch-code-sample{padding:0!important;max-height:205px}.etch-code-sample canvas{max-width:none}.code-head{flex-wrap:wrap}.code-head small{color:#98662b;font-weight:700;font-size:10px}.lesson-pane .step-content{flex-shrink:0}.student-shell .shell{min-height:0!important}.work-panel .editor-frame{border:0}.top-identity .project-identity{gap:6px}</style></head>
 <body data-student-area="python" data-student-layout="course">
 <header class="topbar"><div class="top-inner"><div class="top-identity"><a class="brand" href="/turtlecourse/home/"><span class="brand-mark" aria-hidden="true">&gt;_</span> TURTLE LAB</a><span class="top-separator"></span><div class="project-identity"><span class="project-code" id="courseGroup">PYTHON COURSE</span><strong id="toolbarTitle">Make a Path</strong><span class="title-dot">.</span></div><span class="top-skills">PYTHON · GUIDED PRACTICE</span></div><nav class="navlinks" aria-label="Related tools"><a href="/turtlecourse/home/">Course home</a><button class="course-map-button" id="courseMapButton" type="button" aria-expanded="false" aria-controls="unitList">All lessons ▾</button><a href="/turtlereference/" target="_blank" rel="noopener">Command reference ↗</a><a href="/turtle/" target="_blank" rel="noopener">Full sandbox ↗</a><button id="notebookButton" class="course-map-button" type="button">My thinking</button></nav><div class="progress-wrap" hidden><span id="progressText"></span><span class="progress-track"><span class="progress-fill" id="progressFill"></span></span></div></div></header><div class="shell">
 
@@ -1047,7 +1047,7 @@ body{background:#f4f0e9}.topbar{padding:0;box-shadow:none;gap:0}.top-inner{flex:
         <div class="to-do"><strong>Your task</strong><div id="stepTask"></div></div><figure class="instruction-visual" id="walkDiagram" hidden></figure>
         <p class="experiment-note" id="experimentNote" hidden></p>
         <section id="stepRequirements" class="step-requirements" hidden aria-label="Assignment requirements"></section>
-        <div id="exampleTools" class="example-tools code-head" hidden><span>Type the commands using these line numbers.</span><button type="button" class="btn" id="showSpaces" aria-pressed="false">Show spaces</button></div><pre class="example sample" id="stepExample" hidden></pre>
+        <div id="exampleTools" class="example-tools code-head" hidden><span>Type these lines</span><small id="codeProgress">Yellow = next line</small><button type="button" class="btn" id="showSpaces" aria-pressed="false">Show spaces</button></div><div class="example sample etch-code-sample" id="stepExample" hidden><canvas id="stepCodeCanvas" role="img" aria-label="Numbered code to type"></canvas></div>
         <div class="challenge-visuals" id="stepVisuals" hidden></div>
         <div id="learningInteraction" hidden></div>
         <button class="btn checkpoint-button" id="checkCheckpoint" type="button" hidden>Check assignment</button>
@@ -1777,16 +1777,28 @@ body{background:#f4f0e9}.topbar{padding:0;box-shadow:none;gap:0}.top-inner{flex:
   }
   var showExampleSpaces=false;
   function renderExample(){
-    var step=current.steps[stepIndex],example=document.getElementById("stepExample"),tools=document.getElementById("exampleTools"),toggle=document.getElementById("showSpaces");
+    var step=current.steps[stepIndex],example=document.getElementById("stepExample"),tools=document.getElementById("exampleTools"),toggle=document.getElementById("showSpaces"),canvas=document.getElementById("stepCodeCanvas");
     example.hidden=!step.example;tools.hidden=!step.example;toggle.hidden=!step.example||step.example.indexOf("print(")<0;
-    toggle.textContent=showExampleSpaces?"Hide space markers":"Show spaces";toggle.setAttribute("aria-pressed",String(showExampleSpaces));
-    if(!step.example){example.textContent="";return;}
-    example.textContent=step.example.split("\n").map(function(line,i){
+    toggle.textContent=showExampleSpaces?"Hide spaces":"Show spaces";toggle.setAttribute("aria-pressed",String(showExampleSpaces));
+    if(!step.example)return;
+    var lines=step.example.split("\n"),actual=[],typed=0;
+    try{var cm=frame.contentDocument.querySelector(".CodeMirror").CodeMirror;actual=cm.getValue().split("\n");}catch(e){}
+    while(typed<lines.length&&actual[typed]!==undefined&&actual[typed].trimEnd()===lines[typed].trimEnd())typed++;
+    var ctx=canvas.getContext("2d"),font="650 12px ui-monospace,SFMono-Regular,Consolas,monospace",row=25,top=12;
+    ctx.font=font;var width=Math.max(220,Math.round(example.clientWidth||300),Math.ceil(Math.max.apply(null,lines.map(function(l){return ctx.measureText(l).width;})))+75),height=top+lines.length*row+12,dpr=Math.min(devicePixelRatio||1,2);
+    canvas.style.width=width+"px";canvas.style.height=height+"px";canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.font=font;ctx.textBaseline="middle";
+    lines.forEach(function(line,i){var y=top+i*row,cy=y+row/2,active=!step.question&&i===typed,done=!step.question&&i<typed;
+      if(active){ctx.fillStyle="#534627";ctx.fillRect(9,y,width-18,row);ctx.fillStyle="#ffd35d";ctx.fillRect(9,y,4,row);}else if(done){ctx.fillStyle="rgba(23,107,115,.18)";ctx.fillRect(9,y,width-18,row);}
+      ctx.fillStyle=active?"#ffd35d":"#96a4ac";ctx.fillText(String(i+1),15,cy);
       if(showExampleSpaces){var quote="",escaped=false;line=Array.from(line).map(function(ch){if(escaped){escaped=false;return ch;}if(quote&&ch==="\\"){escaped=true;return ch;}if(ch==='"'||ch==="'"){if(ch===quote)quote="";else if(!quote)quote=ch;return ch;}return quote&&ch===" "?"·":ch;}).join("");}
-      return (step.numbered?(i+1)+"  ":"")+line;
-    }).join("\n");
-    tools.querySelector("span").textContent=showExampleSpaces&&!toggle.hidden?"Each · marks one space inside quotes. Type a space there.":step.question?"Read the numbered code before running.":"Type the commands using these line numbers.";
+      ctx.fillStyle=done?"#a3d1c8":active?"#fff9dc":"#e5eeed";ctx.fillText(line,49,cy);
+    });
+    canvas.setAttribute("aria-label",lines.map(function(line,i){return "Line "+(i+1)+": "+line;}).join("; "));
+    tools.querySelector("span").textContent=step.question?"Read the code":"Type these lines";
+    document.getElementById("codeProgress").textContent=step.question?"Predict before running":typed===lines.length?"✓ All lines typed":typed+" / "+lines.length+" typed";
   }
+  ["copy","cut","contextmenu","dragstart","selectstart"].forEach(function(type){document.getElementById("stepExample").addEventListener(type,function(e){e.preventDefault();});});
+  if(window.ResizeObserver)new ResizeObserver(function(){renderExample();}).observe(document.querySelector(".lesson-pane"));
   document.getElementById("showSpaces").addEventListener("click",function(){showExampleSpaces=!showExampleSpaces;renderExample();});
 
   function responsesKey(){return "dsteckler-pythoncourse-responses-v1-"+current.id+(current.contentVersion?"-"+current.contentVersion:"");}
@@ -1867,6 +1879,7 @@ body{background:#f4f0e9}.topbar{padding:0;box-shadow:none;gap:0}.top-inner{flex:
       if(!note){note=doc.createElement("div");note.id="courseLineGuide";note.className="course-line-guide";panel.insertBefore(note,cmNode);}
       note.hidden=!lines.length;panel.classList.toggle("course-has-guide",!!lines.length);
       note.textContent=lines.length?(!cm.getValue().trim()?"Start on line 1. Type the numbered example. ":"")+"Work on line"+(lines.length>1?"s ":" ")+lines.join(", ")+". "+(Math.max.apply(null,lines)>cm.lineCount()?"Add the missing lines below your code.":"Highlighted in yellow."):"";
+      document.getElementById("editorGuideMessage").textContent=note.textContent||"Run your code and compare the drawing.";renderExample();
       cm.refresh();
     }catch(e){}
   }
@@ -1922,7 +1935,7 @@ body{background:#f4f0e9}.topbar{padding:0;box-shadow:none;gap:0}.top-inner{flex:
       return;
     }
     var result=evaluateStudentCode({check:step.check},data);result.checkpoint=true;
-    if(result.ok){saveResponse(step.id,{passed:true,code:data.code});document.getElementById("checkCheckpoint").textContent="✓ Assignment passed";celebrateTarget(true);showCheckFeedback(result);}
+    if(result.ok){saveResponse("manual-walk:"+step.id,true);saveResponse(step.id,{passed:true,code:data.code});document.getElementById("checkCheckpoint").textContent="✓ Assignment passed";celebrateTarget(true);showCheckFeedback(result);}
     else{var doc=frame.contentDocument,banner=doc.getElementById("courseTargetSuccess"),marker=doc.getElementById("courseTarget");if(banner)banner.remove();if(marker)marker.style.borderColor="";}
   });
   function firstMissingAssignment(){var saved=readResponses();return current.steps.findIndex(function(step){return step.check&&!(saved[step.id]&&saved[step.id].passed);});}
@@ -1938,7 +1951,7 @@ body{background:#f4f0e9}.topbar{padding:0;box-shadow:none;gap:0}.top-inner{flex:
     var savedStep=readResponses()[current.steps[stepIndex].id];
     document.getElementById("checkCheckpoint").textContent=savedStep&&savedStep.passed?"✓ Assignment passed":"Check assignment";
     document.getElementById("nextBtn").disabled=false;
-    document.getElementById("stepContent").scrollTop=0;
+    document.querySelector(".lesson-pane").scrollTop=0;
     var step=current.steps[stepIndex];
     loadEditor();
     var draftNote=document.getElementById("experimentNote");draftNote.hidden=false;draftNote.textContent=step.question?"Prediction example · your typed draft is saved separately.":step.draftId==="project"?"Project draft · starts blank and saves here.":step.check&&step.typed?"Assignment draft · starts blank and saves here.":"Example draft · saves here.";
@@ -1970,7 +1983,7 @@ body{background:#f4f0e9}.topbar{padding:0;box-shadow:none;gap:0}.top-inner{flex:
     dots.forEach(function(d,i){
       d.classList.toggle("active",i===stepIndex);
       d.classList.toggle("past",i<stepIndex);
-      var answer=readResponses()[current.steps[i].question?current.steps[i].question.id:current.steps[i].id],done=current.steps[i].question?answer&&answer.checked&&answer.choice===current.steps[i].question.answer:current.steps[i].check&&answer&&answer.passed;var marker=d.querySelector(".step-marker");if(marker)marker.textContent=done?"✓":String(i+1);d.classList.toggle("is-done",!!done);if(i===stepIndex)d.setAttribute("aria-current","step");else d.removeAttribute("aria-current");
+      var answer=readResponses()[current.steps[i].question?current.steps[i].question.id:current.steps[i].id],done=current.steps[i].question?answer&&answer.checked&&answer.choice===current.steps[i].question.answer:current.steps[i].check&&answer&&answer.passed;if(i===stepIndex)d.setAttribute("aria-current","step");else d.removeAttribute("aria-current");
     });
     refreshWalkChecks();
     document.getElementById("backBtn").disabled=stepIndex===0;
