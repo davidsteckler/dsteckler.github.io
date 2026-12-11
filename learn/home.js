@@ -43,7 +43,9 @@
     const makeCard = ([title,description,level,category,skills,url])=>'<a class="activity-card" href="'+url+'"><div class="activity-meta"><span>'+escape(level)+'</span></div><h3>'+escape(title)+'</h3><p>'+escape(description)+'</p><span class="activity-skill">'+escape(skills)+'</span></a>';
     document.getElementById('activityGrid').innerHTML = groups.map(([category,title])=>{
       const group=found.filter(item=>item[3]===category);
-      return group.length ? (filter==='all'?'<h3 class="activity-group-title">'+escape(title)+'</h3>':'')+group.map(makeCard).join('') : '';
+      const preview=filter==='all'&&!search.length;
+      const more=preview&&group.length>3?'<button type="button" data-open-group="'+category+'">View all '+group.length+' →</button>':'';
+      return group.length ? (filter==='all'?'<div class="activity-group-title"><h3>'+escape(title)+'</h3>'+more+'</div>':'')+(preview?group.slice(0,3):group).map(makeCard).join('') : '';
     }).join('');
     document.getElementById('noResults').hidden=found.length>0;
     document.getElementById('resultCount').textContent=found.length+' activities';
@@ -53,6 +55,12 @@
     document.querySelectorAll('[data-filter]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
     render();
   }));
+  document.getElementById('activityGrid').addEventListener('click',event=>{
+    const button=event.target.closest('[data-open-group]');
+    if(!button)return;
+    const tab=document.querySelector('[data-filter="'+button.dataset.openGroup+'"]');
+    if(tab){tab.click();tab.focus();}
+  });
   document.getElementById('learningSearch').addEventListener('input',render);
   function refreshProgress() {
     try {
