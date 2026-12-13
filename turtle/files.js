@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const wb=window.TurtleWorkbench;
-  if(!wb||wb.isTrace||wb.isCourse)return;
+  if(!wb||wb.isTrace||wb.isCourse||wb.isPreview)return;
   const key='dsteckler-turtle-code-v1',projectKey=key+'-files-v1';
   const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
   const button=(label,fn,cls='file-tool')=>{const el=make('button',cls,label);el.type='button';el.addEventListener('click',fn);return el;};
@@ -58,7 +58,7 @@
   function select(id){
     const file=files.find(f=>f.id===id);
     if(!file||!docs.has(id))return;
-    wb.selectFile(id,docs.get(id));active=id;
+    if(active!==id||wb.editor.getDoc()!==docs.get(id))wb.selectFile(id,docs.get(id));active=id;
     if(file.kind!=='reference-practice')lastWorkFile=id;
     saveProject();render();
   }
@@ -71,7 +71,7 @@
   }
   function addFile(name,code,metadata={}){
     if(files.length>=50){message('Up to 50 Python files can be open at once.');return null;}
-    const id=crypto.randomUUID();files.push({id,name,...metadata});docs.set(id,new CodeMirror.Doc(code,'python'));select(id);wb.editor.focus();
+    const id=typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);files.push({id,name,...metadata});docs.set(id,new CodeMirror.Doc(code,'python'));select(id);wb.editor.focus();
     return id;
   }
   function openReferenceExample(topicId,example,{fresh=false}={}){
@@ -83,6 +83,12 @@
     let name=stem+'.py',suffix=2;
     while(files.some(file=>file.name===name))name=stem+'_'+suffix+++'.py';
     return !!addFile(name,example.code,{kind:'reference-practice',topicId,exampleId:example.id});
+  }
+  function openStarterExample(exampleId,code){
+    const stem=String(exampleId).replace(/[^A-Za-z0-9_]/g,'_').slice(0,32)||'example';
+    let name='example_'+stem+'.py',suffix=2;
+    while(files.some(file=>file.name===name))name='example_'+stem+'_'+suffix+++'.py';
+    return !!addFile(name,String(code));
   }
   function newFile(){const name=nameFor(prompt('Name your Python file:','drawing.py'));if(name)addFile(name,'');}
   function download(){
@@ -111,7 +117,7 @@
   window.TurtleFiles={read(path){
     const match=/^(?:\.\/)?([A-Za-z_][A-Za-z0-9_]*\.py)$/.exec(path);
     const file=match&&files.find(f=>f.name===match[1]);return file?docs.get(file.id).getValue():undefined;
-  },openReferenceExample,returnToWork(){select(lastWorkFile);}};
+  },openReferenceExample,openStarterExample,returnToWork(){select(lastWorkFile);}};
   wb.selectFile(active,docs.get(active));render();saveProject();
 
   // Image bytes live in IndexedDB, separate from code and history storage.
