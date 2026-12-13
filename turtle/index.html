@@ -44,6 +44,15 @@
     .helper-pane{font:500 14px/1.45 Inter,system-ui,sans-serif}
     .helper-card{border:1px solid #dedbd4;background:white;border-radius:9px;padding:9px 10px;display:grid;gap:7px}
     .helper-error-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .helper-card.helper-compact{border:0;border-radius:0;padding:0;background:transparent;gap:8px}
+    .helper-compact .helper-error-head{min-height:29px;gap:7px}
+    .helper-compact .helper-error-type{background:transparent;border-radius:0;padding:0;color:#a23a2b;font:650 .96em/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:normal;flex:1;min-width:100px}
+    .helper-explain{border:1px solid #bfcbd0;border-radius:6px;background:#fff;color:#40505e;padding:5px 9px;font:700 .82em/1.3 system-ui,sans-serif;white-space:nowrap}
+    .helper-explain:hover,.helper-explain[aria-expanded="true"]{background:#e8efef;border-color:#8eaeaf;color:var(--teal-dark)}
+    .helper-explain:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+    .helper-explanation{border:1px solid #dedbd4;background:white;border-radius:7px;padding:9px 10px;display:grid;gap:7px}
+    .helper-explanation[hidden]{display:none!important}
+    .helper-explanation .helper-error-title{min-width:0}
     .helper-error-type{font-size:.84em;font-weight:800;color:#9c3828;background:#f8ded9;padding:3px 8px;border-radius:99px;white-space:nowrap}
     .helper-error-title{font-weight:750;flex:1;min-width:100px;font-size:1em;line-height:1.3}
     .helper-jump{border:0;border-radius:6px;background:var(--teal);color:#fff;padding:6px 9px;font:750 .82em/1.2 system-ui,sans-serif;white-space:nowrap}
@@ -1445,6 +1454,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   function expandHelperError(){
     if(!helper||!helper.info||helper.active!=="errors"||typeof layoutState==="undefined")return;
     var card=helper.panes.errors.querySelector(".helper-card");if(!card)return;
+    var expanded=card.querySelector(".helper-explanation");
+    if(expanded&&expanded.hidden){worldPanel.style.removeProperty("--output-height");return;}
     var needed=Math.ceil(card.getBoundingClientRect().height+82);
     var room=window.innerWidth<=840?290:worldPanel.clientHeight-47-document.querySelector(".world-info").offsetHeight-9-185;
     var height=Math.min(290,room,needed);
@@ -1471,23 +1482,32 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   function showHelperError(info){
     helper.info=info;helper.count.hidden=false;helper.tabs.errors.classList.add("has-error");
     var pane=helper.panes.errors;pane.replaceChildren();
-    var card=helperEl("div","helper-card"),head=helperEl("div","helper-error-head");
-    head.appendChild(helperEl("span","helper-error-type",info.name));
-    head.appendChild(helperEl("div","helper-error-title",info.title));
+    var card=helperEl("div","helper-card helper-compact"),head=helperEl("div","helper-error-head");
+    head.appendChild(helperEl("span","helper-error-type",info.name+(info.line?" on line "+info.line:"")));
     if(info.line){
       var jump=helperEl("button","helper-jump","↗ Go to line "+info.line);jump.type="button";
       jump.addEventListener("click",function(){goToErrorLine(info.line,info);if(window.innerWidth<=560)document.querySelector(".code-panel").scrollIntoView({block:"start"});});
       head.appendChild(jump);
     }
-    card.appendChild(head);
+    var explain=helperEl("button","helper-explain","Explain");explain.type="button";
+    explain.setAttribute("aria-expanded","false");explain.setAttribute("aria-controls","helper-error-explanation");
+    head.appendChild(explain);card.appendChild(head);
+    var explanation=helperEl("div","helper-explanation");explanation.id="helper-error-explanation";explanation.hidden=true;
+    explanation.appendChild(helperEl("div","helper-error-title",info.title));
+    explain.addEventListener("click",function(){
+      explanation.hidden=!explanation.hidden;
+      explain.setAttribute("aria-expanded",String(!explanation.hidden));
+      explain.textContent=explanation.hidden?"Explain":"Hide explanation";
+      expandHelperError();
+    });
     function row(label,icon,value,cls){
       var row=helperEl("div","helper-row "+(cls||"")),key=helperEl("div","helper-row-label");
-      key.innerHTML=helperIcon(icon);key.appendChild(document.createTextNode(label));row.append(key,helperEl("div","helper-row-copy",value));card.appendChild(row);
+      key.innerHTML=helperIcon(icon);key.appendChild(document.createTextNode(label));row.append(key,helperEl("div","helper-row-copy",value));explanation.appendChild(row);
     }
     row("What it means","book",info.explanation);
     row("What to try","target",info.hint||"Review the highlighted code and expand Python’s original message for more detail.","tip");
-    if(info.line&&info.lineText)card.appendChild(helperEl("code","helper-source",info.line+" | "+info.lineText));
-    var details=helperEl("details","helper-raw");details.append(helperEl("summary","","Python's original message"),helperEl("code","",info.raw));details.addEventListener("toggle",expandHelperError);card.appendChild(details);pane.appendChild(card);
+    if(info.line&&info.lineText)explanation.appendChild(helperEl("code","helper-source",info.line+" | "+info.lineText));
+    var details=helperEl("details","helper-raw");details.append(helperEl("summary","","Python's original message"),helperEl("code","",info.raw));details.addEventListener("toggle",expandHelperError);explanation.appendChild(details);card.appendChild(explanation);pane.appendChild(card);
     if(!output.textContent.trim())output.appendChild(helperEl("span","muted","Program stopped with an error. See the Errors tab."));
     refreshHelperTips(info);showHelperTab("errors");pane.scrollTop=0;
     requestAnimationFrame(function(){if(helper.info===info)expandHelperError();});
