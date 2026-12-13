@@ -24,28 +24,41 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 
   <style>
-    /* Standalone console: same paper surface as the drawing controls. */
-    body.standalone-turtle .world-panel .console{background:var(--surface);border-top:1px solid var(--rule);grid-template-rows:32px minmax(0,1fr);overflow:hidden}
-    body.standalone-turtle .console-head{background:#f8f4ec;border-bottom:1px solid var(--rule);padding:0 12px;color:var(--mid);font:750 .73rem/1 system-ui,sans-serif;text-transform:none;letter-spacing:0}
-    body.standalone-turtle .console-clear{color:var(--mid);font:650 .72rem/1 system-ui,sans-serif}
-    body.standalone-turtle .console-clear:hover{background:#ebe6dc;color:var(--ink)}
-    body.standalone-turtle #output{padding:9px 12px 10px;color:var(--ink);line-height:1.45;min-height:0;scrollbar-width:thin;scrollbar-color:#c3bdb1 transparent}
-    body.standalone-turtle #output .muted{color:#69716e}
+    /* Tabbed Turtle helper, standalone editor only. */
+    body.standalone-turtle .world-panel .console{background:#f8f7f4;border-top:1px solid var(--rule);grid-template-rows:30px 31px minmax(0,1fr);overflow:hidden}
+    body.standalone-turtle .console-head{background:#40505e;color:#fff;padding:0 12px;font:750 .78rem/1 system-ui,sans-serif;text-transform:none;letter-spacing:0}
+    body.standalone-turtle .console-clear{color:#fff;font:650 .72rem/1 system-ui,sans-serif;display:flex;align-items:center;gap:5px}
+    body.standalone-turtle .console-clear:hover{background:#526573;color:white}
+    .helper-tabs{display:flex;align-items:stretch;gap:4px;padding:3px 9px 0;background:#dfe3e6;border-bottom:1px solid #cbd1d4}
+    .helper-tab{border:0;border-bottom:3px solid transparent;background:transparent;border-radius:6px 6px 0 0;padding:2px 11px 0;display:flex;align-items:center;gap:6px;color:#45535e;font:750 .73rem/1 system-ui,sans-serif;white-space:nowrap}
+    .helper-tab[aria-selected="true"]{background:#fff;border-bottom-color:var(--teal);color:var(--ink)}
+    .helper-tab[data-tab="errors"].has-error{color:#9c3828}
+    .helper-tab svg,.helper-row svg,.console-clear svg{width:14px;height:14px;flex:none}
+    .helper-count{border-radius:99px;background:#f7dcd7;color:#9c3828;padding:2px 5px;font-size:.65rem}
+    .helper-count[hidden],.helper-pane[hidden],body.standalone-turtle #output[hidden]{display:none!important}
+    .helper-tab:focus-visible,.helper-jump:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+    body.standalone-turtle #output,.helper-pane{padding:9px 11px 10px;color:var(--ink);line-height:1.45;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#c3bdb1 transparent}
+    body.standalone-turtle #output .muted,.helper-empty{color:#69716e}
     body.standalone-turtle #output .success{color:#286b50}
     body.standalone-turtle #output .error{color:#963d2b}
-    body.standalone-turtle .error-card{background:transparent;color:var(--ink);border:0;border-left:3px solid #b85d3f;border-radius:0;padding:0 0 0 10px;margin:0;white-space:normal;font-family:Inter,system-ui,sans-serif}
-    body.standalone-turtle .error-card-top{margin-bottom:4px;gap:8px;flex-wrap:wrap}
-    body.standalone-turtle .error-badge{color:#963d2b;font:750 .84em/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:none}
-    body.standalone-turtle .error-line-button{background:transparent;border:0;border-radius:4px;color:var(--teal-dark);padding:2px 0;font:750 .82em/1.3 system-ui,sans-serif;text-decoration:underline;text-underline-offset:2px}
-    body.standalone-turtle .error-line-button:hover{background:var(--teal-light)}
-    body.standalone-turtle .error-title{color:var(--ink);font-size:1em;font-weight:750;line-height:1.35;margin-bottom:4px}
-    body.standalone-turtle .error-explanation{color:var(--mid);font-size:.9em;line-height:1.45;margin:5px 0}
-    body.standalone-turtle .error-source{margin:5px 0 0;padding:4px 7px;border:1px solid #e5ddd1;border-radius:4px;background:#f3efe7;color:#863b29;font:600 .86em/1.4 ui-monospace,SFMono-Regular,Consolas,monospace}
-    body.standalone-turtle .error-hint{margin:5px 0 0;padding:0;border:0;border-radius:0;background:transparent;color:var(--mid);font-size:.92em;font-weight:500;line-height:1.4}
-    body.standalone-turtle .error-hint strong{color:var(--teal-dark);font-weight:750}
-    body.standalone-turtle .error-raw{margin-top:6px;color:var(--soft);font-size:.84em}
-    body.standalone-turtle .error-raw summary{color:var(--mid);font-weight:650}
-    body.standalone-turtle .error-raw code{color:#863b29;font-size:.95em;margin-top:5px}
+    .helper-pane{font:500 14px/1.45 Inter,system-ui,sans-serif}
+    .helper-card{border:1px solid #dedbd4;background:white;border-radius:9px;padding:9px 10px;display:grid;gap:7px}
+    .helper-error-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .helper-error-type{font-size:.84em;font-weight:800;color:#9c3828;background:#f8ded9;padding:3px 8px;border-radius:99px;white-space:nowrap}
+    .helper-error-title{font-weight:750;flex:1;min-width:100px;font-size:1em;line-height:1.3}
+    .helper-jump{border:0;border-radius:6px;background:var(--teal);color:#fff;padding:6px 9px;font:750 .82em/1.2 system-ui,sans-serif;white-space:nowrap}
+    .helper-jump:hover{background:var(--teal-dark)}
+    .helper-row{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:start;gap:8px;font-size:.9em}
+    .helper-row-label{display:flex;gap:5px;align-items:center;font-weight:750;color:#40505e}
+    .helper-row.tip .helper-row-label{color:#286b50}
+    .helper-row-copy{border-left:1px solid #dedbd4;padding-left:9px;overflow-wrap:anywhere}
+    .helper-source{padding:4px 7px;margin:0;border-radius:5px;background:#f5f2ec;color:#863b29;white-space:pre-wrap;overflow-wrap:anywhere;font:600 .86em/1.4 ui-monospace,monospace}
+    .helper-raw{background:#f0eeeb;border-radius:5px;padding:5px 8px;font-size:.84em;color:#454d50}
+    .helper-raw summary{cursor:pointer;font-weight:700}
+    .helper-raw code{display:block;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere;color:#863b29}
+    .helper-tips-list{margin:3px 0 0;padding-left:19px;font-size:.92em}
+    .helper-tips-list li{margin:3px 0}
+    @media(max-width:560px){.helper-row{grid-template-columns:minmax(0,1fr);gap:2px}.helper-row-copy{border-left:0;padding-left:0}.helper-tab{padding-inline:8px}.helper-error-title{min-width:120px}}
     body.standalone-turtle .live-state{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font:650 .72rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mid)}
     body.standalone-turtle .live-state strong{color:var(--ink)}
     body.standalone-turtle .live-state .pen-state{color:var(--teal-dark)}
@@ -1398,7 +1411,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     copy.classList.add("live-state");
     document.getElementById("output").setAttribute("translate","no");
     document.getElementById("output").classList.add("notranslate");
-    document.querySelector(".console-head > span").textContent="Output";
+    document.querySelector(".console-head > span").textContent="Python Turtle Helper";
     document.getElementById("clearConsole").textContent="Clear";
     copy.innerHTML='<span>X <strong id="liveX">0</strong></span><span>Y <strong id="liveY">0</strong></span><span>Heading <strong id="liveHeading">0°</strong></span><span id="livePen" class="pen-state">Pen down</span><span id="runState" class="run-state" role="status">Ready</span>';
     liveState={x:document.getElementById("liveX"),y:document.getElementById("liveY"),heading:document.getElementById("liveHeading"),pen:document.getElementById("livePen")};
@@ -1410,6 +1423,97 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   }
   var source = document.getElementById("editor-source");
   var output = document.getElementById("output");
+  var helper=null;
+  function helperIcon(kind){
+    var paths={output:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/>',errors:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v4m0 3h.01"/>',tips:'<path d="M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 2H9l-1-2Z"/>',book:'<path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'};
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';
+  }
+  function helperEl(tag,cls,value){
+    var el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;
+  }
+  function showHelperTab(name,focus){
+    if(!helper)return;
+    helper.active=name;
+    Object.keys(helper.tabs).forEach(function(key){
+      var chosen=key===name,tab=helper.tabs[key];
+      tab.setAttribute("aria-selected",String(chosen));tab.tabIndex=chosen?0:-1;helper.panes[key].hidden=!chosen;
+    });
+    if(focus)helper.tabs[name].focus();
+    if(name==="errors"&&helper.info)expandHelperError();
+    else if(typeof worldPanel!=="undefined"&&worldPanel)worldPanel.style.removeProperty("--output-height");
+  }
+  function expandHelperError(){
+    if(!helper||!helper.info||helper.active!=="errors"||typeof layoutState==="undefined")return;
+    var card=helper.panes.errors.querySelector(".helper-card");if(!card)return;
+    var needed=Math.ceil(card.getBoundingClientRect().height+82);
+    var room=window.innerWidth<=840?290:worldPanel.clientHeight-47-document.querySelector(".world-info").offsetHeight-9-185;
+    var height=Math.min(290,room,needed);
+    if(height>layoutState.output)worldPanel.style.setProperty("--output-height",height+"px");
+    else worldPanel.style.removeProperty("--output-height");
+  }
+  function refreshHelperTips(info){
+    if(!helper)return;
+    var pane=helper.panes.tips;pane.replaceChildren();
+    var card=helperEl("div","helper-card");
+    card.appendChild(helperEl("strong","",info?"What to try":"A few things to check"));
+    if(info)card.appendChild(helperEl("div","",info.hint||info.explanation));
+    var list=helperEl("ul","helper-tips-list");
+    ["Check spelling and capitalization of commands.","Match opening and closing parentheses.","Use four spaces for lines inside a loop.","Use Step to watch one statement at a time."].forEach(function(t){list.appendChild(helperEl("li","",t));});
+    card.appendChild(list);pane.appendChild(card);
+  }
+  function resetHelperErrors(){
+    if(!helper)return;
+    helper.info=null;helper.count.hidden=true;helper.tabs.errors.classList.remove("has-error");
+    helper.panes.errors.replaceChildren(helperEl("div","helper-empty","No errors to show. Run your code to check it."));
+    refreshHelperTips(null);
+    if(helper.active==="errors")showHelperTab("output");
+  }
+  function showHelperError(info){
+    helper.info=info;helper.count.hidden=false;helper.tabs.errors.classList.add("has-error");
+    var pane=helper.panes.errors;pane.replaceChildren();
+    var card=helperEl("div","helper-card"),head=helperEl("div","helper-error-head");
+    head.appendChild(helperEl("span","helper-error-type",info.name));
+    head.appendChild(helperEl("div","helper-error-title",info.title));
+    if(info.line){
+      var jump=helperEl("button","helper-jump","↗ Go to line "+info.line);jump.type="button";
+      jump.addEventListener("click",function(){goToErrorLine(info.line,info);if(window.innerWidth<=560)document.querySelector(".code-panel").scrollIntoView({block:"start"});});
+      head.appendChild(jump);
+    }
+    card.appendChild(head);
+    function row(label,icon,value,cls){
+      var row=helperEl("div","helper-row "+(cls||"")),key=helperEl("div","helper-row-label");
+      key.innerHTML=helperIcon(icon);key.appendChild(document.createTextNode(label));row.append(key,helperEl("div","helper-row-copy",value));card.appendChild(row);
+    }
+    row("What it means","book",info.explanation);
+    if(info.hint)row("What to try","target",info.hint,"tip");
+    if(info.line&&info.lineText)card.appendChild(helperEl("code","helper-source",info.line+" | "+info.lineText));
+    var details=helperEl("details","helper-raw");details.append(helperEl("summary","","Python's original message"),helperEl("code","",info.raw));card.appendChild(details);pane.appendChild(card);
+    if(!output.textContent.trim())output.appendChild(helperEl("span","muted","Program stopped with an error. See the Errors tab."));
+    refreshHelperTips(info);showHelperTab("errors");pane.scrollTop=0;
+    requestAnimationFrame(function(){if(helper.info===info)expandHelperError();});
+  }
+  if(STANDALONE){
+    var tabs=helperEl("div","helper-tabs");tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Python Turtle Helper");
+    helper={tabs:{},panes:{output:output},count:null,active:"output",info:null};
+    output.before(tabs);
+    ["output","errors","tips"].forEach(function(name,i){
+      var tab=helperEl("button","helper-tab");tab.type="button";tab.id="helper-tab-"+name;tab.dataset.tab=name;
+      tab.setAttribute("role","tab");tab.setAttribute("aria-controls",name==="output"?"output":"helper-"+name);
+      tab.innerHTML=helperIcon(name);tab.appendChild(document.createTextNode(["Output","Errors","Tips"][i]));
+      if(name==="errors"){helper.count=helperEl("span","helper-count","1");helper.count.hidden=true;tab.appendChild(helper.count);}
+      tabs.appendChild(tab);helper.tabs[name]=tab;
+      if(name!=="output"){var pane=helperEl("div","helper-pane");pane.id="helper-"+name;output.parentNode.appendChild(pane);helper.panes[name]=pane;}
+      helper.panes[name].setAttribute("role","tabpanel");helper.panes[name].setAttribute("aria-labelledby",tab.id);
+      tab.addEventListener("click",function(){showHelperTab(name);});
+      tab.addEventListener("keydown",function(e){
+        var names=["output","errors","tips"],next;
+        if(e.key==="ArrowRight")next=(i+1)%3;else if(e.key==="ArrowLeft")next=(i+2)%3;else if(e.key==="Home")next=0;else if(e.key==="End")next=2;else return;
+        e.preventDefault();showHelperTab(names[next],true);
+      });
+    });
+    document.getElementById("clearConsole").innerHTML=helperIcon("trash")+"Clear";
+    resetHelperErrors();showHelperTab("output");
+  }
   var runBtn = document.getElementById("runBtn");
   var stopBtn = document.getElementById("stopBtn");
   var pauseBtn = document.getElementById("pauseBtn");
@@ -1445,7 +1549,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   var outputDivider = document.getElementById("outputDivider");
   function OUTPUT_MAX(){return document.body.classList.contains("unit1-embed")?Math.max(290,Math.round(window.innerHeight*0.6)):290}
   var LAYOUT_KEY = HOME_EMBED ? "dsteckler-turtle-home-layout-v1" : LETTERS_EMBED ? "dsteckler-letters-editor-layout-v4" : UNIT1_EMBED ? "dsteckler-turtlecourse-editor-split-v1" : "dsteckler-turtle-layout-v3";
-  var layoutDefaults = { editor:UNIT1_EMBED?48:53, library:300, mobile:355, output:LETTERS_EMBED?100:150, libraryVisible:true }; // 150px keeps the desktop workspace in one viewport
+  var layoutDefaults = { editor:UNIT1_EMBED?48:53, library:300, mobile:355, output:LETTERS_EMBED?100:STANDALONE?175:150, libraryVisible:true }; // 150px keeps the desktop workspace in one viewport
   var layoutState = Object.assign({},layoutDefaults);
   function clamp(n,low,high){ return Math.min(high,Math.max(low,n)); }
   try{
@@ -1828,6 +1932,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   editor.on("change", function(){
     clearErrorHighlight();
     if(STANDALONE){
+      if(helper&&helper.info)resetHelperErrors();
       if(playback.active){stopCode();setStatus("stale");}
       else if(codeStatus.classList.contains("good")||codeStatus.classList.contains("bad")||codeStatus.classList.contains("stopped"))setStatus("stale");
     }
@@ -1848,7 +1953,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   }
 
   function setOutput(html){
-    if(STANDALONE)worldPanel.style.removeProperty("--output-height");
+    if(STANDALONE){worldPanel.style.removeProperty("--output-height");resetHelperErrors();showHelperTab("output");}
     if(UNIT1_EMBED){document.body.classList.remove("unit1-has-error");hideCodeErrorBar()}
     output.innerHTML = html;
     output.scrollTop = output.scrollHeight;
@@ -1994,6 +2099,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       info.line=last;info.lineText=editor.getLine(last-1).trim();
     }
     highlightError(info.line,info.token);
+    if(STANDALONE&&helper){showHelperError(info);return info;}
     if(UNIT1_EMBED){lastErrorInfo=info;showCodeErrorBar(info);showWorldErrorPopup(info)}
     if(UNIT1_EMBED){
       document.body.classList.add("unit1-has-error");
@@ -3503,12 +3609,14 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       codeHistoryKey=codeSaveKey+"-history-v1";
       this.historyKey=codeHistoryKey;
       var changed=editor.getDoc()!==doc;
+      if(changed&&helper)resetHelperErrors();
       editor.swapDoc(doc);setStatus(STANDALONE&&changed?"file":"");flushCodeSave("Opened file");editor.refresh();
       window.dispatchEvent(new CustomEvent("turtle-history-updated"));
     },
     setDisplay:function(settings){
       editor.getWrapperElement().style.fontSize=clamp(Number(settings.code)||16,12,40)+"px";
       output.style.fontSize=clamp(Number(settings.output)||14,12,40)+"px";
+      if(helper){helper.panes.errors.style.fontSize=output.style.fontSize;helper.panes.tips.style.fontSize=output.style.fontSize;requestAnimationFrame(expandHelperError);}
       worldDrawingZoom=clamp(Number(settings.drawing)||100,50,300);
       editor.refresh();fitWorld();
     }
