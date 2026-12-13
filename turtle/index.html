@@ -32,7 +32,11 @@
     body.standalone-turtle .live-state .run-state[data-status="good"]{color:var(--green)}
     body.standalone-turtle .world-controls .export-drawing{height:30px;font-size:.69rem;padding:0 8px}
     body.standalone-turtle .btn:focus-visible,body.standalone-turtle .file-tool:focus-visible{outline:2px solid #278b95;outline-offset:2px}
-    body.standalone-turtle .status-dot.stale{background:#c28a30}
+    body.standalone-turtle .status-dot.stale,body.standalone-turtle .status-dot.file{background:#c28a30}
+    body.standalone-turtle .ds-shared-lang{margin-left:3px;padding:4px 6px;font-size:.72rem}
+    body.standalone-turtle .ds-shared-lang select{max-width:100px}
+    @media(max-width:560px){body.standalone-turtle .site-actions{display:flex;position:absolute;top:8px;right:7px}body.standalone-turtle .site-actions .site-link{display:none}body.standalone-turtle .ds-shared-lang select{max-width:82px}}
+    @media(min-width:841px) and (max-width:1120px){body.standalone-turtle .appbar{flex-wrap:wrap;gap:5px}body.standalone-turtle .appbar-right{flex-wrap:wrap;gap:6px}}
     @media(max-width:560px){body.standalone-turtle .world-info{grid-template-columns:minmax(0,1fr)}body.standalone-turtle .world-controls{justify-content:flex-start}body.standalone-turtle .live-state{gap:3px 9px}}
 
     :root{
@@ -1370,6 +1374,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   if(STANDALONE){
     var copy=document.querySelector(".world-copy");
     copy.classList.add("live-state");
+    document.getElementById("output").setAttribute("translate","no");
+    document.getElementById("output").classList.add("notranslate");
     copy.innerHTML='<span>X <strong id="liveX">0</strong></span><span>Y <strong id="liveY">0</strong></span><span>Heading <strong id="liveHeading">0°</strong></span><span id="livePen" class="pen-state">Pen down</span><span id="runState" class="run-state" role="status">Ready</span>';
     liveState={x:document.getElementById("liveX"),y:document.getElementById("liveY"),heading:document.getElementById("liveHeading"),pen:document.getElementById("livePen")};
     runStateLabel=document.getElementById("runState");
@@ -1797,8 +1803,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   editor.on("change", function(){
     clearErrorHighlight();
     if(STANDALONE){
-      if(playback.active)stopCode();
-      if(codeStatus.classList.contains("good")||codeStatus.classList.contains("bad"))setStatus("stale");
+      if(playback.active){stopCode();setStatus("stale");}
+      else if(codeStatus.classList.contains("good")||codeStatus.classList.contains("bad")||codeStatus.classList.contains("stopped"))setStatus("stale");
     }
     if(TRACE_EMBED||PREVIEW_EMBED){saveStatus.textContent="example";return;}
     saveStatus.textContent="saving…";
@@ -1809,7 +1815,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   function setStatus(type){
     codeStatus.className = "status-dot" + (type ? " " + type : "");
     if(runStateLabel){
-      var labels={running:"Running",good:"Finished",bad:"Check error",stale:"Code changed — run again"};
+      var labels={running:"Running",good:"Finished",bad:"Check error",stale:"Code changed — run again",stopped:"Stopped",file:"File changed — run again"};
       runStateLabel.dataset.status=type||"";
       runStateLabel.textContent=labels[type]||"Ready";
       codeStatus.title=runStateLabel.textContent;
@@ -2072,6 +2078,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   function outf(text){
     if(STANDALONE){
       // Avoid unbounded DOM growth when a student prints inside a large loop.
+      if(output.querySelector(".muted")&&coursePrintedText.length===0)output.textContent="";
       var remaining=120000-coursePrintedText.length;
       if(remaining<=0)return;
       var truncated=text.length>=remaining;
@@ -2913,9 +2920,9 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
         );
       });
 
-      fn0("penup",function(){state.penDown=false;});
+      fn0("penup",function(){state.penDown=false;if(liveState)refreshSprite();});
       Sk.builtins.up=Sk.builtins.penup;Sk.builtins.pu=Sk.builtins.penup;
-      fn0("pendown",function(){state.penDown=true;});
+      fn0("pendown",function(){state.penDown=true;if(liveState)refreshSprite();});
       Sk.builtins.down=Sk.builtins.pendown;Sk.builtins.pd=Sk.builtins.pendown;
       Sk.builtins.isdown=new Sk.builtin.func(function(){return Sk.ffi.remapToPy(state.penDown);});
 
@@ -3312,7 +3319,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     if(!playback.active)return;
     runToken++;
     cancelPlayback();
-    setStatus("");
+    setStatus(STANDALONE?"stopped":"");
     appendOutput("\nStopped.\n","muted");
   }
 
@@ -3400,6 +3407,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 
   document.getElementById("clearConsole").addEventListener("click", function(){
     clearErrorHighlight();
+    if(STANDALONE)coursePrintedText="";
     setOutput('<span class="muted">Output cleared.</span>');
   });
 
@@ -3457,7 +3465,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       codeSaveKey=id==="main"?STORAGE_KEY:STORAGE_KEY+"-file-"+id;
       codeHistoryKey=codeSaveKey+"-history-v1";
       this.historyKey=codeHistoryKey;
-      editor.swapDoc(doc);setStatus("");flushCodeSave("Opened file");editor.refresh();
+      var changed=editor.getDoc()!==doc;
+      editor.swapDoc(doc);setStatus(STANDALONE&&changed?"file":"");flushCodeSave("Opened file");editor.refresh();
       window.dispatchEvent(new CustomEvent("turtle-history-updated"));
     },
     setDisplay:function(settings){
@@ -3479,11 +3488,13 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       ctx.drawImage(image,(400-dw)/2,(400-dh)/2,dw,dh);
     }
     ctx.drawImage(document.getElementById("turtle-drawing"),0,0);
+    var active=document.querySelector(".file-tab[aria-selected='true']");
+    var filename=(active?active.textContent.replace(/\.py$/i,""):"turtle")+".png";
     canvas.toBlob(function(blob){
       if(!blob){exportDrawing.textContent="Try again";return;}
+      exportDrawing.textContent="Save PNG";
       var url=URL.createObjectURL(blob),link=document.createElement("a");
-      var active=document.querySelector(".file-tab[aria-selected='true']");
-      link.download=(active?active.textContent.replace(/\.py$/i,""):"turtle")+".png";
+      link.download=filename;
       link.href=url;document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
     },"image/png");
   });
@@ -3647,5 +3658,12 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 <script src="history-diff.js?v=1"></script>
 <script src="sidebar.js?v=7"></script>
 <script src="display.js?v=4-grid-fix"></script>
+<script>
+if(document.body.classList.contains("standalone-turtle")){
+  var languageScript=document.createElement("script");
+  languageScript.src="/turtlecourse/language.js?v=4-shared";
+  document.body.appendChild(languageScript);
+}
+</script>
 </body>
 </html>
