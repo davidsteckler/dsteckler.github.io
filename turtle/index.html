@@ -1485,9 +1485,9 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       key.innerHTML=helperIcon(icon);key.appendChild(document.createTextNode(label));row.append(key,helperEl("div","helper-row-copy",value));card.appendChild(row);
     }
     row("What it means","book",info.explanation);
-    if(info.hint)row("What to try","target",info.hint,"tip");
+    row("What to try","target",info.hint||"Review the highlighted code and expand Python’s original message for more detail.","tip");
     if(info.line&&info.lineText)card.appendChild(helperEl("code","helper-source",info.line+" | "+info.lineText));
-    var details=helperEl("details","helper-raw");details.append(helperEl("summary","","Python's original message"),helperEl("code","",info.raw));card.appendChild(details);pane.appendChild(card);
+    var details=helperEl("details","helper-raw");details.append(helperEl("summary","","Python's original message"),helperEl("code","",info.raw));details.addEventListener("toggle",expandHelperError);card.appendChild(details);pane.appendChild(card);
     if(!output.textContent.trim())output.appendChild(helperEl("span","muted","Program stopped with an error. See the Errors tab."));
     refreshHelperTips(info);showHelperTab("errors");pane.scrollTop=0;
     requestAnimationFrame(function(){if(helper.info===info)expandHelperError();});
@@ -2092,7 +2092,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 
   function renderError(err){
     var info=analyzeError(err);
-    if(UNIT1_EMBED&&info.line&&info.line>editor.lineCount()){
+    if((UNIT1_EMBED||STANDALONE)&&info.line&&info.line>editor.lineCount()){
       // Python noticed the problem after the end of the file: point at the last real line.
       var last=editor.lineCount();
       while(last>1&&!editor.getLine(last-1).trim())last--;
@@ -3354,6 +3354,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     if(typeof Sk==="undefined"){
       setStatus("bad");
       setOutput('<span class="error">Python did not load. Check the internet connection and refresh the page.</span>');
+      if(helper)showHelperError({name:"LoadError",title:"Python did not load.",explanation:"The Python runtime could not be loaded by your browser.",hint:"Check your internet connection and refresh the page.",raw:"Python runtime unavailable."});
       return {ok:false,error:"Python did not load."};
     }
     runToken++;
