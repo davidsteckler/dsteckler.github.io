@@ -24,6 +24,17 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 
   <style>
+    body.standalone-turtle .live-state{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font:650 .72rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mid)}
+    body.standalone-turtle .live-state strong{color:var(--ink)}
+    body.standalone-turtle .live-state .pen-state{color:var(--teal-dark)}
+    body.standalone-turtle .live-state .run-state{font-family:Inter,system-ui,sans-serif;font-weight:750;color:var(--mid)}
+    body.standalone-turtle .live-state .run-state[data-status="bad"]{color:#9c3d27}
+    body.standalone-turtle .live-state .run-state[data-status="good"]{color:var(--green)}
+    body.standalone-turtle .world-controls .export-drawing{height:30px;font-size:.69rem;padding:0 8px}
+    body.standalone-turtle .btn:focus-visible,body.standalone-turtle .file-tool:focus-visible{outline:2px solid #278b95;outline-offset:2px}
+    body.standalone-turtle .status-dot.stale{background:#c28a30}
+    @media(max-width:560px){body.standalone-turtle .world-info{grid-template-columns:minmax(0,1fr)}body.standalone-turtle .world-controls{justify-content:flex-start}body.standalone-turtle .live-state{gap:3px 9px}}
+
     :root{
       --bg:#f0ebe1;
       --paper:#faf7f0;
@@ -1280,6 +1291,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     ].join("\n")
   };
   var TRACE_CODE = TRACE_PROGRAMS[TRACE_EXAMPLE] || TRACE_PROGRAMS.sequence;
+  var STANDALONE = !COURSE_EMBED && !TRACE_EMBED && !PREVIEW_EMBED;
+  if(STANDALONE) document.body.classList.add("standalone-turtle");
   if(TRACE_EMBED) document.body.classList.add("trace-embed");
   if(REFERENCE_EMBED) document.body.classList.add("reference-embed");
   if(COURSE_EMBED) document.body.classList.add("course-embed");
@@ -1353,6 +1366,18 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     ].join("\n")
   };
 
+  var liveState=null, runStateLabel=null, exportDrawing=null;
+  if(STANDALONE){
+    var copy=document.querySelector(".world-copy");
+    copy.classList.add("live-state");
+    copy.innerHTML='<span>X <strong id="liveX">0</strong></span><span>Y <strong id="liveY">0</strong></span><span>Heading <strong id="liveHeading">0°</strong></span><span id="livePen" class="pen-state">Pen down</span><span id="runState" class="run-state" role="status">Ready</span>';
+    liveState={x:document.getElementById("liveX"),y:document.getElementById("liveY"),heading:document.getElementById("liveHeading"),pen:document.getElementById("livePen")};
+    runStateLabel=document.getElementById("runState");
+    exportDrawing=document.createElement("button");
+    exportDrawing.type="button";exportDrawing.className="btn export-drawing";exportDrawing.textContent="Save PNG";
+    exportDrawing.title="Download the 400 × 400 artwork without the grid or Turtle cursor";
+    document.querySelector(".world-controls").appendChild(exportDrawing);
+  }
   var source = document.getElementById("editor-source");
   var output = document.getElementById("output");
   var runBtn = document.getElementById("runBtn");
@@ -1771,6 +1796,10 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   if(TRACE_EMBED)document.getElementById("codeHistoryBtn").hidden=true;
   editor.on("change", function(){
     clearErrorHighlight();
+    if(STANDALONE){
+      if(playback.active)stopCode();
+      if(codeStatus.classList.contains("good")||codeStatus.classList.contains("bad"))setStatus("stale");
+    }
     if(TRACE_EMBED||PREVIEW_EMBED){saveStatus.textContent="example";return;}
     saveStatus.textContent="saving…";
     clearTimeout(saveTimer);
@@ -1779,6 +1808,12 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 
   function setStatus(type){
     codeStatus.className = "status-dot" + (type ? " " + type : "");
+    if(runStateLabel){
+      var labels={running:"Running",good:"Finished",bad:"Check error",stale:"Code changed — run again"};
+      runStateLabel.dataset.status=type||"";
+      runStateLabel.textContent=labels[type]||"Ready";
+      codeStatus.title=runStateLabel.textContent;
+    }
   }
 
   function setOutput(html){
@@ -2035,6 +2070,20 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 
   var coursePrintedText="";
   function outf(text){
+    if(STANDALONE){
+      // Avoid unbounded DOM growth when a student prints inside a large loop.
+      var remaining=120000-coursePrintedText.length;
+      if(remaining<=0)return;
+      var truncated=text.length>=remaining;
+      text=text.slice(0,remaining);
+      coursePrintedText+=text;
+      var last=output.lastChild;
+      if(last&&last.nodeType===3)last.appendData(text);
+      else output.appendChild(document.createTextNode(text));
+      if(truncated)appendOutput("\n[Output limit reached. More text is hidden; Stop can end the program.]\n","muted");
+      output.scrollTop=output.scrollHeight;
+      return;
+    }
     coursePrintedText+=text;
     if(output.querySelector(".muted")) output.textContent = "";
     appendOutput(text);
@@ -2416,6 +2465,12 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       tunnelExplosionFrame=requestAnimationFrame(frame);
     }
     function refreshSprite(){
+      if(liveState){
+        var displayNumber=function(n){return String(Math.round(n*10)/10)};
+        var heading=((state.heading%360)+360)%360;
+        var readings=[displayNumber(state.x),displayNumber(state.y),displayNumber(heading)+"°",state.penDown?"Pen down":"Pen up"];
+        [liveState.x,liveState.y,liveState.heading,liveState.pen].forEach(function(el,i){if(el.textContent!==readings[i])el.textContent=readings[i]});
+      }
       if(tunnelCrash)return;
       sctx.clearRect(0,0,400,400);
       drawSpriteOn(sctx,false);
@@ -3038,6 +3093,11 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     // available whenever execution is paused on a real Python statement.
     stepBtn.disabled=playback.active ? (!playback.paused||!playback.pending) : false;
     pauseBtn.textContent=playback.paused?"▶ Resume":"⏸ Pause";
+    if(runStateLabel&&playback.active){
+      runStateLabel.dataset.status="running";
+      runStateLabel.textContent=playback.paused?"Paused":"Running";
+    }
+    if(exportDrawing)exportDrawing.disabled=playback.active;
   }
   function schedulePlayback(){
     if(playback.timer!==null){
@@ -3345,9 +3405,16 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 
   examplesSelect.addEventListener("change", function(){
     if(!this.value || !examples[this.value]) return;
-    if(this.value === "neon" && window.TurtleNeon)window.TurtleNeon.setLevel("bright");
-    clearErrorHighlight();
-    window.replaceTurtleCode(examples[this.value],"Loaded "+this.options[this.selectedIndex].text+" example");
+    if(STANDALONE&&window.TurtleFiles&&window.TurtleFiles.openStarterExample){
+      if(window.TurtleFiles.openStarterExample(this.value,examples[this.value])){
+        if(this.value==="neon"&&window.TurtleNeon)window.TurtleNeon.setLevel("bright");
+        clearRun();
+      }
+    }else{
+      if(this.value === "neon" && window.TurtleNeon)window.TurtleNeon.setLevel("bright");
+      clearErrorHighlight();
+      window.replaceTurtleCode(examples[this.value],"Loaded "+this.options[this.selectedIndex].text+" example");
+    }
     this.value = "";
   });
 
@@ -3376,7 +3443,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   });
 
   window.TurtleWorkbench = {
-    editor:editor, isTrace:TRACE_EMBED, isCourse:COURSE_EMBED,
+    editor:editor, isTrace:TRACE_EMBED, isCourse:COURSE_EMBED, isPreview:PREVIEW_EMBED,
     historyKey:codeHistoryKey, readHistory:readCodeHistory,
     saveVersion:saveCodeVersion, save:flushCodeSave, replace:window.replaceTurtleCode,
     openSidebar:function(){
@@ -3400,6 +3467,26 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       editor.refresh();fitWorld();
     }
   };
+
+  if(exportDrawing)exportDrawing.addEventListener("click",function(){
+    var canvas=document.createElement("canvas");canvas.width=400;canvas.height=400;
+    var ctx=canvas.getContext("2d"),wrap=document.getElementById("worldWrap"),image=document.getElementById("worldBackground");
+    ctx.fillStyle=getComputedStyle(wrap).backgroundColor;ctx.fillRect(0,0,400,400);
+    if(image&&!image.hidden&&image.complete&&image.naturalWidth){
+      var w=image.naturalWidth,h=image.naturalHeight,fit=getComputedStyle(image).objectFit;
+      var scale=fit==="cover"?Math.max(400/w,400/h):Math.min(400/w,400/h);
+      var dw=fit==="fill"?400:w*scale,dh=fit==="fill"?400:h*scale;
+      ctx.drawImage(image,(400-dw)/2,(400-dh)/2,dw,dh);
+    }
+    ctx.drawImage(document.getElementById("turtle-drawing"),0,0);
+    canvas.toBlob(function(blob){
+      if(!blob){exportDrawing.textContent="Try again";return;}
+      var url=URL.createObjectURL(blob),link=document.createElement("a");
+      var active=document.querySelector(".file-tab[aria-selected='true']");
+      link.download=(active?active.textContent.replace(/\.py$/i,""):"turtle")+".png";
+      link.href=url;document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
+    },"image/png");
+  });
 
   gridToggle.addEventListener("change", function(){
     var show = this.checked;
@@ -3556,7 +3643,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
 <script src="/turtlereference/reference-examples.js?v=20261203-opacity10"></script>
 <script src="/turtlereference/reference-trail-examples.js?v=5"></script>
 <script src="/turtlereference/example-previews.js?v=7"></script>
-<script src="files.js?v=3"></script>
+<script src="files.js?v=4-starter-examples"></script>
 <script src="history-diff.js?v=1"></script>
 <script src="sidebar.js?v=7"></script>
 <script src="display.js?v=4-grid-fix"></script>
