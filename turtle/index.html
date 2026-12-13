@@ -24,6 +24,28 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 
   <style>
+    /* Standalone console: same paper surface as the drawing controls. */
+    body.standalone-turtle .world-panel .console{background:var(--surface);border-top:1px solid var(--rule);grid-template-rows:32px minmax(0,1fr);overflow:hidden}
+    body.standalone-turtle .console-head{background:#f8f4ec;border-bottom:1px solid var(--rule);padding:0 12px;color:var(--mid);font:750 .73rem/1 system-ui,sans-serif;text-transform:none;letter-spacing:0}
+    body.standalone-turtle .console-clear{color:var(--mid);font:650 .72rem/1 system-ui,sans-serif}
+    body.standalone-turtle .console-clear:hover{background:#ebe6dc;color:var(--ink)}
+    body.standalone-turtle #output{padding:9px 12px 10px;color:var(--ink);line-height:1.45;min-height:0;scrollbar-width:thin;scrollbar-color:#c3bdb1 transparent}
+    body.standalone-turtle #output .muted{color:#69716e}
+    body.standalone-turtle #output .success{color:#286b50}
+    body.standalone-turtle #output .error{color:#963d2b}
+    body.standalone-turtle .error-card{background:transparent;color:var(--ink);border:0;border-left:3px solid #b85d3f;border-radius:0;padding:0 0 0 10px;margin:0;white-space:normal;font-family:Inter,system-ui,sans-serif}
+    body.standalone-turtle .error-card-top{margin-bottom:4px;gap:8px;flex-wrap:wrap}
+    body.standalone-turtle .error-badge{color:#963d2b;font:750 .84em/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:none}
+    body.standalone-turtle .error-line-button{background:transparent;border:0;border-radius:4px;color:var(--teal-dark);padding:2px 0;font:750 .82em/1.3 system-ui,sans-serif;text-decoration:underline;text-underline-offset:2px}
+    body.standalone-turtle .error-line-button:hover{background:var(--teal-light)}
+    body.standalone-turtle .error-title{color:var(--ink);font-size:1em;font-weight:750;line-height:1.35;margin-bottom:4px}
+    body.standalone-turtle .error-explanation{color:var(--mid);font-size:.9em;line-height:1.45;margin:5px 0}
+    body.standalone-turtle .error-source{margin:5px 0 0;padding:4px 7px;border:1px solid #e5ddd1;border-radius:4px;background:#f3efe7;color:#863b29;font:600 .86em/1.4 ui-monospace,SFMono-Regular,Consolas,monospace}
+    body.standalone-turtle .error-hint{margin:5px 0 0;padding:0;border:0;border-radius:0;background:transparent;color:var(--mid);font-size:.92em;font-weight:500;line-height:1.4}
+    body.standalone-turtle .error-hint strong{color:var(--teal-dark);font-weight:750}
+    body.standalone-turtle .error-raw{margin-top:6px;color:var(--soft);font-size:.84em}
+    body.standalone-turtle .error-raw summary{color:var(--mid);font-weight:650}
+    body.standalone-turtle .error-raw code{color:#863b29;font-size:.95em;margin-top:5px}
     body.standalone-turtle .live-state{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font:650 .72rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mid)}
     body.standalone-turtle .live-state strong{color:var(--ink)}
     body.standalone-turtle .live-state .pen-state{color:var(--teal-dark)}
@@ -1376,6 +1398,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     copy.classList.add("live-state");
     document.getElementById("output").setAttribute("translate","no");
     document.getElementById("output").classList.add("notranslate");
+    document.querySelector(".console-head > span").textContent="Output";
+    document.getElementById("clearConsole").textContent="Clear";
     copy.innerHTML='<span>X <strong id="liveX">0</strong></span><span>Y <strong id="liveY">0</strong></span><span>Heading <strong id="liveHeading">0°</strong></span><span id="livePen" class="pen-state">Pen down</span><span id="runState" class="run-state" role="status">Ready</span>';
     liveState={x:document.getElementById("liveX"),y:document.getElementById("liveY"),heading:document.getElementById("liveHeading"),pen:document.getElementById("livePen")};
     runStateLabel=document.getElementById("runState");
@@ -1443,6 +1467,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     workspace.style.setProperty("--library-width",layoutState.library+"px");
     document.documentElement.style.setProperty("--mobile-editor-height",layoutState.mobile+"px");
     document.documentElement.style.setProperty("--output-height",layoutState.output+"px");
+    if(STANDALONE&&save)worldPanel.style.removeProperty("--output-height");
     document.body.classList.toggle("library-hidden",!layoutState.libraryVisible);
     editorDivider.setAttribute("aria-valuenow",layoutState.editor);
     libraryDivider.setAttribute("aria-valuenow",layoutState.library);
@@ -1823,6 +1848,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   }
 
   function setOutput(html){
+    if(STANDALONE)worldPanel.style.removeProperty("--output-height");
     if(UNIT1_EMBED){document.body.classList.remove("unit1-has-error");hideCodeErrorBar()}
     output.innerHTML = html;
     output.scrollTop = output.scrollHeight;
@@ -2042,7 +2068,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     var explanation=document.createElement("div");
     explanation.className="error-explanation";
     explanation.textContent=info.explanation;
-    card.appendChild(explanation);
+    if(!STANDALONE||!info.hint)card.appendChild(explanation);
 
     if(info.line&&info.lineText){
       var source=document.createElement("code");
@@ -2054,15 +2080,17 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     if(info.hint){
       var hint=document.createElement("span");
       hint.className="error-hint";
-      hint.textContent="Try this: "+info.hint;
+      if(STANDALONE){var hintLabel=document.createElement("strong");hintLabel.textContent="Try: ";hint.appendChild(hintLabel);hint.appendChild(document.createTextNode(info.hint));}
+      else hint.textContent="Try this: "+info.hint;
       card.appendChild(hint);
     }
 
     var details=document.createElement("details");
     details.className="error-raw";
     var summary=document.createElement("summary");
-    summary.textContent="Python's original message";
+    summary.textContent=STANDALONE?"Error details":"Python's original message";
     details.appendChild(summary);
+    if(STANDALONE&&info.hint)details.appendChild(explanation);
 
     var raw=document.createElement("code");
     raw.textContent=info.raw;
@@ -2070,7 +2098,16 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     card.appendChild(details);
 
     output.appendChild(card);
-    output.scrollTop=output.scrollHeight;
+    if(STANDALONE){
+      // Temporarily grow the console just enough to show the diagnosis.
+      // Preserve the student's normal layout and always start at the error.
+      var needed=Math.ceil(card.getBoundingClientRect().height+55);
+      var room=window.innerWidth<=840?290:worldPanel.clientHeight-47-document.querySelector(".world-info").offsetHeight-9-185;
+      var height=Math.min(290,room,needed);
+      if(height>layoutState.output)worldPanel.style.setProperty("--output-height",height+"px");
+      output.scrollTop=0;
+      requestAnimationFrame(function(){if(card.isConnected)output.scrollTop=0;});
+    }else output.scrollTop=output.scrollHeight;
     return info;
   }
 
