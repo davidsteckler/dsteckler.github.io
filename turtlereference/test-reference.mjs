@@ -74,6 +74,9 @@ try{
   await page.goto(origin+'/turtle/');
   await page.waitForFunction(()=>document.body.dataset.exampleId==='workspace');
   const unifiedEditor=page.frames().find(frame=>frame.url().includes('tutorialEmbed'));
+  assert(await unifiedEditor.locator('#worldPanel > .embed-toolbar #runBtn').count(), 'Run belongs to the world panel');
+  const runBox=await unifiedEditor.locator('#runBtn').boundingBox(), worldBox=await unifiedEditor.locator('#worldPanel').boundingBox(), stageBox=await unifiedEditor.locator('#worldStage').boundingBox();
+  assert(runBox.x>=worldBox.x && runBox.y+runBox.height<=stageBox.y,'Run is above the drawing, within the world column');
   assert.equal(await unifiedEditor.evaluate(()=>document.querySelector('.CodeMirror').CodeMirror.getValue()),'','Fresh Turtle workspace is empty');
   await page.locator('.example-card[data-example="square"]').click();
   await page.waitForFunction(()=>document.body.dataset.exampleId==='workspace/square');

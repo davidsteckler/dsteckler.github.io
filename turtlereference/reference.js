@@ -131,8 +131,8 @@
     if (!doc?.body || !current) return;
     if (!doc.getElementById('reference-output-style')) {
       const style = doc.createElement('style'); style.id = 'reference-output-style';
-      style.textContent = `body.tutorial-embed.reference-ascii .world-panel{grid-template-rows:minmax(0,1fr)!important;background:#182423}
-        body.reference-ascii .world-panel > :not(.console){display:none!important}
+      style.textContent = `body.tutorial-embed.turtle-reference-workspace.reference-ascii .world-panel{grid-template-rows:auto minmax(0,1fr)!important;background:#182423}
+        body.reference-ascii .world-panel > :not(.console):not(.embed-toolbar){display:none!important}
         body.reference-ascii .world-panel .console{border:0;background:#182423;grid-template-rows:43px minmax(0,1fr)}
         body.reference-ascii #output{white-space:pre;overflow-wrap:normal;font:500 14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;padding:20px;color:#dbe6bd;tab-size:4}
         body.reference-ascii .console-head{border-bottom:1px solid #35473d;color:#bbcdb4}
