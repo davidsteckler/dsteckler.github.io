@@ -1094,12 +1094,7 @@ body.home-embed .motion-status{font-size:9px}
         </div>
       </div>
 
-      <textarea id="editor-source" spellcheck="false"># Turtle starts at (0, 0), facing right.
-# Try changing the distance or the number of repeats.
-
-for i in range(4):
-    forward(100)
-    left(90)</textarea>
+      <textarea id="editor-source" spellcheck="false"></textarea>
 
     </section>
 
@@ -1706,7 +1701,9 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     }
   });
 
-  if(PREVIEW_EMBED){
+  if(HOME_EMBED){
+    editor.setValue(COURSE_CODE || DEFAULT_CODE);
+  }else if(PREVIEW_EMBED){
     editor.setValue(COURSE_CODE || "");
     editor.setOption("readOnly","nocursor");
     saveStatus.textContent = "example";
@@ -1757,7 +1754,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   }else{
     try {
       var saved = localStorage.getItem(STORAGE_KEY);
-      if(saved !== null) editor.setValue(saved);
+      if(saved !== null && saved !== DEFAULT_CODE) editor.setValue(saved);
     } catch(e) {}
   }
 
