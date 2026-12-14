@@ -447,7 +447,7 @@ function stretchedContent(){
   return '<h2>Make a stretched-out slinky</h2><p>Write your own program in <code>main.py</code>. Click <strong>Run</strong> to see the drawing, then <strong>Check my work</strong>.</p>'+
   '<div class="example-row"><div><strong>Your program should have:</strong><ul class="task-list"><li><span><strong>Five rings</strong></span></li><li><span>Every circle has a <strong>radius of 35</strong></span></li><li><span>The turtle moves forward <strong>40 pixels after every circle</strong></span></li></ul></div>'+exampleImage('stretched')+'</div>'+
   '<div class="mini-note">You already saw the original slinky in 1.1.2. Compare your new spacing with that example. The checker looks at the commands your program executes.</div>'+
-  '<div class="resource-links"><a href="/turtlereference/" target="_blank" rel="noopener">Turtle command reference ↗</a></div>';
+  '<div class="resource-links"><a href="/turtle/" target="_blank" rel="noopener">Turtle command reference ↗</a></div>';
 }
 function traceContent(){
   var table=TRACE.map(function(command,i){
@@ -478,7 +478,7 @@ function colorsContent(){
   return '<h2>Color &amp; Background Color</h2><p>You start with two red circles. Change the background and draw the circles with two new pen colors.</p>'+
   '<div class="example-row"><div><strong>Change these three things</strong><ul class="task-list"><li><span>Add <code>bgcolor("#27A9E1")</code> near the top to change the background.</span></li><li><span>Change <code>color("red")</code> to another built-in color, like <code>"blue"</code>.</span></li><li><span>Add a new <code>color("#...")</code> before the second circle, using a six-digit hex color.</span></li></ul></div>'+exampleImage('colors')+'</div>'+
   '<div class="mini-note">The second <code>color()</code> should come before the second <code>circle(50)</code>. Keep the two circles and their forward movements in your program.</div>'+
-  '<div class="resource-links"><a href="/hex/" target="_blank" rel="noopener">Hex color picker ↗</a><a href="/turtlereference/" target="_blank" rel="noopener">Command reference ↗</a></div>';
+  '<div class="resource-links"><a href="/hex/" target="_blank" rel="noopener">Hex color picker ↗</a><a href="/turtle/" target="_blank" rel="noopener">Command reference ↗</a></div>';
 }
 function contentFor(id){
   switch(id){
