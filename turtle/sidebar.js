@@ -79,7 +79,7 @@
       for(const id of topic.related||[]){const other=byId.get(id);if(other)related.append(action(other.title,()=>openTopic(id),''));}
       detail.append(related);
     }
-    const full=make('a','reference-full-link','Open this topic in the full reference ↗');full.href='/turtlereference/#'+topic.id;full.target='_blank';full.rel='noopener';
+    const full=make('a','reference-full-link','Open this topic in the full reference ↗');full.href='/turtle/#'+topic.id;full.target='_blank';full.rel='noopener';
     const fullRow=make('p');fullRow.append(full);detail.append(fullRow);
     showExample();$('referenceScroll').scrollTop=0;
   }
@@ -151,7 +151,7 @@
     const example=currentExample,content=$('referenceDetail').querySelector('.reference-example-content');if(!example||!content)return;
     $('referenceDetail').querySelectorAll('[data-example-id]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.exampleId===example.id)));
     const fullLink=$('referenceDetail').querySelector('.reference-full-link');
-    if(fullLink)fullLink.href='/turtlereference/#'+currentTopic.id+(example.id==='original'?'':'/'+example.id);
+    if(fullLink)fullLink.href='/turtle/#'+currentTopic.id+(example.id==='original'?'':'/'+example.id);
     exampleRun++;
     content.replaceChildren();
     const codeCard=make('section','reference-code-card'),codeHead=make('div','reference-card-heading');codeHead.append(make('strong','','Python'),action('Copy',async()=>{

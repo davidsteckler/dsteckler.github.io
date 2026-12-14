@@ -31,7 +31,7 @@ try{
     localStorage.setItem('dsteckler-turtle-code-v1-history-v1',JSON.stringify([{time:Date.now()-1000,code:newCode,label:'Autosave'},{time:Date.now()-60000,code:oldCode,label:'Autosave'}]));
   },{oldCode,newCode});
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>dialog.accept());
-  await page.goto(origin+'/turtle/');await page.waitForFunction(()=>window.TurtleSidebar&&window.TurtleWorkbench);
+  await page.goto(origin+'/turtle/workbench.html');await page.waitForFunction(()=>window.TurtleSidebar&&window.TurtleWorkbench);
   const editor=page.locator('.code-panel .CodeMirror'),preview=page.locator('.history-preview .CodeMirror');
   assert.equal(await editor.evaluate(element=>element.CodeMirror.getValue()),newCode);
   assert((await page.locator('.reference-topic').count())>=95);
@@ -152,10 +152,10 @@ try{
   if(process.env.TURTLE_SIDEBAR_PROOF)await page.screenshot({path:path.join(process.env.TURTLE_SIDEBAR_PROOF,'reference-expanded-mobile.png')});
   await page.locator('.reference-dialog').getByRole('button',{name:'Close',exact:true}).click();
   const linked=await context.newPage();linked.on('pageerror',error=>errors.push(error.message));
-  await linked.goto(origin+'/turtle/?topic=left&example=small-turn&practice=1');
+  await linked.goto(origin+'/turtle/workbench.html?topic=left&example=small-turn&practice=1');
   await linked.waitForFunction(()=>window.TurtleFiles&&document.querySelector('.file-tab[aria-selected="true"]')?.textContent==='try_left_small_turn.py');
   assert.match(await linked.locator('.code-panel .CodeMirror').evaluate(element=>element.CodeMirror.getValue()),/left\(45\)/);
-  assert.equal(await linked.locator('.reference-full-link').getAttribute('href'),'/turtlereference/#left/small-turn');
+  assert.equal(await linked.locator('.reference-full-link').getAttribute('href'),'/turtle/#left/small-turn');
   await linked.locator('.file-return').click();
   assert.equal(await linked.locator('.code-panel .CodeMirror').evaluate(element=>element.CodeMirror.getValue()),oldCode,'Deep-linked practice preserves the original work');
   await linked.close();

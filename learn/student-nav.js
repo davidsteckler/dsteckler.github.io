@@ -6,8 +6,8 @@
   const body = document.body;
   body.classList.add('student-shell');
   const path = location.pathname;
-  const area = body.dataset.studentArea || (path.startsWith('/pythoncourse') ? 'python' : path.startsWith('/turtlereference') ? 'reference' : path.startsWith('/turtleprojects') ? 'challenges' : path.startsWith('/turtle/') ? 'create' : 'home');
-  const links = [['home','Student home','/learn/'],['habits','Four steps','/learn/#habits'],['python','Python','/learn/python/'],['pi','Raspberry Pi','/pi/'],['binary','Binary','/learn/binary/'],['challenges','Challenges','/learn/#challenges'],['reference','Reference','/learn/reference/'],['create','Create','/learn/create/']];
+  const area = body.dataset.studentArea || (path.startsWith('/pythoncourse') ? 'python' : path.startsWith('/turtle/') ? 'reference' : path.startsWith('/turtleprojects') ? 'challenges' : path.startsWith('/turtle/') ? 'create' : 'home');
+  const links = [['home','Student home','/learn/'],['habits','Four steps','/learn/#habits'],['python','Python','/learn/python/'],['pi','Raspberry Pi','/pi/'],['binary','Binary','/learn/binary/'],['challenges','Challenges','/learn/#challenges'],['create','Turtle','/turtle/']];
   const bar = document.createElement('div');
   bar.id = 'studentNav'; bar.setAttribute('role','navigation'); bar.setAttribute('aria-label','Student learning');
   bar.innerHTML = '<a class="student-home" href="/learn/" aria-label="Student home"><span class="student-brand">DS / learn</span><span class="student-mobile-home">Home</span></a><div class="student-links">' + links.map(([id,label,href]) => '<a href="'+href+'" data-area="'+id+'"'+(id === area ? ' aria-current="page"' : '')+'>'+label+'</a>').join('') + '</div><button type="button" id="openThinking">My thinking</button>';
@@ -30,7 +30,7 @@
     if (!item || typeof item.id !== 'string' || typeof item.title !== 'string') return;
     const url = new URL(item.url || location.href, location.origin);
     if (url.origin !== location.origin) return;
-    const studentAddresses = {'/pythoncourse/':'/learn/python/','/turtle/':'/learn/create/','/python/':'/learn/code/','/turtleprojects/':'/learn/projects/','/turtlereference/':'/learn/reference/','/turtlereference/trails/':'/learn/trails/','/tracetable/':'/learn/trace/','/binary1.html':'/learn/binary/','/class2.html':'/learn/think/','/blackboxintro.html':'/learn/blackbox/','/asciiart.html':'/learn/ascii/','/timeline/':'/learn/timeline/','/TIOBE.html':'/learn/languages/'};
+    const studentAddresses = {'/pythoncourse/':'/learn/python/','/python/':'/learn/code/','/turtleprojects/':'/learn/projects/','/turtlereference/trails/':'/learn/trails/','/tracetable/':'/learn/trace/','/binary1.html':'/learn/binary/','/class2.html':'/learn/think/','/blackboxintro.html':'/learn/blackbox/','/asciiart.html':'/learn/ascii/','/timeline/':'/learn/timeline/','/TIOBE.html':'/learn/languages/'};
     if (studentAddresses[url.pathname]) url.pathname = studentAddresses[url.pathname];
     activity = {id:item.id,title:item.title,url:url.pathname+url.search+url.hash};
     try { notes = JSON.parse(localStorage.getItem(keyFor(activity)) || '{}') || {}; } catch { notes = {}; }

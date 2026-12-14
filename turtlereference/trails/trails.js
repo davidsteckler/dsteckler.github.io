@@ -28,7 +28,7 @@
     const bottom = document.createElement('div'); bottom.className = 'trail-bottom';
     const done = trail.stops.filter(stop => progress.has(stop.id)).length;
     const bar = document.createElement('span'); bar.className = 'ascii-progress'; bar.textContent = '[' + '#'.repeat(done) + '.'.repeat(trail.stops.length - done) + '] ' + done + '/' + trail.stops.length; bar.setAttribute('aria-label', done + ' of ' + trail.stops.length + ' stops marked done');
-    const link = document.createElement('a'); link.href = '../#' + (trail.stops.find(stop => !progress.has(stop.id)) || trail.stops[0]).id;
+    const link = document.createElement('a'); link.href = '/turtle/#' + (trail.stops.find(stop => !progress.has(stop.id)) || trail.stops[0]).id;
     link.textContent = done === trail.stops.length ? 'Revisit →' : done ? 'Continue →' : 'Start trail →'; link.setAttribute('aria-label', link.textContent.replace(' →','') + ': ' + trail.title);
     bottom.append(bar, link); body.append(meta, title, description, skills, bottom); card.append(preview, body); document.getElementById('trailGrid').append(card);
   }

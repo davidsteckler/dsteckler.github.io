@@ -1,6 +1,8 @@
 (() => {
   'use strict';
-  const entries = window.TURTLE_REFERENCE;
+  if (document.body.dataset.filesMode === 'true' || new URLSearchParams(location.search).has('embed')) return;
+  const workspace = {"id":"workspace","title":"My code","group":"Workspace","syntax":"","summary":"Write your own Python code.","params":[],"related":["start","forward","circle","for"],"examples":[{"id":"original","label":"Blank editor","code":"","syntax":"","summary":"Write your own Python code in the editor. Search for a command, or choose a starter example above the editor when you need an idea.","expected":"","tryThis":"","watchFor":"","preview":{"text":"+"},"auto":false},{"id":"square","label":"Square","code":"for i in range(4):\n    forward(100)\n    left(90)","syntax":"for i in range(4):\n    forward(100)\n    left(90)","summary":"Repeat four equal moves and turns.","expected":"A square.","tryThis":"Change the side length.","watchFor":"Keep indentation consistent when you write a loop.","preview":{"text":"□"}},{"id":"star","label":"Star","code":"color(\"purple\")\npensize(3)\n\nfor i in range(5):\n    forward(150)\n    right(144)","syntax":"color(\"purple\")\npensize(3)\n\nfor i in range(5):\n    forward(150)\n    right(144)","summary":"Draw a five-pointed star.","expected":"A purple star.","tryThis":"Try another color or distance.","watchFor":"Keep indentation consistent when you write a loop.","preview":{"text":"☆"}},{"id":"spiral","label":"Spiral","code":"speed(0)\n\nfor i in range(55):\n    forward(i * 3)\n    right(91)","syntax":"speed(0)\n\nfor i in range(55):\n    forward(i * 3)\n    right(91)","summary":"Increase the distance on each repeat.","expected":"A growing angular spiral.","tryThis":"Change the turn from 91 to 89.","watchFor":"Keep indentation consistent when you write a loop.","preview":{"text":"↻"}},{"id":"colors","label":"Color wheel","code":"speed(0)\npensize(3)\ncolors = [\"red\", \"orange\", \"gold\", \"green\", \"blue\", \"purple\"]\n\nfor i in range(72):\n    color(colors[i % len(colors)])\n    forward(120)\n    backward(120)\n    right(5)","syntax":"speed(0)\npensize(3)\ncolors = [\"red\", \"orange\", \"gold\", \"green\", \"blue\", \"purple\"]\n\nfor i in range(72):\n    color(colors[i % len(colors)])\n    forward(120)\n    backward(120)\n    right(5)","summary":"Repeat colors around a circle.","expected":"A rainbow of radial lines.","tryThis":"Change the colors in the list.","watchFor":"Keep indentation consistent when you write a loop.","preview":{"text":"✺"}},{"id":"neon","label":"Neon rings","code":"speed(0)\nbgcolor(\"black\")\npensize(3)\nglow(8)\npenup()\ngoto(-48, -70)\npendown()\ncolor(\"cyan\")\ncircle(70)\npenup()\ngoto(48, -70)\npendown()\ncolor(\"magenta\")\ncircle(70)\nhideturtle()","syntax":"speed(0)\nbgcolor(\"black\")\npensize(3)\nglow(8)\npenup()\ngoto(-48, -70)\npendown()\ncolor(\"cyan\")\ncircle(70)\npenup()\ngoto(48, -70)\npendown()\ncolor(\"magenta\")\ncircle(70)\nhideturtle()","summary":"Draw two overlapping glowing rings.","expected":"Blue and pink rings on black.","tryThis":"Change glow from 8 to 3.","watchFor":"Keep indentation consistent when you write a loop.","preview":{"text":"◎"}}]};
+  const entries = [workspace, ...window.TURTLE_REFERENCE];
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const groups = [...new Set(entries.map(entry => entry.group))];
   const readingOrder = groups.flatMap(group => entries.filter(entry => entry.group === group));
@@ -36,6 +38,7 @@
   function exampleKey(entry = current, example = currentExample) { return example.id === 'original' ? entry.id : entry.id + '/' + example.id; }
   function draftKey() { return exampleKey() + (current.draftVersion ? '@' + current.draftVersion : ''); }
   try { drafts = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
+  try {const old=localStorage.getItem('dsteckler-turtle-code-v1');const oldDefault="# Turtle starts at (0, 0), facing right.\n# Try changing the distance or the number of repeats.\n\nfor i in range(4):\n    forward(100)\n    left(90)";if(!Object.prototype.hasOwnProperty.call(drafts,'workspace')&&old!==null&&old!==oldDefault)drafts.workspace=old;}catch{}
   function persist() { try { localStorage.setItem(storageKey, JSON.stringify(drafts)); } catch { $('referenceStatus').textContent = 'Edits stay in this open page.'; } }
   function captureDraft() {
     if (!current || !ready || pending) return;
@@ -341,15 +344,16 @@
     captureDraft(); clearFocusMarks(); current = entry;
     currentExample = entry.examples.find(example => example.id === exampleId) || entry.examples[0];
     if (exampleDirection !== 'All' && creativeCategory(currentExample) !== exampleDirection) exampleDirection = 'All';
-    if (updateHistory) history.pushState(null, '', '#' + exampleKey());
-    document.title = entry.title + (currentExample.id === 'original' ? '' : ' · ' + currentExample.label) + ' · Python Turtle Reference | David Steckler';
-    window.LEARNING_ACTIVITY = {id:'reference:'+exampleKey(),title:entry.title+' · '+currentExample.label,url:'/turtlereference/#'+exampleKey()};
+    if (updateHistory) history.pushState(null, '', exampleKey()==='workspace' ? '/turtle/' : '/turtle/#' + exampleKey());
+    document.title = entry.title + (currentExample.id === 'original' ? '' : ' · ' + currentExample.label) + ' · Python Turtle | David Steckler';
+    window.LEARNING_ACTIVITY = {id:'reference:'+exampleKey(),title:entry.title+' · '+currentExample.label,url:exampleKey()==='workspace'?'/turtle/':'/turtle/#'+exampleKey()};
     window.dispatchEvent(new CustomEvent('learning-activity',{detail:window.LEARNING_ACTIVITY}));
     document.body.dataset.topicId = entry.id;
     $('topicGroup').textContent = entry.group;
     $('topicTitle').textContent = entry.title;
     $('topicSummary').textContent = currentExample.summary;
-    $('openInSandbox').href = '/turtle/?topic=' + encodeURIComponent(entry.id) + '&example=' + encodeURIComponent(currentExample.id) + '&practice=1';
+    $('openInSandbox').hidden = entry.id === 'workspace' && currentExample.id === 'original';
+    $('examplePickerTitle').textContent = entry.id === 'workspace' ? 'Start with' : 'Try an example';
     $('colorViewer').hidden = entry.id !== 'color';
     renderTrail();
     renderExampleChoices(); writeSyntax();
@@ -389,11 +393,12 @@
       $('topicRelated').append(link);
     }
     $('detailScroll').scrollTop = 0;
-    $('referenceStatus').textContent = ready ? (currentExample.auto === false ? 'Press Run to try the input dialog.' : 'Edits are saved for this example.') : 'Loading editor…';
+    $('referenceStatus').textContent = ready ? (exampleKey()==='workspace' ? 'Your code is saved on this device.' : currentExample.auto === false ? 'Press Run to try the input dialog.' : 'Edits are saved for this example.') : 'Loading editor…';
     renderList();
     applyExample(currentExample.auto !== false);
     document.body.dataset.topic = entry.id;
     document.body.dataset.variant = currentExample.id;
+    if (entry.id === 'workspace') setMobileView('editor');
     const order = navigationOrder(), position = order.indexOf(entry);
     $('topicPage').textContent = (entry.trail ? 'Stop ' : '') + (position + 1) + ' / ' + order.length;
     $('previousTopic').disabled = position === 0;
@@ -452,6 +457,7 @@
     $('referenceStatus').textContent = 'Original code restored.';
   }
   $('resetExample').addEventListener('click', resetCurrentExample);
+  $('openInSandbox').addEventListener('click', () => {if(!ready||pending)return;const code=frame.contentDocument?.querySelector('.CodeMirror')?.CodeMirror?.getValue()??currentExample.code;if(drafts.workspace&&drafts.workspace!==code&&!confirm('Replace your current My code draft with this example? Your saved files are unchanged.'))return;drafts.workspace=code;persist();selectEntry('workspace',true);});
   window.addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.project !== 'turtle-reference') return;
     const message = event.data;
@@ -459,7 +465,7 @@
       if (ready) return;
       ready = true; applyClassroomDisplay(); $('editorLoading').hidden = true;
       $('runExample').disabled = false; $('resetExample').disabled = false;
-      $('referenceStatus').textContent = currentExample.auto === false ? 'Press Run to try the input dialog.' : 'Edits are saved for this example.';
+      $('referenceStatus').textContent = exampleKey()==='workspace' ? 'Your code is saved on this device.' : currentExample.auto === false ? 'Press Run to try the input dialog.' : 'Edits are saved for this example.';
       document.body.dataset.editorReady = 'true'; applyExample(currentExample.auto !== false);
     } else if (message.kind === 'turtle-tutorial-applied' && message.requestId === requestId) {
       pending = false; appliedId = exampleKey();
@@ -477,7 +483,7 @@
   });
   frame.addEventListener('load', () => send({kind:'turtle-tutorial-hello'}));
   setTimeout(() => { if (!ready) { $('editorLoading').textContent = 'The editor is taking longer to load. Reload the page to try again.'; $('referenceStatus').textContent = 'Reference topics are available while the editor loads.'; } }, 20000);
-  function currentRoute() { try { return decodeURIComponent(location.hash.slice(1)) || 'start'; } catch { return 'start'; } }
+  function currentRoute(){try{const hash=decodeURIComponent(location.hash.slice(1));if(hash)return hash;const q=new URLSearchParams(location.search),topic=q.get('topic'),example=q.get('example');return topic?topic+(example&&example!=='original'?'/'+example:''):'workspace';}catch{return 'workspace';}}
   window.addEventListener('hashchange', () => selectEntry(currentRoute()));
   window.addEventListener('pagehide', captureDraft);
   const divider = $('referenceDivider'); let dragging = false;
@@ -505,4 +511,5 @@
     revealSelectedExample();
   }).observe(picker);
   selectEntry(currentRoute());
+  frame.src=frame.dataset.src;
 })();
