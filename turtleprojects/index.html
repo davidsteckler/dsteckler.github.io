@@ -821,6 +821,13 @@ body.tutorial-embed .embed-toolbar{grid-column:1/-1;grid-row:1;display:flex;alig
 body.tutorial-embed .embed-toolbar .btn{width:auto;min-width:0;height:33px;font-size:13px;padding:0 10px}
 body.tutorial-embed .embed-toolbar #examples,body.tutorial-embed .embed-toolbar #stepBtn,body.tutorial-embed .embed-toolbar #viewWorldBtn{display:none!important}
 body.tutorial-embed .embed-toolbar .commands-toggle{display:inline-flex;margin-left:auto}
+/* Keep the execution controls aligned with the drawing in the unified Turtle workspace. */
+body.turtle-reference-workspace .embed-toolbar{display:grid;grid-template-columns:minmax(0,var(--tutorial-code-width,60%)) 12px minmax(0,1fr);padding:0;gap:0}
+body.turtle-reference-workspace .world-run-controls{grid-column:3;display:flex;align-items:center;gap:7px;min-width:0;padding:7px 10px}
+body.turtle-reference-workspace .world-run-controls .btn{flex-shrink:0}
+@media(min-width:651px) and (max-width:950px){body.turtle-reference-workspace .world-run-controls{gap:4px;padding:7px 5px}body.turtle-reference-workspace .world-run-controls .btn{padding:0 6px;font-size:12px}body.turtle-reference-workspace .world-run-controls .shortcut{display:none}}
+@media(max-width:650px){body.turtle-reference-workspace .embed-toolbar{grid-template-columns:minmax(0,1fr)}body.turtle-reference-workspace .world-run-controls{grid-column:1;padding:7px;gap:5px}}
+
 body.tutorial-embed .panel{border:0!important;border-radius:0!important;box-shadow:none!important;height:100%!important}
 body.tutorial-embed .code-panel{grid-row:2!important;grid-column:1!important;min-height:0!important;grid-template-rows:43px minmax(0,1fr)!important}
 body.tutorial-embed .editor-divider{
@@ -1283,6 +1290,15 @@ for i in range(4):
     var embedToolbar=document.querySelector(".toolbar");
     embedToolbar.classList.add("embed-toolbar");
     document.getElementById("workspace").prepend(embedToolbar);
+    if(TUTORIAL_PROJECT==="turtle-reference"){
+      document.body.classList.add("turtle-reference-workspace");
+      var worldRunControls=document.createElement("div");
+      worldRunControls.className="world-run-controls";
+      worldRunControls.setAttribute("role","group");
+      worldRunControls.setAttribute("aria-label","Turtle execution controls");
+      ["runBtn","pauseBtn","stopBtn","commandsToggle"].forEach(function(id){worldRunControls.appendChild(document.getElementById(id));});
+      embedToolbar.appendChild(worldRunControls);
+    }
     document.getElementById("clearCodeBtn").textContent="Clear code";
     document.getElementById("resetTutorialCodeBtn").hidden=false;
     document.getElementById("clearRunBtn").textContent="Clear drawing";
