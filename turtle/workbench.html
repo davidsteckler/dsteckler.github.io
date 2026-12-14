@@ -2510,6 +2510,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     }
     function tunnelCrashMessage(){return "Tracy hit a worm! Change her direction or distance, then run your code again.";}
     function resetTunnelCrash(){
+      stopTunnelAudio();
       if(tunnelExplosionFrame!==null)cancelAnimationFrame(tunnelExplosionFrame);
       tunnelExplosionFrame=null;tunnelCrash=null;
       if(tunnelFX){tunnelFXCtx.clearRect(0,0,400,400);tunnelFX.style.display="none";}
@@ -2519,6 +2520,83 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
     // Its clock advances only on rendered frames so the impact cannot be
     // skipped when Python execution stops, the tab stalls, or focus changes.
     var tunnelFX=null,tunnelFXCtx=null,tunnelReplay=null;
+    // Synthesized arcade explosion; no external sound assets.
+    var tunnelAudio=null,tunnelAudioBus=null,tunnelNoise=null,tunnelSilentRun=false;
+    var tunnelSoundEnabled=true;
+    if(TUNNELING_EMBED){
+      try{tunnelSoundEnabled=localStorage.getItem("tunneling-sound")!=="off";}catch(e){}
+      var soundLabel=document.createElement("label"),soundCheck=document.createElement("input");
+      soundLabel.className="toggle";soundCheck.type="checkbox";soundCheck.checked=tunnelSoundEnabled;
+      soundCheck.setAttribute("aria-label","Explosion sound");
+      soundLabel.appendChild(soundCheck);soundLabel.appendChild(document.createTextNode(" Explosion sound"));
+      document.querySelector(".world-controls").appendChild(soundLabel);
+      soundCheck.addEventListener("change",function(){
+        tunnelSoundEnabled=soundCheck.checked;
+        try{localStorage.setItem("tunneling-sound",tunnelSoundEnabled?"on":"off");}catch(e){}
+        if(tunnelSoundEnabled)armTunnelAudio();else stopTunnelAudio();
+      });
+      document.addEventListener("pointerdown",armTunnelAudio,{capture:true,passive:true});
+      document.addEventListener("keydown",armTunnelAudio,{capture:true});
+    }
+    function armTunnelAudio(){
+      if(!TUNNELING_EMBED||!tunnelSoundEnabled)return;
+      try{
+        if(!tunnelAudio){
+          var Audio=window.AudioContext||window.webkitAudioContext;
+          if(!Audio)return;
+          tunnelAudio=new Audio();
+        }
+        if(tunnelAudio.state==="suspended"||tunnelAudio.state==="interrupted")
+          tunnelAudio.resume().catch(function(){});
+      }catch(e){}
+    }
+    function stopTunnelAudio(){
+      if(!tunnelAudioBus)return;
+      try{tunnelAudioBus.disconnect();}catch(e){}
+      tunnelAudioBus=null;
+    }
+    function playTunnelSound(){
+      if(!tunnelSoundEnabled||!tunnelAudio||tunnelAudio.state!=="running")return;
+      try{
+        stopTunnelAudio();
+        var a=tunnelAudio,t=a.currentTime,bus=a.createGain(),limit=a.createDynamicsCompressor();
+        bus.gain.value=.24;limit.threshold.value=-18;limit.ratio.value=6;
+        bus.connect(limit);limit.connect(a.destination);tunnelAudioBus=bus;
+        if(!tunnelNoise){
+          tunnelNoise=a.createBuffer(1,Math.ceil(a.sampleRate*1.3),a.sampleRate);
+          var samples=tunnelNoise.getChannelData(0);
+          for(var i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+        }
+        function noise(delay,duration,from,to,volume){
+          var start=t+delay,src=a.createBufferSource(),filter=a.createBiquadFilter(),gain=a.createGain();
+          src.buffer=tunnelNoise;filter.type="lowpass";filter.Q.value=.65;
+          filter.frequency.setValueAtTime(from,start);
+          filter.frequency.exponentialRampToValueAtTime(to,start+duration);
+          gain.gain.setValueAtTime(.0001,start);
+          gain.gain.exponentialRampToValueAtTime(volume,start+.008);
+          gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+          src.connect(filter);filter.connect(gain);gain.connect(bus);
+          src.start(start);src.stop(start+duration+.02);
+        }
+        noise(0,.17,7800,850,.78);
+        noise(.012,.95,1300,85,.9);
+        noise(.13,.65,2300,180,.22);
+        var boom=a.createOscillator(),boomGain=a.createGain();
+        boom.type="sine";
+        boom.frequency.setValueAtTime(138,t);
+        boom.frequency.exponentialRampToValueAtTime(42,t+.45);
+        boomGain.gain.setValueAtTime(.0001,t);
+        boomGain.gain.exponentialRampToValueAtTime(.67,t+.014);
+        boomGain.gain.exponentialRampToValueAtTime(.0001,t+.65);
+        boom.connect(boomGain);boomGain.connect(bus);boom.start(t);boom.stop(t+.68);
+        for(var i=0;i<5;i++)noise(.18+i*.083,.085,3600-i*380,420,.12-i*.016);
+        setTimeout(function(){
+          if(tunnelAudioBus===bus)tunnelAudioBus=null;
+          try{bus.disconnect();limit.disconnect();}catch(e){}
+        },1400);
+      }catch(e){stopTunnelAudio();}
+    }
+
     function ensureTunnelFX(){
       if(tunnelFX)return;
       tunnelFX=document.createElement("canvas");
@@ -2529,7 +2607,14 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       tunnelReplay=document.createElement("button");
       tunnelReplay.type="button";tunnelReplay.textContent="↻ Replay explosion";
       tunnelReplay.style.cssText="position:absolute;z-index:10;right:8px;top:8px;background:#28201c;color:#fff3d4;border:1px solid #f8bd64;border-radius:6px;font:700 12px system-ui;padding:7px 10px;cursor:pointer;display:none;";
-      tunnelReplay.addEventListener("click",function(){if(tunnelCrash)playTunnelBurst(tunnelCrash);});
+      tunnelReplay.addEventListener("click",function(){
+        if(!tunnelCrash)return;
+        armTunnelAudio();
+        var crash=tunnelCrash;
+        if(tunnelAudio&&tunnelAudio.state!=="running"&&tunnelSoundEnabled){
+          tunnelAudio.resume().then(function(){if(tunnelCrash===crash)playTunnelBurst(crash,true);},function(){if(tunnelCrash===crash)playTunnelBurst(crash,true);});
+        }else playTunnelBurst(crash,true);
+      });
       world.appendChild(tunnelReplay);
     }
     function buildTunnelBurst(){
@@ -2630,8 +2715,9 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       }
       g.restore();
     }
-    function playTunnelBurst(crash){
+    function playTunnelBurst(crash,replay){
       ensureTunnelFX();
+      if(replay||!tunnelSilentRun)playTunnelSound();
       if(tunnelExplosionFrame!==null)cancelAnimationFrame(tunnelExplosionFrame);
       crash.burst=buildTunnelBurst();
       tunnelFX.style.display="block";tunnelReplay.style.display="none";
@@ -3208,6 +3294,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       installBuiltins:installBuiltins,
       syncAnimationPause:syncAnimationPause,
       cancelAnimation:cancelAnimation,
+      prepareTunnelSound:function(silent){tunnelSilentRun=!!silent;if(!silent)armTunnelAudio();},
       tunnelCrashed:function(){return !!tunnelCrash;},
       tunnelCrashMessage:tunnelCrashMessage,
       snapshot:function(){
@@ -3391,6 +3478,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
   async function runCode(startWithStep,options){
     options=options||{};
     if(playback.active)return {ok:false,error:"The program is already running."};
+    if(TUNNELING_EMBED)TurtleRuntime.prepareTunnelSound(!!options.check);
     if(typeof Sk==="undefined"){
       setStatus("bad");
       setOutput('<span class="error">Python did not load. Check the internet connection and refresh the page.</span>');
