@@ -825,7 +825,7 @@ function render(){
   if(l.editor){
     var referenceKind=EXAMPLE_FOR_LESSON[l.id];
     var referenceCode=referenceKind?EXAMPLE_PROGRAMS[referenceKind]:"";
-    var url="/turtle/?embed=course&ui=unit1-console-v2&rev=unit1-overlay-v1&lesson="+encodeURIComponent("turtlecourse-"+l.id)+"&code="+encodeURIComponent(STARTERS[l.id]||"")+(referenceCode?"&overlay="+encodeURIComponent(referenceCode):"");
+    var url="/turtle/workbench.html?embed=course&ui=unit1-console-v2&rev=unit1-overlay-v1&lesson="+encodeURIComponent("turtlecourse-"+l.id)+"&code="+encodeURIComponent(STARTERS[l.id]||"")+(referenceCode?"&overlay="+encodeURIComponent(referenceCode):"");
     if(frame.getAttribute("src")!==url)frame.setAttribute("src",url);
     else editorReady=!!frame.contentWindow;
   }else{

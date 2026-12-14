@@ -16,7 +16,7 @@ try{
   await context.addInitScript(()=>{if(!localStorage.getItem('seeded')){localStorage.setItem('dsteckler-turtle-code-v1','print("legacy code")');localStorage.setItem('seeded','1');}});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   let promptAnswer='drawing.py';page.on('dialog',d=>d.type()==='prompt'?d.accept(promptAnswer):d.accept());
-  await page.goto(origin+'/turtle/');await page.waitForFunction(()=>window.TurtleFiles);
+  await page.goto(origin+'/turtle/workbench.html');await page.waitForFunction(()=>window.TurtleFiles);
   const code=()=>page.evaluate(()=>TurtleWorkbench.editor.getValue());
   const set=code=>page.evaluate(code=>TurtleWorkbench.editor.setValue(code),code);
   const run=async()=>{await page.locator('#runBtn').click();await page.waitForFunction(()=>document.getElementById('codeStatus').classList.contains('good')||document.getElementById('codeStatus').classList.contains('bad'));assert.equal(await page.locator('#codeStatus').getAttribute('class'),'status-dot good',await page.locator('#output').innerText());};

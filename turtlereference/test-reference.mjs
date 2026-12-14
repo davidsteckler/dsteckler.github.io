@@ -71,6 +71,16 @@ try{
   assert((await page.locator('.CodeMirror').evaluate(el=>el.CodeMirror.getValue())).includes('circle'));
   console.log('PASS quick run, editable code, preserved view switching, levels, and tutorial links');
 
+  await page.goto(origin+'/turtle/');
+  await page.waitForFunction(()=>document.body.dataset.exampleId==='workspace');
+  const unifiedEditor=page.frames().find(frame=>frame.url().includes('tutorialEmbed'));
+  assert.equal(await unifiedEditor.evaluate(()=>document.querySelector('.CodeMirror').CodeMirror.getValue()),'','Fresh Turtle workspace is empty');
+  await page.locator('.example-card[data-example="square"]').click();
+  await page.waitForFunction(()=>document.body.dataset.exampleId==='workspace/square');
+  assert((await unifiedEditor.evaluate(()=>document.querySelector('.CodeMirror').CodeMirror.getValue())).includes('forward(100)'));
+  await page.locator('.command-link[data-id="workspace"]').click();
+  await page.waitForFunction(()=>document.body.dataset.exampleId==='workspace');
+  assert.equal(await unifiedEditor.evaluate(()=>document.querySelector('.CodeMirror').CodeMirror.getValue()),'','Starter example does not overwrite the blank workspace');
   await page.goto(origin+'/turtlereference/#circle');
   await page.waitForFunction(()=>document.body.dataset.editorReady==='true');
   let editor=page.frames().find(frame=>frame.url().includes('tutorialEmbed'));
@@ -159,7 +169,7 @@ try{
 
   await page.goto(origin+'/');
   assert.equal(await page.locator('.actions a[href="/colors/"]').count(),1);
-  assert.equal(await page.locator('.actions a[href="/reference/"]').count(),1);
+  assert.equal(await page.locator('.actions a[href="/turtle/"]').count(),1);
   await page.goto(origin+'/reference/#circle/half');
   await page.waitForFunction(()=>document.body.dataset.exampleId==='circle/half');
   await page.goto(origin+'/colors');

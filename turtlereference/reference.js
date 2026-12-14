@@ -6,7 +6,7 @@
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const groups = [...new Set(entries.map(entry => entry.group))];
   const readingOrder = groups.flatMap(group => entries.filter(entry => entry.group === group));
-  const referenceOrder = readingOrder.filter(entry => !entry.trail);
+  const referenceOrder = readingOrder.filter(entry => !entry.trail && entry.id !== 'workspace');
   const trails = new Map(window.TURTLE_TRAILS.map(trail => [trail.id, trail]));
   const $ = id => document.getElementById(id);
   const frame = $('referenceEditor');
@@ -245,7 +245,7 @@
     $('exampleChoices').scrollLeft = listScroll;
     revealSelectedExample();
   }
-  function navigationOrder() { return current?.trail ? trails.get(current.trail).stops : referenceOrder; }
+  function navigationOrder() { return current?.trail ? trails.get(current.trail).stops : current?.id==='workspace' ? [workspace,...referenceOrder] : referenceOrder; }
   function renderTrail() {
     const path = trails.get(current.trail);
     $('trailContext').hidden = !path; $('markComplete').hidden = !path;
@@ -340,7 +340,8 @@
   function selectEntry(id, updateHistory = false) {
     const [topicId, exampleId = 'original'] = id.split('/');
     const entry = byId.get(topicId) || entries[0];
-    if (current?.id !== entry.id) exampleDirection = 'All';
+    const changedTopic=current?.id !== entry.id;
+    if (changedTopic) exampleDirection = 'All';
     captureDraft(); clearFocusMarks(); current = entry;
     currentExample = entry.examples.find(example => example.id === exampleId) || entry.examples[0];
     if (exampleDirection !== 'All' && creativeCategory(currentExample) !== exampleDirection) exampleDirection = 'All';
@@ -399,6 +400,7 @@
     document.body.dataset.topic = entry.id;
     document.body.dataset.variant = currentExample.id;
     if (entry.id === 'workspace') setMobileView('editor');
+    else if(changedTopic) setMobileView('reference');
     const order = navigationOrder(), position = order.indexOf(entry);
     $('topicPage').textContent = (entry.trail ? 'Stop ' : '') + (position + 1) + ' / ' + order.length;
     $('previousTopic').disabled = position === 0;

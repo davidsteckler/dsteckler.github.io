@@ -62,7 +62,7 @@
       button.append(make('span','',example.label||'Example'));strip.append(button);
     }
     detail.append(strip,make('div','reference-example-content'));
-    const runner=make('iframe','reference-engine');runner.title='Example execution engine';runner.hidden=true;runner.tabIndex=-1;runner.setAttribute('aria-hidden','true');runner.src='/turtle/?embed=reference';
+    const runner=make('iframe','reference-engine');runner.title='Example execution engine';runner.hidden=true;runner.tabIndex=-1;runner.setAttribute('aria-hidden','true');runner.src='/turtle/workbench.html?embed=reference';
     runner.addEventListener('load',()=>updateRunner());detail.append(runner);
     const runnerButtons=make('div','reference-runner-actions');
     runnerButtons.append(action('Try in practice tab',()=>tryPractice(currentExample),'btn primary'),action('Expand example ↗',()=>expandExample()));detail.append(runnerButtons);
@@ -139,7 +139,7 @@
     const example=currentExample,dialog=make('dialog','reference-dialog');exampleDialog=dialog;
     const heading=make('div','reference-dialog-heading'),title=make('h2','',currentTopic.title+' · '+example.label);title.id='expandedExampleTitle';dialog.setAttribute('aria-labelledby',title.id);
     heading.append(title,action('Close',()=>dialog.close()));
-    const runner=make('iframe','reference-runner');runner.title='Interactive reference example';runner.src='/turtle/?embed=reference';
+    const runner=make('iframe','reference-runner');runner.title='Interactive reference example';runner.src='/turtle/workbench.html?embed=reference';
     runner.addEventListener('load',()=>{const win=runner.contentWindow;win.TurtleWorkbench.editor.setValue(example.code);win.TurtleWorkbench.editor.refresh();win.TraceTurtleEmbed.run();});
     const actions=make('div','reference-dialog-actions');
     actions.append(make('p','','Change the code and run it to experiment.'),action('▶ Run',()=>runner.contentWindow.TraceTurtleEmbed?.run(),'btn primary'),action('Stop',()=>runner.contentWindow.TraceTurtleEmbed?.stop()),action('Try in practice tab',()=>{tryPractice(example,runner.contentWindow.TurtleWorkbench?.editor.getValue()??example.code);dialog.close();}));
