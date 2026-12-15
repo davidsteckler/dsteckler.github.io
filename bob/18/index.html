@@ -1,0 +1,164 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="canonical" href="https://dsteckler.com/bob/18/"><meta name="description" content="Bob story 18: Zombie Bob eats the world."><meta name="theme-color" content="#f5f2e6"><title>bob. — the world is on the menu</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet"><style>
+  :root{
+    --bg:#f5f2e6; --ink:#2b4636; --ink-soft:#5e7466; --red:#b5533c;
+    --rule:#cfcbbb; --wool:#f8f5e7; --face:#ecdcc0; --sky:#dfe5d6;
+    --hill1:#c4cfaa; --hill2:#a9b98b; --cloud:#b8c9bb; --sun:#f2e4b0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Courier Prime",ui-monospace,monospace}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1060px;margin:0 auto;padding:28px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:18px}
+  .logo{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:44px;letter-spacing:-1px;line-height:1}
+  .nav{font-size:11px;color:var(--ink-soft);letter-spacing:.5px;display:flex;gap:18px}
+  .nav a:hover{color:var(--red)}
+  .nav .off{opacity:.35}
+  .tag{font-size:11px;letter-spacing:1.5px}
+  .tag::before{content:"• ";}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:56px}
+  .kicker{font-size:10px;letter-spacing:2px;color:var(--ink-soft)}
+  h1{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(44px,6vw,64px);line-height:1;letter-spacing:-1.5px;margin:18px 0 34px}
+  h1 .caret{color:var(--red);font-size:.45em;vertical-align:middle;margin-left:4px}
+  .poem p{margin:0;font-size:14px;line-height:1.75;opacity:0;transform:translateY(6px);transition:opacity .5s ease,transform .5s ease}
+  .poem p.on{opacity:1;transform:none}
+  .poem p.gap{margin-top:16px}
+  .poem p.end{font-weight:700}
+  .poem p.red{color:var(--red)}
+  .stage{width:100%;aspect-ratio:520/610;display:block}
+  .meta{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-soft);margin-top:14px}
+  .meta b{color:var(--ink)}
+  .player{display:flex;align-items:center;gap:14px;margin-top:20px}
+  .btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;font:inherit;font-size:12px;display:grid;place-items:center;flex:none}
+  input[type=range]{flex:1;accent-color:var(--ink);height:4px}
+  .time{font-size:10px;color:var(--ink-soft);width:34px;text-align:right}
+  .replay{background:none;border:0;color:var(--ink-soft);font:inherit;font-size:10px;cursor:pointer}
+  .note{font-size:10px;color:var(--ink-soft);margin-top:18px;min-height:14px}
+
+  /* ---------- scene ---------- */
+  svg *{transform-box:fill-box}
+  .rain{opacity:0;transition:opacity .8s}
+  .f-raining .rain{opacity:1}
+  .rain g{animation:fall .7s linear infinite}
+  @keyframes fall{from{transform:translate(0,-40px)}to{transform:translate(-8px,0)}}
+  .paused .rain g,.paused .tremble,.paused .shake,.paused .sweat{animation-play-state:paused}
+
+  .sheep-in{transform:translateY(30px);opacity:0;transition:transform .8s cubic-bezier(.2,.8,.3,1.2),opacity .6s;transform-origin:center bottom}
+  .f-sheep .sheep-in{transform:none;opacity:1}
+  .f-sheep.f-gone .sheep-in{transform:translateX(320px);opacity:0;transition:transform 1.1s cubic-bezier(.6,0,.4,1),opacity .9s .2s}
+  .eyes{transition:transform .35s ease}
+  .f-look .eyes{transform:translate(-5px,1px)}
+  .smile,.wobble{transition:opacity .25s}
+  .wobble{opacity:0}
+  .f-nervous .smile{opacity:0}
+  .f-nervous .wobble{opacity:1}
+  .sweat{opacity:0;transition:opacity .3s}
+  .f-nervous .sweat{opacity:1;animation:drip 1.6s ease-in infinite}
+  @keyframes drip{0%{transform:translateY(-4px)}70%{transform:translateY(10px)}100%{transform:translateY(10px)}}
+  .f-shaking .shake{animation:shake .12s linear infinite}
+  @keyframes shake{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+  .f-trembling .tremble{animation:tremble .07s linear infinite}
+  @keyframes tremble{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-2px,1px) rotate(-.6deg)}75%{transform:translate(2px,-1px) rotate(.6deg)}}
+  .wear{opacity:0;transform:translateY(-12px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.3,1.4)}
+  .f-bowtie .bowtie,.f-wolf .wolf,.f-hat .hat{opacity:1;transform:none}
+
+  .prop{opacity:0;transform:scale(.6) translateY(20px);transform-origin:center bottom;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.3,1.4)}
+  .dim{opacity:0;transition:opacity 2s}
+  .f-dim .dim{opacity:.22}
+  .f-fries .k-fries{opacity:1;transform:none}.f-safe .k-safe{opacity:1;transform:none}.f-salt .k-salt{opacity:1;transform:none}.f-speak .k-speak{opacity:1;transform:none}.f-think .k-think{opacity:1;transform:none}.k-salt{opacity:1;transform:translateX(-200px)}.f-salt .k-salt{transform:none}.f-large .k-fries{transform:scale(1.25)}
+
+  @media (max-width:760px){
+    main{grid-template-columns:1fr;gap:36px;margin-top:32px}
+    .nav{display:none}
+  }
+
+  a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:5px}
+  .art-column{position:sticky;top:24px;align-self:start}
+  .story-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--rule);margin-top:42px;padding:22px 0;font-size:12px}
+  .story-nav a:hover,.chapter-card:hover .chapter-name{color:var(--red)}
+  .chapter-shelf{border-top:1px solid var(--rule);padding:28px 0}.chapter-shelf h2{font:32px Newsreader,Georgia,serif;margin:0 0 8px}
+  .chapter-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:24px}.chapter-card{border:1px solid var(--rule);padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}.chapter-card[aria-current]{border-color:var(--ink)}.chapter-number{font-size:9px;letter-spacing:1px;color:var(--ink-soft)}.chapter-name{font:21px/1.1 Newsreader,Georgia,serif}
+  footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--rule);padding-top:22px;font-size:10px;color:var(--ink-soft)}
+  .skip{position:absolute;top:-100px;background:var(--bg);padding:12px}.skip:focus{top:0;z-index:10}
+  .poem p{opacity:1;transform:none}.js .poem p{opacity:0;transform:translateY(6px)}.js .poem p.on{opacity:1;transform:none}
+  @media(max-width:760px){.art-column{position:static}.chapter-grid{grid-template-columns:repeat(2,1fr)}.story-nav{font-size:11px}.story-nav .all-link{font-size:10px}.meta{gap:10px}.meta b{text-align:right}.player input{min-width:30px}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+  @media print{.player,.story-nav,.chapter-shelf,.skip,.nav{display:none}.poem p,.js .poem p{opacity:1!important;transform:none!important}.art-column{position:static}}
+</style><style>.poem p{font-size:15px;line-height:1.75}.poem p.red{font-weight:700;font-size:19px}.stage text{font-family:"Courier Prime",monospace}.player{flex-wrap:wrap}.time{width:40px}.read-all{border:0;background:none;color:var(--ink-soft);font:inherit;font-size:11px;text-decoration:underline;cursor:pointer}.js .poem p:not(.on){visibility:hidden}@media(max-width:760px){main{display:flex;flex-direction:column}.art-column{order:-1;position:static}.stage{max-height:55vh}}@media print{.js .poem p:not(.on){visibility:visible}}</style></head><body><a class="skip" href="#story">Skip to story</a><div class="wrap"><header><a class="logo" href="/bob/">bob.</a><div class="nav"><a href="/bob/17/">← 17</a><a href="#chapters">the whole story ↘</a></div><div class="tag">story 18 · resurrection</div></header><main><section id="story" aria-labelledby="story-title"><div class="kicker">STORY 18 / DECEMBER 15, 2026</div><h1 id="story-title">the world is now on the menu<span class="caret">&lt;</span></h1><div class="poem" id="poem"><p class="gap ">On Friday, Bob died.</p>
+<p class="gap ">He was blown up by TNT in what historians would later describe as a completely avoidable incident involving a hungry human and several questionable decisions.</p>
+<p class="gap ">Everyone celebrated. The world was finally safe.</p>
+<p class="gap ">Unfortunately, nobody checked whether Bob was actually dead.</p>
+<p class="gap ">On Tuesday morning, a green hand emerged from the dirt.</p>
+<p class="gap ">Then came another.</p>
+<p class="gap ">Then came Bob, looking absolutely disgusting and feeling absolutely phenomenal.</p>
+<p class="gap red">“I HAVE NEVER LOOKED BETTER.”</p>
+<p class="gap ">Bob had returned as a zombie. Somewhere between being exploded and crawling out of his grave, he had developed an alarming amount of self-confidence.</p>
+<p class="gap ">He looked at a nearby human.</p>
+<p class="gap ">The human screamed.</p>
+<p class="gap ">Bob smiled.</p>
+<p class="gap end">“Finally. The recognition I deserve.”</p>
+<p class="gap ">Bob was hungry. He ate a tree. Then a mailbox. Then an entire house, including the mortgage paperwork.</p>
+<p class="gap ">A police officer approached him.</p>
+<p class="gap ">“Sir, you need to stop eating public property.”</p>
+<p class="gap ">Bob ate the police car.</p>
+<p class="gap end">“Do you have any other suggestions?”</p>
+<p class="gap ">The officer retired immediately.</p>
+<p class="gap ">Within hours, governments around the world declared a state of emergency. Scientists gathered to study Bob. Military generals developed defensive strategies. World leaders held emergency meetings.</p>
+<p class="gap ">Bob ate the meeting room.</p>
+<p class="gap red">“THIS MEETING COULD HAVE BEEN AN EMAIL.”</p>
+<p class="gap ">By lunchtime, Bob had eaten Canada.</p>
+<p class="gap ">He described it as slightly cold and lacking seasoning.</p>
+<p class="gap ">By dinner, Bob had eaten Europe, three oceans, and a significant portion of the Earth's crust.</p>
+<p class="gap ">Someone asked Bob whether he was concerned about the environmental consequences.</p>
+<p class="gap red">“I AM THE ENVIRONMENT.”</p>
+<p class="gap ">NASA announced that the planet was in immediate danger.</p>
+<p class="gap ">Bob looked up at the moon.</p>
+<p class="gap end">“Is anyone finishing that?”</p>
+<p class="gap ">The remaining humans fled underground. Children whispered his name. Teachers stopped assigning homework because Bob had eaten Wednesday.</p>
+<p class="gap ">Thursday was looking questionable.</p>
+<p class="gap ">A scientist finally gathered the courage to ask Bob what his ultimate goal was.</p>
+<p class="gap ">World domination? Immortality? Revenge?</p>
+<p class="gap ">Bob stared at him.</p>
+<p class="gap end">“I'm just having a little snack. Why is everyone being so dramatic?”</p>
+<p class="gap ">He then ate Australia.</p>
+<p class="gap ">As the last remaining humans watched the sun disappear behind Bob's enormous green head, they realized that civilization was doomed.</p>
+<p class="gap ">Bob, meanwhile, was having the greatest Tuesday of his life.</p>
+<p class="gap ">He had no regrets.</p>
+<p class="gap ">He had no weaknesses.</p>
+<p class="gap ">He had absolutely no qualifications for the level of confidence he possessed.</p>
+<p class="gap ">And somewhere in the distance, the universe heard five terrifying words:</p>
+<p class="gap red end">“I COULD GO FOR SECONDS.”</p>
+<p class="gap ">To be continued, assuming there is anything left.</p></div></section><section class="art-column" aria-label="Animated illustration"><svg class="stage" id="stage" viewBox="0 0 520 610" role="img" aria-label="Zombie Bob rises from his grave, terrorizes a town, and eats Earth and the moon.">
+<defs><clipPath id="arch"><path d="M0 610V260A260 260 0 0 1 520 260V610Z"/></clipPath><radialGradient id="sky"><stop stop-color="#e3ebc8"/><stop offset="1" stop-color="#a4b59b"/></radialGradient><radialGradient id="space"><stop stop-color="#44594d"/><stop offset="1" stop-color="#192d2a"/></radialGradient><clipPath id="earthClip"><circle r="105"/></clipPath><mask id="bites"><rect x="-115" y="-115" width="230" height="230" fill="white"/><circle id="bite1" cx="80" cy="-75" r="0" fill="black"/><circle id="bite2" cx="96" cy="20" r="0" fill="black"/><circle id="bite3" cx="25" cy="96" r="0" fill="black"/></mask></defs>
+<g clip-path="url(#arch)">
+<rect width="520" height="610" fill="url(#sky)"/>
+<circle cx="410" cy="118" r="48" fill="#f2e4b0"/><path d="M0 363Q110 280 260 355T520 335V610H0Z" fill="#91a48a"/><path d="M0 475Q180 385 340 462T520 443V610H0Z" fill="#6c8868"/>
+<g id="town" opacity="0"><g fill="#e7d6ad" stroke="#304838" stroke-width="3"><path d="M25 456V367L84 321 143 367V456Z"/><path d="M20 368L84 312 148 368Z" fill="#a95d46"/><rect x="70" y="406" width="28" height="50" fill="#826a55"/><rect x="40" y="379" width="23" height="23" fill="#f7eccd"/><rect x="105" y="379" width="23" height="23" fill="#f7eccd"/></g><g id="tree"><rect x="180" y="377" width="12" height="84" fill="#816349"/><circle cx="186" cy="357" r="45" fill="#3f7752" stroke="#304838" stroke-width="3"/></g><g id="mail"><path d="M220 445v-50" stroke="#304838" stroke-width="7"/><rect x="199" y="375" width="48" height="28" rx="10" fill="#b7c6c0" stroke="#304838" stroke-width="3"/></g></g>
+<g id="grave"><ellipse cx="246" cy="492" rx="115" ry="27" fill="#4c624b"/><path d="M192 480V348a54 54 0 0 1 108 0V480Z" fill="#b8c0b5" stroke="#536b5b" stroke-width="4"/><text x="246" y="368" text-anchor="middle" font-family="Newsreader,Georgia,serif" font-size="34" fill="#304838">bob.</text><text x="246" y="395" text-anchor="middle" font-size="12" fill="#304838">17 stories.</text><text x="246" y="417" text-anchor="middle" font-size="12" fill="#304838">he tried.</text></g>
+<g id="hooves" opacity="0" fill="#739b56" stroke="#294c36" stroke-width="4"><path d="M201 502l-8-42q-1-15 10-17l5 18 5-20q11 0 9 15l-2 46Z"/><path d="M276 502l-8-48q-1-15 10-17l5 18 5-20q11 0 9 15l-2 52Z"/></g>
+<g id="human" opacity="0" stroke="#314437" stroke-width="4" stroke-linecap="round"><circle cx="0" cy="-56" r="15" fill="#e8c8a1"/><path d="M-15-42L-25-11 25-11 15-42Z" fill="#d5a264"/><path d="M-13-35L-35-55M13-35L35-55M-10-11L-20 25M10-11L24 25" fill="none"/><circle cx="-5" cy="-59" r="2" fill="#314437"/><circle cx="5" cy="-59" r="2" fill="#314437"/><ellipse cy="-48" rx="4" ry="5" fill="#314437"/></g>
+<g id="car" opacity="0" transform="translate(48 450)" stroke="#304838" stroke-width="3"><path d="M0 0v-25l22-8 18-26h64l25 27 22 8V0Z" fill="#e6e9d9"/><path d="M34-32l13-20h50l19 20Z" fill="#91adad"/><path d="M0-18h151" stroke="#527b92" stroke-width="10"/><rect x="62" y="-67" width="30" height="8" rx="3" fill="#b5533c"/><circle cx="28" cy="0" r="15" fill="#34423b"/><circle cx="122" cy="0" r="15" fill="#34423b"/></g>
+<g id="meeting" opacity="0" transform="translate(24 330)" stroke="#304838" stroke-width="3"><rect width="175" height="122" fill="#d5c8a2"/><path d="M-10 0L87-43 185 0Z" fill="#a95d46"/><g fill="#f1e8ce"><rect x="20" y="20" width="28" height="28"/><rect x="74" y="20" width="28" height="28"/><rect x="128" y="20" width="28" height="28"/></g><text x="88" y="88" text-anchor="middle" font-size="12" stroke="none" fill="#304838">EMERGENCY MEETING</text></g>
+<g id="cosmos" opacity="0"><rect width="520" height="610" fill="url(#space)"/><circle cx="29" cy="51" r="2" fill="#f2e4b0" opacity="0.25"/><circle cx="166" cy="140" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="303" cy="229" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="440" cy="318" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="57" cy="407" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="194" cy="496" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="331" cy="585" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="468" cy="64" r="2" fill="#f2e4b0" opacity="0.51"/><circle cx="85" cy="153" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="222" cy="242" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="359" cy="331" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="496" cy="420" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="113" cy="509" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="250" cy="598" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="387" cy="77" r="2" fill="#f2e4b0" opacity="0.77"/><circle cx="4" cy="166" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="141" cy="255" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="278" cy="344" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="415" cy="433" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="32" cy="522" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="169" cy="1" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="306" cy="90" r="2" fill="#f2e4b0" opacity="0.38"/><circle cx="443" cy="179" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="60" cy="268" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="197" cy="357" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="334" cy="446" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="471" cy="535" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="88" cy="14" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="225" cy="103" r="2" fill="#f2e4b0" opacity="0.64"/><circle cx="362" cy="192" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="499" cy="281" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="116" cy="370" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="253" cy="459" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="390" cy="548" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="7" cy="27" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="144" cy="116" r="2" fill="#f2e4b0" opacity="0.25"/><circle cx="281" cy="205" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="418" cy="294" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="35" cy="383" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="172" cy="472" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="309" cy="561" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="446" cy="40" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="63" cy="129" r="2" fill="#f2e4b0" opacity="0.51"/><circle cx="200" cy="218" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="337" cy="307" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="474" cy="396" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="91" cy="485" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="228" cy="574" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="365" cy="53" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="502" cy="142" r="2" fill="#f2e4b0" opacity="0.77"/><circle cx="119" cy="231" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="256" cy="320" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="393" cy="409" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="10" cy="498" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="147" cy="587" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="284" cy="66" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="421" cy="155" r="2" fill="#f2e4b0" opacity="0.38"/><circle cx="38" cy="244" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="175" cy="333" r="1" fill="#f2e4b0" opacity="0.64"/><circle cx="312" cy="422" r="1" fill="#f2e4b0" opacity="0.77"/><circle cx="449" cy="511" r="1" fill="#f2e4b0" opacity="0.25"/><circle cx="66" cy="600" r="1" fill="#f2e4b0" opacity="0.38"/><circle cx="203" cy="79" r="1" fill="#f2e4b0" opacity="0.51"/><circle cx="340" cy="168" r="2" fill="#f2e4b0" opacity="0.64"/><circle cx="477" cy="257" r="1" fill="#f2e4b0" opacity="0.77"/><g id="moon" transform="translate(410 130)"><circle r="39" fill="#e4d9ad"/><circle cx="-11" cy="-10" r="10" fill="#b9b7a0"/><circle cx="16" cy="12" r="7" fill="#b9b7a0"/></g><g id="earth" transform="translate(130 306)" mask="url(#bites)"><circle r="105" fill="#78aeb2" stroke="#e4eacb" stroke-width="3"/><g clip-path="url(#earthClip)" fill="#94b56e"><path d="M-90-65l32-33 34 11 14 21-17 17 11 19-17 13-14 28-16-14-8-29-25-6Z"/><path d="M-31 13l26 8 17 31-22 44-16-15-4-36-12-13Z"/><path d="M16-70l47-22 48 29-6 31-32 6-10 31-25-7-4-25-18-8-14-19Z"/><path d="M15-6l29 1 16 27-18 37-12-8-13-31Z"/><path d="M58 55l29-16 19 19-12 25-33-5Z"/></g><path d="M-92-34q30-11 64 0M24 21q34-12 65 0" fill="none" stroke="#e6f1e3" stroke-width="5" opacity=".55"/></g></g>
+<g id="bobActor" opacity="0"><g id="bobPose" stroke="#294c36" stroke-width="4" stroke-linejoin="round">
+<ellipse cx="0" cy="117" rx="93" ry="10" fill="#203c2c" opacity=".25" stroke="none"/><g fill="#456748"><rect x="-47" y="55" width="20" height="60" rx="5"/><rect x="28" y="55" width="20" height="60" rx="5"/></g>
+<g fill="#a5b981"><circle cx="-70" cy="0" r="42"/><circle cx="-30" cy="-36" r="44"/><circle cx="25" cy="-36" r="44"/><circle cx="66" cy="-4" r="42"/><circle cx="42" cy="36" r="42"/><circle cx="-18" cy="40" r="44"/><circle cx="-66" cy="34" r="38"/><ellipse cx="0" cy="5" rx="80" ry="50" stroke="none"/></g><path d="M-55-13l12 8 8-9 12 9M-42-18l-7 15M-32-16l-6 15" stroke="#657b50" fill="none" stroke-width="2.5"/><path d="M18 25l9-6 12 6" fill="none" stroke="#657b50" stroke-width="2"/>
+<g transform="translate(93 -35)"><ellipse cx="-35" cy="-3" rx="20" ry="9" fill="#759c58" transform="rotate(22 -35 -3)"/><ellipse cx="35" cy="-3" rx="20" ry="9" fill="#759c58" transform="rotate(-22 35 -3)"/><ellipse cy="8" rx="33" ry="40" fill="#86b76a"/><g fill="#a5b981"><circle cx="-20" cy="-28" r="14"/><circle cy="-36" r="16"/><circle cx="20" cy="-28" r="14"/></g><g fill="#f4e6a4" stroke-width="2"><circle cx="-12" cy="4" r="9"/><circle cx="13" cy="2" r="10"/></g><g fill="#294c36" stroke="none"><circle cx="-10" cy="5" r="4"/><circle cx="15" cy="3" r="4"/></g><path d="M-22-7l18 4M4-5l19-8" fill="none" stroke-width="3"/><path d="M-5 17l5 5 5-5" fill="none" stroke-width="2"/><g id="jaw"><path d="M-24 25Q0 40 24 23Q21 56 0 55Q-20 52-24 25Z" fill="#284332"/><path d="M-17 30l6 9 6-7 7 8 6-9 7 5 5-8" fill="#e5e3bc" stroke="none"/></g><path d="M-27 14l8 4-8 4" stroke="#456748" fill="none" stroke-width="2"/></g></g></g>
+<g id="crumbs" opacity="0" fill="#e8d7a3"><circle id="crumb0" r="2"/><circle id="crumb1" r="3"/><circle id="crumb2" r="4"/><circle id="crumb3" r="5"/><circle id="crumb4" r="2"/><circle id="crumb5" r="3"/><circle id="crumb6" r="4"/><circle id="crumb7" r="5"/><circle id="crumb8" r="2"/><circle id="crumb9" r="3"/><circle id="crumb10" r="4"/><circle id="crumb11" r="5"/><circle id="crumb12" r="2"/><circle id="crumb13" r="3"/></g>
+<g id="bubble" opacity="0"><rect x="32" y="185" width="456" height="75" rx="14" fill="#f5f2e6" stroke="#304838" stroke-width="3"/><path d="M330 259l30 22-7-22" fill="#f5f2e6" stroke="#304838" stroke-width="3"/><text id="speech" x="260" y="229" text-anchor="middle" fill="#304838" font-size="17" font-weight="bold"></text></g>
+<g id="headline"><rect x="25" y="548" width="470" height="43" rx="3" fill="#263e31" opacity=".94"/><text id="caption" x="260" y="575" fill="#f5f2e6" text-anchor="middle" font-size="14">BOB IS DEAD. PROBABLY.</text></g>
+</g></svg><div class="meta"><span>18 / the world is on the menu</span><b id="cue">&nbsp;</b></div><div class="player"><button class="btn" id="play" aria-label="Play">▶</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Story progress"><span class="time" id="time">0:00</span><button class="replay" id="replay">↺ replay</button><button class="read-all" id="read">read all</button></div><div class="note" id="note"></div></section></main><nav class="story-nav" aria-label="Story navigation"><a href="/bob/17/">← story 17</a><a href="#chapters">all chapters</a><span>to be continued...</span></nav><section class="chapter-shelf" id="chapters" aria-labelledby="chapters-title"><h2 id="chapters-title">the stories of bob.</h2><p style="font-size:16px;margin:20px 0"><a href="/bob/18/" style="text-decoration:underline">latest: story 18 — the world is on the menu</a></p><div class="chapter-grid"><a class="chapter-card" href="/bob/"><span class="chapter-number">STORY 01</span><span class="chapter-name">today was the day</span></a><a class="chapter-card" href="/bob2/"><span class="chapter-number">STORY 02</span><span class="chapter-name">the sweater</span></a><a class="chapter-card" href="/bob/3/"><span class="chapter-number">STORY 03</span><span class="chapter-name">the cookbook</span></a><a class="chapter-card" href="/bob/4/"><span class="chapter-number">STORY 04</span><span class="chapter-name">the barbecue</span></a><a class="chapter-card" href="/bob/5/"><span class="chapter-number">STORY 05</span><span class="chapter-name">the restaurant</span></a><a class="chapter-card" href="/bob/6/"><span class="chapter-number">STORY 06</span><span class="chapter-name">halloween</span></a><a class="chapter-card" href="/bob/7/"><span class="chapter-number">STORY 07</span><span class="chapter-name">shepherd&#x27;s pie</span></a><a class="chapter-card" href="/bob/8/"><span class="chapter-number">STORY 08</span><span class="chapter-name">the birthday</span></a><a class="chapter-card" href="/bob/9/"><span class="chapter-number">STORY 09</span><span class="chapter-name">the field trip</span></a><a class="chapter-card" href="/bob/10/"><span class="chapter-number">STORY 10</span><span class="chapter-name">the contract</span></a><a class="chapter-card" href="/bob/11/"><span class="chapter-number">STORY 11</span><span class="chapter-name">the witness</span></a><a class="chapter-card" href="/bob/12/"><span class="chapter-number">STORY 12</span><span class="chapter-name">the steamroller</span></a><a class="chapter-card" href="/bob/13/"><span class="chapter-number">STORY 13</span><span class="chapter-name">the bus drill</span></a><a class="chapter-card" href="/bob/14/"><span class="chapter-number">STORY 14</span><span class="chapter-name">the pizza</span></a><a class="chapter-card" href="/bob/15/"><span class="chapter-number">STORY 15</span><span class="chapter-name">thanksgiving</span></a><a class="chapter-card" href="/bob/16/"><span class="chapter-number">STORY 16</span><span class="chapter-name">december</span></a><a class="chapter-card" href="/bob/17/"><span class="chapter-number">STORY 17</span><span class="chapter-name">bob is dead</span></a><a class="chapter-card" href="/bob/18/" aria-current="page"><span class="chapter-number">STORY 18</span><span class="chapter-name">the world is on the menu</span></a></div></section><footer><a href="/">↖ dsteckler.com</a><span>bob is still hungry.</span></footer></div><script>
+const beats=[[0.5,0],[2.212121212121212,0],[10.287878787878789,0],[12.90909090909091,0],[15.833333333333334,1],[19.363636363636363,1],[20.863636363636363,2],[24.393939393939394,2],[26.40909090909091,2],[34.18181818181819,3],[36.50000000000001,3],[38.00000000000001,3],[39.50000000000001,3],[41.51515151515152,4],[47.469696969696976,5],[49.48484848484849,5],[52.409090909090914,5],[54.42424242424243,5],[56.74242424242425,5],[58.45454545454546,6],[66.83333333333334,6],[68.84848484848486,6],[71.46969696969698,7],[73.7878787878788,7],[77.01515151515153,8],[82.36363636363637,8],[86.1969696969697,8],[87.90909090909092,9],[91.13636363636365,9],[93.45454545454547,9],[95.16666666666669,10],[101.12121212121214,10],[102.83333333333336,10],[107.57575757575759,10],[109.28787878787881,10],[111.00000000000003,10],[115.13636363636367,11],[116.84848484848489,11],[123.40909090909095,11],[126.93939393939398,11],[128.65151515151518,11],[130.3636363636364,11],[134.50000000000003,12],[138.33333333333337,12],[140.34848484848487,12]],duration=145,$=id=>document.getElementById(id),lines=[...$("poem").children],reduced=matchMedia("(prefers-reduced-motion: reduce)");
+let t=0,playing=false,last=0,raf=0,shown=-1;const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-clamp(x))**3,op=(id,n)=>$(id).setAttribute("opacity",clamp(n)),tr=(id,s)=>$(id).setAttribute("transform",s);
+const labels=["BOB IS DEAD. PROBABLY.","UNEXPECTED GRAVE ACTIVITY","CONFIDENCE: 900%","LOCAL HUMAN REGRETS EVERYTHING","PROPERTY VALUES: ZERO","POLICE CAR: DELICIOUS","WORLD LEADERS PANIC","CANADA: NEEDS SALT","EUROPE: GONE","NASA: PLEASE STOP","WEDNESDAY HAS BEEN CANCELLED","EARTH: MOSTLY EATEN","THE UNIVERSE IS NEXT"];
+const phrases=["","","I HAVE NEVER LOOKED BETTER.","The recognition I deserve.","","Any other suggestions?","COULD HAVE BEEN AN EMAIL.","Needs seasoning.","I AM THE ENVIRONMENT.","Is anyone finishing that?","Just a little snack.","","I COULD GO FOR SECONDS."];
+function render(){let index=-1;for(let i=0;i<beats.length;i++){const on=t>=beats[i][0];lines[i].classList.toggle("on",on);if(on)index=i;}const scene=index<0?0:beats[index][1],first=beats.find(b=>b[1]===scene)[0],d=Math.max(0,t-first),lineD=index<0?0:t-beats[index][0],motion=reduced.matches?0:Math.sin(t*3),chomp=[4,5,6,7,8,11,12].includes(scene),bitePulse=chomp&&!reduced.matches?Math.max(0,Math.sin(t*8)):0;
+op("grave",scene<3?1:0);op("hooves",scene===1?ease(d/1.2):0);tr("hooves","translate(0 "+(25*(1-ease(d/1.2)))+")");op("bobActor",scene>=2?ease(scene===2?d/1.2:1):0);
+op("town",scene===4?1:0);op("tree",scene===4?1-ease((d-.8)/.8):0);op("mail",scene===4?1-ease((d-2)/.8):0);if(scene===4) $("town").setAttribute("opacity",1-ease((d-3.7)/1.1));
+op("human",[3,5,10].includes(scene)?1-ease((d-2)/2):0);tr("human","translate("+(112-80*ease((d-2)/2))+" 441) rotate("+motion*5+")");
+op("car",scene===5?1-ease((d-5)/1):0);op("meeting",scene===6?1-ease((d-5)/1):0);
+op("cosmos",scene>=7?1:0);op("earth",scene>=7?scene===12?0:scene===11?1-ease((d-2)/2):1:0);$("bite1").setAttribute("r",scene>=7?58*ease(scene===7?d/3:1):0);$("bite2").setAttribute("r",scene>=8?76*ease(scene===8?d/3:1):0);$("bite3").setAttribute("r",scene>=11?96*ease(d/2):0);op("moon",scene===12?1-ease(d/4):1);
+const scale=scene>=7?1.5:scene===2?1.15:1.04,x=scene>=7?300:scene===2?210:310,y=scene>=7?415:scene===2?430+75*(1-ease(d/1.2)):428;tr("bobActor","translate("+x+" "+(y+motion*3)+") scale("+(scale+bitePulse*.025)+")");tr("jaw","translate(0 "+bitePulse*7+")");op("crumbs",chomp?bitePulse:0);for(let i=0;i<14;i++){const a=i*2.399+t*2,r=12+65*bitePulse;const n=$("crumb"+i);n.setAttribute("cx",x+90+Math.cos(a)*r);n.setAttribute("cy",y+Math.sin(a)*r);}
+$("caption").textContent=labels[scene];$("speech").textContent=phrases[scene];op("bubble",phrases[scene]?ease(d/.5):0);$("cue").textContent=scene===12?"still hungry.":" ";$("scrub").value=Math.round(t/duration*1000);$("scrub").setAttribute("aria-valuetext",Math.round(t)+" of "+duration+" seconds");$("time").textContent=Math.floor(t/60)+":"+String(Math.floor(t)%60).padStart(2,"0");$("play").textContent=playing?"❚❚":"▶";$("play").setAttribute("aria-label",playing?"Pause":"Play");$("play").setAttribute("aria-pressed",String(playing));if(index!==shown){shown=index;if(playing&&index>=0&&innerWidth>760&&lines[index].getBoundingClientRect().bottom>innerHeight-80)lines[index].scrollIntoView({block:"center",behavior:reduced.matches?"instant":"smooth"});}}
+function pause(){playing=false;cancelAnimationFrame(raf);last=0;render()}function tick(now){if(!playing)return;if(last)t=Math.min(duration,t+(now-last)/1000);last=now;render();if(t>=duration){pause();return}raf=requestAnimationFrame(tick)}function start(){if(playing)return;if(t>=duration)t=0;playing=true;last=0;$("note").textContent="";render();raf=requestAnimationFrame(tick)}
+$("play").onclick=()=>playing?pause():start();$("replay").onclick=()=>{pause();t=0;start()};$("scrub").oninput=()=>{const next=Number($("scrub").value)/1000*duration;pause();t=next;render()};$("read").onclick=()=>{pause();t=duration;render();$("story").scrollIntoView({block:"start"})};document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});document.documentElement.classList.add("js");if(reduced.matches){t=duration;render();$("note").textContent="Motion is paused. Press play to watch."}else{render();setTimeout(()=>{if(!document.hidden&&t===0&&!playing)start()},400)}
+</script></body></html>
