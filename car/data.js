@@ -40,7 +40,7 @@ window.CAR_SYSTEMS = [
 ["Turbocharger","Uses exhaust energy to compress intake air.","Low boost, smoke, whistle, oil consumption.","Test boost leaks, wastegate/control and oil supply before condemning turbo.","Turbocharger"],
 ["Intercooler","Cools compressed intake air from a turbo or supercharger.","Boost leak, loss of power, oily hose joints.","Pressure-test intake charge plumbing and inspect cooler.","Intercooler"],
 ["Wastegate / boost actuator","Controls exhaust flow through turbo to regulate boost.","Overboost or underboost codes, poor power.","Compare desired vs actual boost and check actuator and plumbing.","Wastegate"],
-["Glow plugs (diesel)","Help cold-start combustion in diesel engines.","Hard cold starts, smoke, glow-plug warning.","Check current draw and controller; gasoline engines normally have spark plugs instead.","Glow_plug_(model_engine)"]
+["Glow plugs (diesel)","Help cold-start combustion in diesel engines.","Hard cold starts, smoke, glow-plug warning.","Check current draw and controller; gasoline engines normally have spark plugs instead.","Glow_plug_(diesel_engine)"]
 ]},
 {id:"cooling",name:"Cooling & lubrication",color:"#6ab4c7",intro:"Coolant circulates through the engine and radiator. Oil is pumped through bearings and other friction surfaces. Loss of either can rapidly destroy the engine.",flow:["Water pump","Engine passages","Thermostat","Radiator","Return to pump"],parts:[
 ["Radiator","Transfers coolant heat to outside air.","Coolant leak, overheating, blocked fins.","Cold-system pressure test; inspect airflow and temperature difference.","Radiator_(engine_cooling)"],
