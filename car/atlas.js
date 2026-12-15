@@ -1,0 +1,85 @@
+/* Interactive vehicle atlas. Original vector illustrations; common layouts, not factory drawings. */
+(()=>{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=(d,f='none',s='#7b979c',w=1.4)=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const R=(x,y,w,h,f='url(#atlasMetal)',s='#a4babb',r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="1.2"/>';
+const C=(x,y,r,f='url(#atlasMetal)',s='#a4babb')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="1.2"/>';
+const E=(x,y,rx,ry,f,s='none')=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" stroke="'+s+'"/>';
+const L=(x,y,X,Y,s='#829ca0',w=1.4)=>P('M'+x+' '+y+' L'+X+' '+Y,'none',s,w);
+const T=(x,y,t,c='#bacdca',size=10,a='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+size+'" text-anchor="'+a+'" font-family="Outfit,system-ui,sans-serif">'+esc(t)+'</text>';
+const rot=(x,y,d,s)=>'<g transform="rotate('+d+' '+x+' '+y+')">'+s+'</g>';
+const colors={engine:'#e4ad70',fuel:'#e2c074',cooling:'#7fc5e4',drive:'#b1addc',brakes:'#f0a091',steering:'#9dccb4',suspension:'#bbd19a',wheels:'#b7c9ce',electrical:'#f4d584',exhaust:'#c1aed8',hvac:'#8fd0e7',computer:'#a6bce8',body:'#a4b8bc',electric:'#80dab6'};
+const names={engine:'Engine',fuel:'Air & fuel',cooling:'Cooling',drive:'Drivetrain',brakes:'Brakes',steering:'Steering',suspension:'Suspension',wheels:'Wheels & tires',electrical:'12V electrical',exhaust:'Exhaust',hvac:'Climate control',computer:'Computers & sensors',body:'Body structure',electric:'High-voltage drive'};
+const defs='<defs><linearGradient id="atlasMetal" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#dce6e3"/><stop offset=".25" stop-color="#a5b7ba"/><stop offset=".55" stop-color="#4e676e"/><stop offset=".75" stop-color="#8ba1a2"/><stop offset="1" stop-color="#30474e"/></linearGradient><linearGradient id="atlasBody" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a5c1c7" stop-opacity=".45"/><stop offset=".5" stop-color="#557e89" stop-opacity=".15"/><stop offset="1" stop-color="#789da6" stop-opacity=".30"/></linearGradient><linearGradient id="atlasGlass" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#9cbdc4" stop-opacity=".29"/><stop offset="1" stop-color="#294952" stop-opacity=".15"/></linearGradient><linearGradient id="atlasCopper"><stop stop-color="#f0c690"/><stop offset=".55" stop-color="#a86c43"/><stop offset="1" stop-color="#e2b879"/></linearGradient><linearGradient id="atlasRed" x2="1" y2="1"><stop stop-color="#efad97"/><stop offset="1" stop-color="#9a494a"/></linearGradient><linearGradient id="atlasGreen" x2="1" y2="1"><stop stop-color="#a9d9ae"/><stop offset="1" stop-color="#387766"/></linearGradient><radialGradient id="atlasTire"><stop stop-color="#53666a"/><stop offset=".62" stop-color="#23353b"/><stop offset="1" stop-color="#0c191f"/></radialGradient><pattern id="atlasFins" width="5" height="6" patternUnits="userSpaceOnUse"><path d="M0 0 L5 3 L0 6" fill="none" stroke="#b9dae0" stroke-opacity=".8"/></pattern><pattern id="atlasGrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0 H0 V30" fill="none" stroke="#b2d7d6" stroke-opacity=".05"/></pattern><filter id="atlasBlur" x="-25%" y="-100%" width="150%" height="300%"><feGaussianBlur stdDeviation="9"/></filter></defs>';
+function tire(x,y,r){return C(x,y,r,'url(#atlasTire)','#6b858b')+C(x,y,r-6,'none','#435e63')+Array.from({length:36},(_,i)=>rot(x,y,i*10,L(x-4,y-r+1,x+3,y-r+6,'#53686b',1.7))).join('')+C(x,y,r*.68,'url(#atlasMetal)','#d0d9d6')+C(x,y,r*.58,'#263e44','#7e9599')+Array.from({length:5},(_,i)=>rot(x,y,i*72,P('M'+(x-5)+' '+(y-r*.18)+' L'+(x-12)+' '+(y-r*.57)+' H'+(x+12)+' L'+(x+5)+' '+(y-r*.18)+' Z','url(#atlasMetal)','#c4d0cc',1))).join('')+C(x,y,r*.22,'url(#atlasMetal)')+Array.from({length:5},(_,i)=>C(x+Math.cos(i*1.256)*r*.12,y+Math.sin(i*1.256)*r*.12,2.7,'#263e44','#d0d9d5')).join('')}
+const spring=(x,y,h,w=11)=>P('M'+x+' '+y+Array.from({length:12},(_,i)=>' L'+(x+(i%2?w:-w))+' '+(y+(i+1)*h/12)).join(''),'none','#b4cbb8',3.5);
+const engine=(x,y,w=100,h=72)=>'<g transform="translate('+x+' '+y+') scale('+w/100+' '+h/72+')">'+P('M7 15 L86 10 98 24 96 62 81 69 12 69 3 53 Z','url(#atlasMetal)','#b2c4c1',1.6)+R(13,6,70,17,'#52686d','#bdcac5',3)+R(10,25,80,29,'#334d55','#829c9e',3)+Array.from({length:4},(_,i)=>R(15+i*18,28,13,22,'url(#atlasCopper)','#e4c08e',2)+L(21+i*18,30,21+i*18,48,'#70482e',2)).join('')+R(17,55,68,10,'url(#atlasMetal)')+C(91,49,11,'#3e555b','#b6c8c2')+C(91,49,5,'url(#atlasCopper)')+'</g>';
+const radiator=(x,y,w,h)=>R(x,y,w,h,'#335d6b','#9fc9ce',4)+R(x+4,y+4,w-8,h-8,'url(#atlasFins)','#80adb8',1)+R(x+2,y-2,w-4,5,'url(#atlasMetal)');
+const battery=(x,y,w=55,h=35)=>R(x,y,w,h,'#3b5154','#a9bcb7',4)+R(x+5,y+5,w-10,7,'#6b7f7d','none',1)+R(x+7,y-5,10,6,'url(#atlasCopper)')+R(x+w-17,y-5,10,6,'url(#atlasMetal)')+T(x+12,y+25,'+','#f1c47c',13)+T(x+w-12,y+25,'−','#d0dbd4',13);
+const gearbox=(x,y,w=82,h=52)=>'<g transform="translate('+x+' '+y+') scale('+w/82+' '+h/52+')">'+P('M0 2 Q15 -4 29 8 L73 14 82 26 74 39 27 47 Q13 55 0 49 Z','url(#atlasMetal)','#b6c9c5',1.4)+[12,24,38,50,63].map((a,i)=>L(a,10+i*2,a,45-i*2,'#4b646b',2.3)).join('')+C(18,25,13,'#3f565c','#a8bcb8')+C(18,25,6,'url(#atlasCopper)')+'</g>';
+const motor=(x,y)=>R(x,y,83,48,'url(#atlasMetal)')+Array.from({length:9},(_,i)=>L(x+9+i*8,y+5,x+9+i*8,y+43,'#536d72',2)).join('')+E(x+80,y+24,10,22,'#6d9796','#a7c5bc');
+const tank=(x,y,w,h)=>P('M'+x+' '+(y+7)+' Q'+(x+5)+' '+y+' '+(x+15)+' '+y+' H'+(x+w-10)+' L'+(x+w)+' '+(y+13)+' V'+(y+h-5)+' Q'+(x+w-3)+' '+(y+h)+' '+(x+w-15)+' '+(y+h)+' H'+(x+8)+' L'+x+' '+(y+h-10)+' Z','#7d7250','#d1c096',1.4)+L(x+10,y+8,x+w-12,y+8,'#b9ae88',1);
+function draw(view,selected){let out=defs,items=[],anchors=[];const ev=view==='ev';
+const add=(id,shape,anchor)=>{items.push({id,shape});if(anchor)anchors.push({id,...anchor})};
+const grp=(id,h)=>'<g class="atlas-component '+(id===selected?'atlas-active':'')+'" data-system="'+id+'" role="button" tabindex="0" aria-label="'+esc(names[id])+'" aria-pressed="'+(id===selected)+'"><title>'+esc(names[id])+'</title>'+h+'</g>';
+const halo=(id,x,y)=>C(x,y,13,'#0c222a',colors[id])+C(x,y,4,colors[id],'none');
+out+=R(0,0,1000,390,'#152b34','none',0)+R(0,0,1000,390,'url(#atlasGrid)','none',0);
+if(view==='side'||ev){
+out+=E(497,312,422,15,'#07181f').replace('<ellipse','<ellipse filter="url(#atlasBlur)" opacity=".8"');
+const shell='M67 248 Q60 219 77 188 Q86 171 112 167 L227 148 Q275 89 345 66 Q369 58 406 58 H543 Q580 60 613 84 L704 145 840 165 Q883 173 904 202 L923 239 915 268 H835 Q824 208 762 208 Q701 208 689 268 H312 Q300 208 239 208 Q177 208 164 268 H88 Z';
+out+=P(shell,'url(#atlasBody)','#a6bec3',2.2)+P('M228 148 Q286 83 345 71 Q364 65 398 65 H542 Q577 65 605 88 L683 145 H228 Z','url(#atlasGlass)','#87a9b0',1.3)+P('M381 71 L367 145 M543 71 L570 145 M370 148 V264 M575 148 V264 M686 149 L688 236','none','#8ba9ae',1.1);
+out+=P('M91 186 L227 158 H704 L844 177 M94 254 H163 M313 258 H688 M836 258 H911','none','#b8ced0',1.3)+P('M90 173 L137 174 124 190 79 194 Z','#a8c7cb','#d4e2df')+P('M859 177 L889 185 901 204 873 200 Z','url(#atlasRed)','#efb0a0');
+out+=P('M390 147 L419 147 418 170 397 169 393 194 427 211 H372 V198 H391 Z M580 145 L607 145 611 174 591 173 587 193 628 211 H557 V198 H580 Z','#5e7e85','#89a8ab',1.4)+R(340,165,31,8,'#a2b6b6','none',3)+R(580,165,31,8,'#a2b6b6','none',3);
+add('body',P('M88 253 H164 M310 260 H689 M836 260 H911 M227 148 Q285 85 345 66 H543 Q580 60 613 84 L704 145','none','#96afb4',4),{x:507,y:67,lx:520,ly:27});
+add('wheels',tire(239,273,58)+tire(762,273,58),{x:762,y:285,lx:868,ly:355});
+add('suspension',[239,762].map(x=>R(x-5,163,10,68,'url(#atlasMetal)')+spring(x,169,48)+P('M'+(x-29)+' 242 L'+x+' 254 L'+(x+36)+' 238','none','#a8c2a6',5)).join(''),{x:762,y:188,lx:839,ly:121});
+add('brakes',[239,762].map(x=>C(x,273,28,'#8fa3a5','#b9cccb')+C(x,273,22,'none','#51696d')+P('M'+(x+18)+' 253 Q'+(x+38)+' 257 '+(x+38)+' 273 Q'+(x+38)+' 290 '+(x+18)+' 293 L'+(x+13)+' 284 V262 Z','url(#atlasRed)','#e8b5a3',1.3)+C(x,273,8,'url(#atlasMetal)')).join(''),{x:258,y:273,lx:183,ly:355});
+if(!ev){
+add('engine',engine(132,173,113,83),{x:185,y:202,lx:143,ly:73});
+add('fuel',R(121,145,69,21,'#867655','#c5b68d',6)+P('M189 155 H212 L225 178','none','#d7c08c',8)+tank(657,232,86,31)+P('M657 247 H307 V170 H210','none','#b9a369',2.2),{x:694,y:246,lx:684,ly:355});
+add('drive',gearbox(243,215,83,47)+P('M326 245 H723 L753 268','none','#a8a7cb',7)+C(751,264,15,'url(#atlasMetal)','#b7b5d2'),{x:291,y:238,lx:330,ly:355});
+add('exhaust',P('M193 247 L222 294 H345 M430 294 H711 L743 303 H893','none','#a7a5b2',7)+R(345,284,85,19,'url(#atlasMetal)','#b3b0c9',8)+R(802,291,66,21,'url(#atlasMetal)','#b3b0c9',8),{x:387,y:294,lx:482,ly:355});
+}else{
+add('electric',R(316,224,368,39,'#38695d','#a3d9b8',5)+Array.from({length:16},(_,i)=>R(322+i*22,230,19,27,'url(#atlasGreen)','#a1c9b2',2)).join('')+motor(151,190)+motor(702,218)+P('M233 214 H315 V243 H680 V237 H702','none','#efb16f',4),{x:503,y:244,lx:501,ly:355});
+add('drive',gearbox(235,217,64,37),{x:267,y:234,lx:321,ly:355});
+}
+add('cooling',radiator(92,180,28,66)+P('M120 187 L132 190 M120 239 L135 243','none','#76c3de',4),{x:107,y:215,lx:40,ly:129});
+add('electrical',battery(266,165,52,33),{x:289,y:179,lx:307,ly:28});
+add('hvac',R(326,176,50,44,'#385e70','#8abcc9',6)+R(332,182,38,30,'url(#atlasFins)','#8dbbc5'),{x:351,y:197,lx:407,ly:113});
+add('computer',R(455,205,62,27,'#4a6674','#a5c3d5',4)+Array.from({length:8},(_,i)=>L(459+i*7,208,459+i*7,229,'#8ca9b9',1)).join(''),{x:486,y:218,lx:560,ly:137});
+add('steering',P('M239 256 H290 L341 161','none','#a9c9b9',4)+C(345,154,15,'none','#abc9bd')+L(345,141,345,165,'#abc9bd',2)+L(331,154,359,154,'#abc9bd',2),{x:330,y:181,lx:230,ly:113});
+out+=L(70,333,920,333,'#627d84',1)+T(70,348,'FRONT','#91aeb1',10,'start')+T(920,348,'REAR','#91aeb1',10,'end');
+}else if(view==='top'){
+out+=P('M91 90 Q63 105 63 145 V245 Q63 290 102 301 H887 Q930 295 930 250 V140 Q930 98 892 90 Z','url(#atlasBody)','#9bb6bc',2)+P('M312 106 H675 V286 H312 Z','#38545d','#6e9098')+P('M329 120 H657 V272 H329 Z','url(#atlasGlass)','#8da9af')+P('M362 107 V284 M622 107 V284','none','#8da9af',1.3);
+for(const x of [199,801])for(const y of [91,298])out+=R(x-29,y-25,58,50,'url(#atlasTire)','#8ba3a7',9);
+add('body',P('M93 90 H887 M93 301 H887 M312 106 H675 V286 H312 Z','none','#9cb9bc',3),{x:490,y:106,lx:490,ly:31});
+add('wheels',[199,801].flatMap(x=>[91,298].map(y=>R(x-28,y-23,56,46,'url(#atlasTire)','#8fa5aa',8)+Array.from({length:5},(_,i)=>L(x-20+i*10,y-20,x-20+i*10,y+20,'#5c7379',2)).join(''))).join(''),{x:801,y:298,lx:868,ly:356});
+add('suspension',[199,801].flatMap(x=>[91,298].map(y=>P('M'+x+' '+y+' L'+(x+(x<400?62:-62))+' '+(y<150?142:247)+' L'+x+' '+(y<150?120:270),'none','#a8c3aa',4))).join(''),{x:795,y:125,lx:837,ly:35});
+add('brakes',[199,801].flatMap(x=>[120,269].map(y=>R(x-19,y-7,38,14,'url(#atlasRed)','#e3b4a2',3))).join(''),{x:199,y:269,lx:155,ly:356});
+add('engine',engine(120,149,130,98),{x:184,y:195,lx:122,ly:35});
+add('cooling',radiator(78,131,25,128),{x:91,y:193,lx:25,ly:60});
+add('drive',gearbox(248,168,90,54)+P('M338 194 H800 M199 120 V149 M199 247 V269 M800 120 V269','none','#aaa8c8',7)+C(800,194,25,'url(#atlasMetal)','#b8b5d4'),{x:496,y:194,lx:540,ly:356});
+add('steering',R(175,132,118,11,'url(#atlasMetal)')+L(293,137,337,108,'#a8c8b9',5),{x:256,y:137,lx:258,ly:35});
+add('fuel',tank(692,149,85,92)+P('M692 170 H338 V154 H230','none','#d0b879',3),{x:732,y:195,lx:700,ly:35});
+add('exhaust',P('M218 245 H330 V278 H850','none','#c1b3c9',6)+R(401,266,93,25,'url(#atlasMetal)','#beb1cd',9)+R(839,266,65,25,'url(#atlasMetal)','#beb1cd',7),{x:447,y:279,lx:417,ly:356});
+add('electrical',battery(258,96,53,30),{x:283,y:111,lx:365,ly:35});
+add('hvac',R(345,136,67,39,'#476d7b','#87c3d3',6)+R(353,143,51,25,'url(#atlasFins)','#8fc4cb'),{x:378,y:155,lx:375,ly:73});
+add('computer',R(533,131,65,32,'#526d7a','#a8c6d5',4),{x:565,y:145,lx:605,ly:73});
+}else{
+out+=P('M103 64 Q72 64 72 92 V302 Q72 324 101 324 H897 Q928 324 928 302 V92 Q928 64 897 64 Z','url(#atlasBody)','#9ebac0',2)+R(91,81,818,225,'#253f48','#7c9ba0',10)+P('M107 99 H890 M107 285 H890','none','#aac0be',4);
+add('body',P('M103 64 H897 Q928 64 928 92 V302 Q928 324 897 324 H101 Q72 324 72 302 V92 Q72 64 103 64 Z','none','#9cb6bb',4),{x:500,y:64,lx:500,ly:24});
+add('engine',engine(354,111,270,158),{x:488,y:187,lx:474,ly:356});
+add('cooling',radiator(282,272,436,18)+C(315,121,30,'#79b5bf','#c6e1df')+R(303,83,24,10,'url(#atlasMetal)')+P('M315 151 V280 H354 M624 254 H695 V280','none','#72bddd',5),{x:316,y:120,lx:320,ly:24});
+add('electrical',battery(127,104,115,75)+R(133,199,90,45,'#465d62','#a2b8b5',6)+Array.from({length:10},(_,i)=>R(141+(i%5)*15,207+Math.floor(i/5)*14,10,9,'url(#atlasCopper)','#cabb9a',2)).join('')+C(646,241,25,'url(#atlasMetal)')+C(646,241,12,'url(#atlasCopper)'),{x:182,y:142,lx:177,ly:24});
+add('fuel',R(719,101,152,68,'#756b4e','#d3c18f',7)+Array.from({length:9},(_,i)=>L(731+i*15,112,731+i*15,157,'#c3b487',2)).join('')+P('M719 139 H655 L623 163','none','#b5a475',14),{x:795,y:133,lx:790,ly:24});
+add('brakes',C(796,208,32,'url(#atlasRed)','#d8b5a6')+R(776,188,72,30,'url(#atlasMetal)')+R(801,173,38,19,'#b0c9c8'),{x:801,y:204,lx:890,ly:356});
+add('computer',R(747,251,108,33,'#4a6473','#a2bbce',5)+Array.from({length:12},(_,i)=>L(754+i*8,257,754+i*8,278,'#7897ac',1.5)).join(''),{x:799,y:267,lx:725,ly:356});
+add('steering',R(118,261,125,15,'url(#atlasMetal)')+L(118,268,99,248,'#adcbc0',4)+L(243,268,265,248,'#adcbc0',4),{x:183,y:269,lx:170,ly:356});
+}
+out+=items.filter(o=>o.id!==selected).map(o=>grp(o.id,o.shape)).join('')+items.filter(o=>o.id===selected).map(o=>grp(o.id,o.shape)).join('');
+for(const {id,x,y,lx,ly} of anchors){const active=id===selected,w=Math.max(69,names[id].length*6.7+23),left=Math.max(4,Math.min(996-w,lx-w/2)),mid=left+w/2,above=ly<y,edge=ly+(above?13:-13);
+out+='<g class="atlas-callout '+(active?'atlas-callout-active':'')+'" data-system="'+id+'" role="button" tabindex="0" aria-label="'+esc(names[id])+'" aria-pressed="'+active+'">'+P('M'+x+' '+y+' L'+x+' '+(y+(edge-y)*.5)+' L'+mid+' '+edge,'none',active?colors[id]:'#72949b',active?2:1)+halo(id,x,y)+R(left,ly-12,w,25,active?'#d5e7dc':'#1b3943',active?colors[id]:'#537780',5)+C(left+10,ly,3,colors[id],'none')+T(mid+4,ly+4,names[id],active?'#1d3739':'#d7e3df',11)+'</g>'}
+return {svg:out,visible:[...new Set(items.map(x=>x.id))]};
+}
+window.CAR_ATLAS={draw,names,colors};
+})();
