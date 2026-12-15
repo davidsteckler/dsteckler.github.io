@@ -56,21 +56,22 @@ for(const x of [199,801])for(const y of [91,298])out+=R(x-29,y-25,58,50,'url(#at
 add('body',P('M93 90 H887 M93 301 H887 M312 106 H675 V286 H312 Z','none','#9cb9bc',3),{x:490,y:106,lx:490,ly:31});
 add('wheels',[199,801].flatMap(x=>[91,298].map(y=>R(x-28,y-23,56,46,'url(#atlasTire)','#8fa5aa',8)+Array.from({length:5},(_,i)=>L(x-20+i*10,y-20,x-20+i*10,y+20,'#5c7379',2)).join(''))).join(''),{x:801,y:298,lx:868,ly:356});
 add('suspension',[199,801].flatMap(x=>[91,298].map(y=>P('M'+x+' '+y+' L'+(x+(x<400?62:-62))+' '+(y<150?142:247)+' L'+x+' '+(y<150?120:270),'none','#a8c3aa',4))).join(''),{x:795,y:125,lx:837,ly:35});
-add('brakes',[199,801].flatMap(x=>[120,269].map(y=>R(x-19,y-7,38,14,'url(#atlasRed)','#e3b4a2',3))).join(''),{x:199,y:269,lx:155,ly:356});
-add('engine',engine(120,149,130,98),{x:184,y:195,lx:122,ly:35});
+add('brakes',R(286,117,22,13,'url(#atlasRed)','#e3b4a2')+P('M297 130 V139 H199 V120 M297 139 V261 H199 M297 261 H801 V269 M801 261 V120','none','#d39a90',2)+[199,801].flatMap(x=>[120,269].map(y=>R(x-19,y-7,38,14,'url(#atlasRed)','#e3b4a2',3))).join(''),{x:199,y:269,lx:155,ly:356});
+add('engine','<g transform="translate(225 124) rotate(90)">'+engine(0,0,108,83)+'</g>',{x:183,y:175,lx:122,ly:35});
 add('cooling',radiator(78,131,25,128),{x:91,y:193,lx:25,ly:60});
-add('drive',gearbox(245,165,72,54)+C(231,194,17,'url(#atlasMetal)','#b8b5d2')+P('M231 194 L199 120 M231 194 L199 269','none','#aaa8c8',7),{x:272,y:194,lx:540,ly:356});
-add('steering',R(175,132,118,11,'url(#atlasMetal)')+L(293,137,337,108,'#a8c8b9',5),{x:256,y:137,lx:258,ly:35});
+add('drive',gearbox(158,232,78,37)+C(199,248,13,'url(#atlasMetal)','#b8b5d2')+P('M199 248 V120 M199 248 V269','none','#aaa8c8',6),{x:199,y:248,lx:540,ly:356});
+add('steering',R(256,135,12,120,'url(#atlasMetal)')+P('M262 135 L199 120 M262 255 L199 269 M262 154 L331 108','none','#a8c8b9',4),{x:262,y:190,lx:258,ly:35});
 add('fuel',tank(692,149,85,92)+P('M692 170 H338 V154 H230','none','#d0b879',3),{x:732,y:195,lx:700,ly:35});
 add('exhaust',P('M218 245 H330 V278 H850','none','#c1b3c9',6)+R(401,266,93,25,'url(#atlasMetal)','#beb1cd',9)+R(839,266,65,25,'url(#atlasMetal)','#beb1cd',7),{x:447,y:279,lx:417,ly:356});
 add('electrical',battery(258,96,53,30),{x:283,y:111,lx:365,ly:35});
-add('hvac',R(345,136,67,39,'#476d7b','#87c3d3',6)+R(353,143,51,25,'url(#atlasFins)','#8fc4cb'),{x:378,y:155,lx:375,ly:73});
+add('hvac',radiator(66,132,9,125)+C(138,235,14,'url(#atlasMetal)','#8fc4cb')+R(320,136,67,39,'#476d7b','#87c3d3',6)+R(328,143,51,25,'url(#atlasFins)','#8fc4cb')+P('M70 139 H115 V235 H138 M138 235 H310 V155 H320 M387 155 V184 H310 V235','none','#8fd0e7',2.5),{x:351,y:155,lx:375,ly:73});
 add('computer',R(268,234,39,26,'#526d7a','#a8c6d5',4)+R(482,182,30,22,'#526d7a','#a8c6d5',4),{x:288,y:247,lx:605,ly:73});out+=T(25,331,'← FRONT','#d7e5de',13,'start')+T(975,331,'REAR →','#d7e5de',13,'end')+T(188,105,'ENGINE BAY','#b6ceca',11);
 }else{
 out+=P('M103 64 Q72 64 72 92 V302 Q72 324 101 324 H897 Q928 324 928 302 V92 Q928 64 897 64 Z','url(#atlasBody)','#9ebac0',2)+R(91,81,818,225,'#253f48','#7c9ba0',10)+P('M107 99 H890 M107 285 H890','none','#aac0be',4);
 out+=T(500,52,'FIREWALL / CABIN SIDE','#c5d9d3',12)+T(500,317,'FRONT BUMPER / GRILLE ↓','#d5e4dd',12);
 add('body',P('M103 64 H897 Q928 64 928 92 V302 Q928 324 897 324 H101 Q72 324 72 302 V92 Q72 64 103 64 Z','none','#9cb6bb',4),{x:500,y:64,lx:500,ly:24});
-add('engine',engine(354,111,270,158),{x:488,y:187,lx:474,ly:356});
+add('engine',engine(354,111,235,158),{x:470,y:187,lx:474,ly:356});
+add('drive',gearbox(589,164,106,75)+C(642,211,18,'url(#atlasMetal)','#b8b5d2')+P('M642 211 H879 M642 211 H104','none','#aaa8c8',6),{x:642,y:211,lx:690,ly:356});
 add('cooling',radiator(282,272,436,18)+C(315,121,30,'#79b5bf','#c6e1df')+R(303,83,24,10,'url(#atlasMetal)')+P('M315 151 V280 H354 M624 254 H695 V280','none','#72bddd',5),{x:316,y:120,lx:320,ly:24});
 add('electrical',battery(127,104,115,75)+R(133,199,90,45,'#465d62','#a2b8b5',6)+Array.from({length:10},(_,i)=>R(141+(i%5)*15,207+Math.floor(i/5)*14,10,9,'url(#atlasCopper)','#cabb9a',2)).join('')+C(646,241,25,'url(#atlasMetal)')+C(646,241,12,'url(#atlasCopper)'),{x:182,y:142,lx:177,ly:24});
 add('fuel',R(719,101,152,68,'#756b4e','#d3c18f',7)+Array.from({length:9},(_,i)=>L(731+i*15,112,731+i*15,157,'#c3b487',2)).join('')+P('M719 139 H655 L623 163','none','#b5a475',14),{x:795,y:133,lx:790,ly:24});
