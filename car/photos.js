@@ -36,7 +36,7 @@ const specific={
 'Traction battery pack':'Tesla Roadster Sport battery pack rear.jpg'
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const plain=s=>{const d=document.createElement('div');d.innerHTML=String(s??'');return d.textContent.trim()};
+const plain=s=>{const d=new DOMParser().parseFromString(String(s??''),'text/html');return d.body.textContent.trim()};
 const commons=file=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replace(/ /g,'_'));
 const commonsSearch=q=>'https://commons.wikimedia.org/w/index.php?search='+encodeURIComponent(q)+'&title=Special:MediaSearch&type=image';
 const cache=new Map();let requestId=0;
