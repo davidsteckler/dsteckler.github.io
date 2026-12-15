@@ -267,17 +267,62 @@ rec('floor',328,216,P('M186 218 H454 V199 H186 V218 M186 218 H170 V157 H152')+R(
 rec('engine',502,153,R(475,137,82,37)+C(488,153,10)+C(514,153,13)+C(541,153,8)+T(516,126,'HYBRID INSET'),'In certain hybrid transaxles beside combustion engine; shown in separate inset, not required on pure EVs.'),
 rec('floor',324,179,P('M156 123 H178 V179 H467 V155 H475')+P('M178 179 H467 V234 H178 Z'),'Monitoring circuitry spans battery, orange high-voltage wiring and connectors; interlock opens contactors on faults.')
 ]);
-const zoneLabels={engine:'Engine bay / powertrain',nose:'Front bumper / radiator area',dash:'Dashboard / firewall',cabin:'Passenger compartment',floor:'Underbody / center floor',rear:'Rear floor / fuel tank area',frontwheel:'Front wheel / axle area',rearwheel:'Rear wheel / axle area'};
-const zoneBoxes={engine:[47,71,92,50],nose:[19,76,35,48],dash:[145,57,35,62],cabin:[177,40,115,82],floor:[133,113,176,27],rear:[298,78,84,49],frontwheel:[74,105,46,55],rearwheel:[318,105,46,55]};
+
+/* Shared locations and drivetrain alternatives. The primary locator is front-engine FWD. */
+const setZones=(id,indices,zone)=>indices.forEach(i=>diagrams[id].entries[i].zone=zone);
+setZones('brakes',[0,1,2,3,8],'bothwheels');
+setZones('brakes',[4,5,6],'frontdash');
+setZones('steering',[7,8,10],'bothwheels');
+setZones('suspension',[1,2,4,5,6,7,8,9,12],'bothwheels');
+setZones('wheels',[0,1,2,3,4,5,6,7,8,9,11],'bothwheels');
+setZones('drive',[9,12,13,14],'driven');
+setZones('drive',[15],'bothwheels');
+setZones('drive',[5],'frontdash');
+setZones('exhaust',[1,2,4],'frontfloor');
+setZones('hvac',[10],'frontdash');
+setZones('electrical',[8,11],'whole');
+setZones('electrical',[6,7],'frontdash');
+setZones('computer',[2,8],'whole');
+setZones('computer',[11],'frontdash');
+setZones('computer',[12],'frontrear');
+setZones('body',[0,3,5,11],'whole');
+setZones('body',[1,2,8],'frontrear');
+setZones('electric',[2,3,4,8],'enginewheels');
+setZones('electric',[6,11],'whole');
+setZones('fuel',[7],'rearengine');
+setZones('fuel',[8],'rearengine');
+setZones('cooling',[4,6],'noseengine');
+setZones('suspension',[13],'bothwheels');
+const drive=diagrams.drive;
+drive.title='Longitudinal RWD/AWD example · separate FWD illustration below';
+const fwdBase=R(108,71,423,164,12)+T(320,56,'FRONT AXLE · VIEW FROM ABOVE')+R(220,105,122,96,6)+T(281,151,'TRANSVERSE')+T(281,165,'ENGINE')+R(344,105,93,96,7)+T(390,127,'TRANSAXLE')+R(48,108,45,90,6)+R(547,108,45,90,6)+T(71,221,'LEFT WHEEL')+T(570,221,'RIGHT WHEEL')+L(93,153,344,153)+L(437,153,547,153)+T(320,269,'FRONT BUMPER ↓');
+const fwdSpecific={
+9:[391,153,C(391,153,26)+C(391,153,13)+L(365,153,417,153),'Built into the front transaxle under the hood on a typical front-wheel-drive car. A rear-wheel-drive car has a separate rear differential; AWD may have both.'],
+12:[177,153,L(93,153,365,153)+L(417,153,547,153)+C(107,153,10)+C(531,153,10),'Front CV axles run sideways from the transaxle to the front wheel hubs. Independent rear driven axles may also have CV joints.'],
+13:[107,153,R(97,142,28,22)+R(515,142,28,22)+R(335,143,23,20)+R(431,143,23,20),'Flexible rubber bellows around the inner and outer CV joints on driven axles. On a FWD car, look behind the front wheels and beside the transaxle.'],
+14:[344,153,R(340,141,8,24)+R(433,141,8,24),'At the transaxle or differential housing openings where the axle shafts exit; retains gear or transmission fluid.'],
+15:[71,153,C(71,153,17)+C(71,153,8)+C(570,153,17)+C(570,153,8),'At the center of every wheel, between the wheel mounting flange and knuckle or rear wheel carrier. Front hubs may connect to CV axles.']
+};
+Object.entries(fwdSpecific).forEach(([i,[x,y,shape,where]])=>{Object.assign(drive.entries[i],{x,y,shape,where,customBase:fwdBase,customTitle:'Front-wheel-drive transaxle and wheel hubs · top view'});});
+drive.entries[11].where='Runs lengthwise underneath RWD/AWD vehicles between transmission/transfer case and rear differential. A conventional front-wheel-drive car has no longitudinal rear driveshaft.';
+drive.entries[10].where='Only on applicable AWD/4WD layouts. Often attached to the front transaxle or transmission, or located as an AWD coupling near the rear differential; not present on ordinary FWD cars.';
+diagrams.fuel.entries[7].where='Often integrated with the fuel pump module inside the rear fuel tank. Some vehicles use a separate inline filter under the body or in the engine bay.';
+diagrams.brakes.entries[4].where='Under the hood at the firewall, commonly mounted to the brake booster directly ahead of the driver brake pedal.';
+diagrams.hvac.entries[0].where='Under the hood, typically low on the engine at the accessory belt on a combustion car. Electric compressors may be mounted elsewhere under the hood.';
+diagrams.hvac.entries[1].where='Immediately behind the front grille, generally ahead of the engine radiator in the airflow.';
+diagrams.hvac.entries[3].where='Inside the HVAC case behind the dashboard, on the cabin side of the firewall.';
+
+const zoneLabels={engine:'Front engine bay · under hood',nose:'Front bumper / radiator area',dash:'Dashboard / firewall',cabin:'Passenger compartment',floor:'Underbody / center floor',rear:'Rear floor / fuel tank area',frontwheel:'Front wheel / axle area',rearwheel:'Rear wheel / axle area',bothwheels:'Front and rear wheels / axles',frontrear:'Front and rear ends',whole:'Throughout vehicle',frontdash:'Front engine bay and dashboard',frontfloor:'Front engine bay and underbody',driven:'Driven axle · front on FWD, rear on RWD',noseengine:'Front cooling module and engine bay',rearengine:'Rear fuel tank or engine bay',enginewheels:'Powertrain and driven axle'};
+const zoneBoxes={engine:[36,71,100,48],nose:[19,76,35,48],dash:[139,67,34,55],cabin:[173,43,118,77],floor:[133,113,176,27],rear:[298,78,84,49],frontwheel:[74,105,46,55],rearwheel:[318,105,46,55]};
 function overview(zone){
-const b=zoneBoxes[zone],other=zone==='frontwheel'||zone==='rearwheel';
-return '<svg viewBox="0 0 410 176" role="img" aria-label="'+e(zoneLabels[zone])+' on vehicle side view" class="loc-overview"><g class="loc-shell">'+P('M17 125 L19 87 L85 66 L139 25 Q151 17 171 17 H252 Q273 17 291 35 L323 65 L379 83 L393 111 V132 H17 Z')+P('M100 64 L147 33 H203 V64 Z M213 33 H252 L303 64 H213 Z')+L(121,124,316,124)+'</g><g class="loc-wheel">'+tire(97,128,27)+tire(341,128,27)+'</g><g class="loc-zone">'+R(...b,6)+'</g><g class="loc-base">'+L(205,27,205,118)+'</g>'+T(42,160,'FRONT')+T(366,160,'REAR')+'</svg>';
+const multi={bothwheels:['frontwheel','rearwheel'],frontrear:['nose','rear'],whole:['engine','dash','cabin','floor','rear'],frontdash:['engine','dash'],frontfloor:['engine','floor'],driven:['frontwheel'],noseengine:['nose','engine'],rearengine:['rear','engine'],enginewheels:['engine','frontwheel','rearwheel']};const boxes=(multi[zone]||[zone]).map(z=>zoneBoxes[z]).filter(Boolean);
+return '<svg viewBox="0 0 410 176" role="img" aria-label="'+e(zoneLabels[zone])+' on vehicle side view" class="loc-overview"><g class="loc-shell">'+P('M17 125 L19 87 L137 66 L180 25 Q191 17 207 17 H252 Q273 17 291 35 L323 65 L379 83 L393 111 V132 H17 Z')+P('M146 64 L183 33 H217 V64 Z M226 33 H252 L303 64 H226 Z')+L(121,124,316,124)+L(138,67,138,119)+'</g><g class="loc-wheel">'+tire(97,128,27)+tire(341,128,27)+'</g><g class="loc-zone">' +boxes.map(b=>R(...b,6)).join('')+'</g><g class="loc-base">'+L(205,27,205,118)+'</g>'+T(42,160,'← FRONT')+T(366,160,'REAR →')+T(77,60,'HOOD')+'</svg>';
 }
 function render(s,i){
 const d=diagrams[s.id],r=d?.entries[i];if(!r)return '';
 const title=s.parts[i][0],names=s.parts.map(p=>p[0]);const group=(q,j,selected)=>'<g class="loc-feature '+(selected?'loc-selected':'loc-other')+'" data-loc-index="'+j+'" tabindex="'+(selected?'0':'-1')+'" role="button" aria-hidden="'+(!selected)+'" aria-label="'+e(names[j])+'" aria-pressed="'+selected+'"><title>'+e(names[j])+'</title>'+q.shape+'</g>';
-const svg='<svg viewBox="0 0 640 310" role="group" aria-label="'+e(d.title+'; '+title+' highlighted')+'" class="loc-close"><g class="loc-base">'+d.base+'</g>'+d.entries.map((q,j)=>j===i?'':group(q,j,false)).join('')+group(r,i,true)+'<g class="loc-pin" pointer-events="none"><circle cx="'+r.x+'" cy="'+r.y+'" r="9"/><circle cx="'+r.x+'" cy="'+r.y+'" r="3"/></g></svg>';
-return '<section class="loc-card" aria-label="Where this part is"><div class="loc-heading"><span>01 / WHERE ON THE CAR</span><strong>'+e(zoneLabels[r.zone])+'</strong></div>'+overview(r.zone)+'<div class="loc-heading loc-separator"><span>02 / CLOSE-UP LOCATION</span><strong>'+e(d.title)+'</strong></div>'+svg+'<div class="loc-legend"><i></i><strong>'+e(title)+'</strong><span>Only the selected component is highlighted.</span><button type="button" class="loc-toggle" aria-pressed="false">Show nearby parts</button></div><p class="loc-caption">'+e(r.where)+'</p><p class="loc-foot">Typical layout, simplified and not to scale. Alternative designs and distributed components are shown schematically; exact location depends on your car.</p></section>';
+const svg='<svg viewBox="0 0 640 310" role="group" aria-label="'+e((r.customTitle||d.title)+'; '+title+' highlighted')+'" class="loc-close"><g class="loc-base">'+(r.customBase||d.base)+'</g>'+d.entries.map((q,j)=>j===i||!!q.customBase!==!!r.customBase?'':group(q,j,false)).join('')+group(r,i,true)+'<g class="loc-pin" pointer-events="none"><circle cx="'+r.x+'" cy="'+r.y+'" r="9"/><circle cx="'+r.x+'" cy="'+r.y+'" r="3"/></g></svg>';
+return '<section class="loc-card" aria-label="Where this part is"><div class="loc-heading"><span>01 / WHERE ON THE CAR</span><strong>'+e(zoneLabels[r.zone])+'</strong></div>'+overview(r.zone)+'<div class="loc-heading loc-separator"><span>02 / CLOSE-UP LOCATION</span><strong>'+e(r.customTitle||d.title)+'</strong></div>'+svg+'<div class="loc-legend"><i></i><strong>'+e(title)+'</strong><span>Only the selected component is highlighted.</span><button type="button" class="loc-toggle" aria-pressed="false">Show nearby parts</button></div><p class="loc-caption">'+e(r.where)+'</p><p class="loc-foot">Typical layout, simplified and not to scale. Alternative designs and distributed components are shown schematically; exact location depends on your car.</p></section>';
 }
 window.CAR_LOCATOR={render,diagrams};
 })();
