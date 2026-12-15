@@ -19,7 +19,8 @@ const battery=(x,y,w=55,h=35)=>R(x,y,w,h,'#3b5154','#a9bcb7',4)+R(x+5,y+5,w-10,7
 const gearbox=(x,y,w=82,h=52)=>'<g transform="translate('+x+' '+y+') scale('+w/82+' '+h/52+')">'+P('M0 2 Q15 -4 29 8 L73 14 82 26 74 39 27 47 Q13 55 0 49 Z','url(#atlasMetal)','#b6c9c5',1.4)+[12,24,38,50,63].map((a,i)=>L(a,10+i*2,a,45-i*2,'#4b646b',2.3)).join('')+C(18,25,13,'#3f565c','#a8bcb8')+C(18,25,6,'url(#atlasCopper)')+'</g>';
 const motor=(x,y)=>R(x,y,83,48,'url(#atlasMetal)')+Array.from({length:9},(_,i)=>L(x+9+i*8,y+5,x+9+i*8,y+43,'#536d72',2)).join('')+E(x+80,y+24,10,22,'#6d9796','#a7c5bc');
 const tank=(x,y,w,h)=>P('M'+x+' '+(y+7)+' Q'+(x+5)+' '+y+' '+(x+15)+' '+y+' H'+(x+w-10)+' L'+(x+w)+' '+(y+13)+' V'+(y+h-5)+' Q'+(x+w-3)+' '+(y+h)+' '+(x+w-15)+' '+(y+h)+' H'+(x+8)+' L'+x+' '+(y+h-10)+' Z','#7d7250','#d1c096',1.4)+L(x+10,y+8,x+w-12,y+8,'#b9ae88',1);
-function draw(view,selected){let out=defs,items=[],anchors=[];const ev=view==='ev';
+const related={engine:['cooling','drive'],fuel:['engine'],cooling:['engine'],drive:['engine','wheels'],brakes:['wheels','suspension'],steering:['wheels','suspension'],suspension:['wheels'],wheels:['suspension'],electrical:['engine'],exhaust:['engine'],hvac:['engine','cooling'],computer:['electrical'],body:['wheels'],electric:['drive','wheels']};
+function draw(view,selected,mode='focus'){let out=defs,items=[],anchors=[];const ev=view==='ev';
 const add=(id,shape,anchor)=>{items.push({id,shape});if(anchor)anchors.push({id,...anchor})};
 const grp=(id,h)=>'<g class="atlas-component '+(id===selected?'atlas-active':'')+'" data-system="'+id+'" role="button" tabindex="0" aria-label="'+esc(names[id])+'" aria-pressed="'+(id===selected)+'"><title>'+esc(names[id])+'</title>'+h+'</g>';
 const halo=(id,x,y)=>C(x,y,13,'#0c222a',colors[id])+C(x,y,4,colors[id],'none');
@@ -76,8 +77,15 @@ add('brakes',C(796,208,32,'url(#atlasRed)','#d8b5a6')+R(776,188,72,30,'url(#atla
 add('computer',R(747,251,108,33,'#4a6473','#a2bbce',5)+Array.from({length:12},(_,i)=>L(754+i*8,257,754+i*8,278,'#7897ac',1.5)).join(''),{x:799,y:267,lx:725,ly:356});
 add('steering',R(118,261,125,15,'url(#atlasMetal)')+L(118,268,99,248,'#adcbc0',4)+L(243,268,265,248,'#adcbc0',4),{x:183,y:269,lx:170,ly:356});
 }
-out+=items.filter(o=>o.id!==selected).map(o=>grp(o.id,o.shape)).join('')+items.filter(o=>o.id===selected).map(o=>grp(o.id,o.shape)).join('');
-for(const {id,x,y,lx,ly} of anchors){const active=id===selected,w=Math.max(69,names[id].length*6.7+23),left=Math.max(4,Math.min(996-w,lx-w/2)),mid=left+w/2,above=ly<y,edge=ly+(above?13:-13);
+const context=new Set(['wheels',...(related[selected]||[])]);const activeItems=items.filter(o=>o.id===selected);
+if(mode==='all'){out+=items.filter(o=>o.id!==selected).map(o=>grp(o.id,o.shape)).join('')+activeItems.map(o=>grp(o.id,o.shape)).join('')}
+else if(mode==='overview'){out+=items.filter(o=>o.id==='wheels').map(o=>'<g opacity=".65" pointer-events="none" aria-hidden="true">'+o.shape+'</g>').join('')}
+else {out+=items.filter(o=>o.id!==selected&&context.has(o.id)).map(o=>'<g class="atlas-context" opacity="'+(o.id==='wheels'?'.58':'.20')+'" pointer-events="none" aria-hidden="true">'+o.shape+'</g>').join('');out+=activeItems.map(o=>grp(o.id,o.shape)).join('')}
+
+for(const {id,x,y,lx,ly} of anchors){
+if(mode==='focus'&&id!==selected)continue;
+if(mode==='overview'){out+='<g class="atlas-overview-dot" data-system="'+id+'" role="button" tabindex="0" aria-label="'+esc(names[id])+'"><title>'+esc(names[id])+'</title>'+C(x,y,15,'#17353d',colors[id])+C(x,y,5,colors[id],'none')+'<g class="atlas-overview-label" pointer-events="none">'+R(Math.max(5,Math.min(995-names[id].length*7-20,x-50)),y-39,Math.max(75,names[id].length*7+20),24,'#d5e7dc','#a1c3b5',5)+T(Math.max(5,Math.min(995-names[id].length*7-20,x-50))+Math.max(75,names[id].length*7+20)/2,y-23,names[id],'#193940',11)+'</g></g>';continue}
+const active=id===selected,w=Math.max(69,names[id].length*6.7+23),left=Math.max(4,Math.min(996-w,lx-w/2)),mid=left+w/2,above=ly<y,edge=ly+(above?13:-13);
 out+='<g class="atlas-callout '+(active?'atlas-callout-active':'')+'" data-system="'+id+'" role="button" tabindex="0" aria-label="'+esc(names[id])+'" aria-pressed="'+active+'">'+P('M'+x+' '+y+' L'+x+' '+(y+(edge-y)*.5)+' L'+mid+' '+edge,'none',active?colors[id]:'#72949b',active?2:1)+halo(id,x,y)+R(left,ly-12,w,25,active?'#d5e7dc':'#1b3943',active?colors[id]:'#537780',5)+C(left+10,ly,3,colors[id],'none')+T(mid+4,ly+4,names[id],active?'#1d3739':'#d7e3df',11)+'</g>'}
 return {svg:out,visible:[...new Set(items.map(x=>x.id))]};
 }
