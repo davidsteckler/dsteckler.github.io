@@ -332,8 +332,9 @@ body.cat-resizing,body.cat-resizing *{cursor:col-resize!important;user-select:no
 .teacher-actions{display:flex;justify-content:space-between;margin-top:12px}
 @media print{.teacher-trigger,.teacher-dialog{display:none!important}}
 </style>
+<link rel="stylesheet" href="/turtlecourse/tutorial-responsive.css?v=20261215-ipad">
 </head>
-<body>
+<body data-tutorial-layout="walkthrough">
 <header class="topbar">
  <div class="top-inner">
    <div class="top-identity"><a class="brand" href="/turtle/"><span class="brand-mark" aria-hidden="true">&gt;_</span> TURTLE LAB</a><span class="top-separator" aria-hidden="true"></span><div class="project-identity"><span class="project-code">CODEHS 1.3.12</span><strong>Remixed Caterpillar<span class="title-dot">.</span></strong></div><span class="top-skills">NO LOOPS · NO FUNCTIONS</span></div>
@@ -589,6 +590,9 @@ var catCodeCanvas=$("stepCodeCanvas"),catCodeCtx=catCodeCanvas.getContext("2d"),
 function drawCodeExample(progress){
  catProgress=progress||null;
  var piece=codeLines(partCode()),box=$("codeSample"),width=Math.max(220,Math.round(box.getBoundingClientRect().width||340)),d=Math.min(window.devicePixelRatio||1,2);
+ catCodeCtx.font="650 12px ui-monospace,Consolas,monospace";
+ width=Math.max(width,Math.ceil(Math.max(0,...piece.map(function(line){return catCodeCtx.measureText(line).width}))+72));
+ catCodeCanvas.style.width=width+"px";
  var rowH=24,top=9,height=top+rowH*piece.length+10;
  catCodeCanvas.style.height=height+"px";catCodeCanvas.width=Math.round(width*d);catCodeCanvas.height=Math.round(height*d);
  catCodeCtx.setTransform(d,0,0,d,0,0);catCodeCtx.clearRect(0,0,width,height);

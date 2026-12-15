@@ -393,8 +393,9 @@ body.etch-resizing,body.etch-resizing *{cursor:col-resize!important;user-select:
 .step-check:focus-visible{outline:2px solid #dc9557;outline-offset:3px}
 @media(max-width:1080px){.step-item{min-height:44px}}
 </style>
+<link rel="stylesheet" href="/turtlecourse/tutorial-responsive.css?v=20261215-ipad">
 </head>
-<body>
+<body data-tutorial-layout="walkthrough">
 <header class="topbar">
  <div class="top-inner">
   <div class="top-identity"><a class="brand" href="/turtle/"><span class="brand-mark" aria-hidden="true">&gt;_</span> TURTLE LAB</a><span class="top-separator" aria-hidden="true"></span><div class="project-identity"><span class="project-code">CODEHS 1.3.11</span><strong>Etch A Sketch<span class="title-dot">.</span></strong></div><span class="top-skills">COORDINATES · NO LOOPS</span></div>
@@ -860,6 +861,9 @@ function renderCodeExample(progress){
  lastExampleProgress=progress||null;
  var lines=activeCode().split("\n"),box=$("codeSample");
  var width=Math.max(220,Math.round(box.getBoundingClientRect().width||400));
+ codeCtx.font="650 12px ui-monospace,SFMono-Regular,Consolas,monospace";
+ width=Math.max(width,Math.ceil(Math.max(0,...lines.map(function(line){return codeCtx.measureText(line).width}))+80));
+ codeCanvas.style.width=width+"px";
  var rowHeight=25,top=12,height=top+lines.length*rowHeight+12,dpr=Math.min(window.devicePixelRatio||1,2);
  codeCanvas.style.height=height+"px";codeCanvas.width=Math.round(width*dpr);codeCanvas.height=Math.round(height*dpr);
  codeCtx.setTransform(dpr,0,0,dpr,0,0);codeCtx.clearRect(0,0,width,height);
@@ -874,9 +878,7 @@ function renderCodeExample(progress){
   codeCtx.fillStyle=i===typed&&typed<lines.length?"#ffd35d":"#96a4ac";
   codeCtx.fillText(String(first+i),width<350?14:20,cy);
   codeCtx.fillStyle=i<typed?"#a3d1c8":i===typed?"#fff9dc":"#e5eeed";
-  var shown=line;
-  while(shown.length>5&&codeCtx.measureText(shown).width>width-75)shown=shown.slice(0,-2)+"…";
-  codeCtx.fillText(shown,width<350?48:55,cy);
+  codeCtx.fillText(line,width<350?48:55,cy);
  });
  $("codeProgress").textContent=progress?(progress.complete?"✓ All lines typed":typed+" / "+lines.length+" lines typed · yellow = next"):"Yellow = next line";
 }
