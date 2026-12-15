@@ -2558,14 +2558,14 @@ function mazeBackground(c,grid){
     function resetTunnelCrash(){
       stopTunnelAudio();
       if(tunnelExplosionFrame!==null)cancelAnimationFrame(tunnelExplosionFrame);
-      tunnelExplosionFrame=null;tunnelCrash=null;
+      tunnelExplosionFrame=null;tunnelCrash=null;tunnelVictory=null;
       if(tunnelFX){tunnelFXCtx.clearRect(0,0,400,400);tunnelFX.style.display="none";}
       if(tunnelReplay)tunnelReplay.style.display="none";
     }
     // An independent, unfiltered effects canvas over the maze.
     // Its clock advances only on rendered frames so the impact cannot be
     // skipped when Python execution stops, the tab stalls, or focus changes.
-    var tunnelFX=null,tunnelFXCtx=null,tunnelReplay=null;
+    var tunnelFX=null,tunnelFXCtx=null,tunnelReplay=null,tunnelVictory=null;
     // Synthesized arcade explosion; no external sound assets.
     var tunnelAudio=null,tunnelAudioBus=null,tunnelNoise=null,tunnelSilentRun=false;
     var tunnelSoundEnabled=true;
@@ -2573,7 +2573,7 @@ function mazeBackground(c,grid){
       try{tunnelSoundEnabled=localStorage.getItem("tunneling-sound")!=="off";}catch(e){}
       var soundLabel=document.createElement("label"),soundCheck=document.createElement("input");
       soundLabel.className="toggle";soundCheck.type="checkbox";soundCheck.checked=tunnelSoundEnabled;
-      soundCheck.setAttribute("aria-label","Collision sound effects");
+      soundCheck.setAttribute("aria-label","Tunneling sound effects");
       soundLabel.appendChild(soundCheck);soundLabel.appendChild(document.createTextNode(" Sound effects"));
       document.querySelector(".world-controls").appendChild(soundLabel);
       soundCheck.addEventListener("change",function(){
@@ -2654,7 +2654,15 @@ function mazeBackground(c,grid){
       tunnelReplay.type="button";tunnelReplay.textContent="↻ Replay explosion";
       tunnelReplay.style.cssText="position:absolute;z-index:10;right:8px;top:8px;background:#28201c;color:#fff3d4;border:1px solid #f8bd64;border-radius:6px;font:700 12px system-ui;padding:7px 10px;cursor:pointer;display:none;";
       tunnelReplay.addEventListener("click",function(){
-        if(!tunnelCrash)return;
+        if(tunnelVictory){
+          var victory=tunnelVictory;
+          armTunnelAudio();
+          if(tunnelSoundEnabled&&tunnelAudio&&tunnelAudio.state!=="running"){
+            tunnelAudio.resume().then(function(){if(tunnelVictory===victory)playTunnelVictory(victory,true);},function(){if(tunnelVictory===victory)playTunnelVictory(victory,true);});
+          }else playTunnelVictory(victory,true);
+          return;
+        }
+        if(!tunnelCrash||tunnelCrash.kind!=="worm")return;
         armTunnelAudio();
         var crash=tunnelCrash;
         if(tunnelAudio&&tunnelAudio.state!=="running"&&tunnelSoundEnabled){
@@ -2766,6 +2774,7 @@ function mazeBackground(c,grid){
       if(replay||!tunnelSilentRun)playTunnelSound();
       if(tunnelExplosionFrame!==null)cancelAnimationFrame(tunnelExplosionFrame);
       crash.burst=buildTunnelBurst();
+      tunnelReplay.textContent="↻ Replay explosion";
       tunnelFX.style.display="block";tunnelReplay.style.display="none";
       var reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       var elapsed=0,last=null;
@@ -2844,6 +2853,96 @@ function mazeBackground(c,grid){
         tunnelExplosionFrame=null;reset(crash.startHeading);tunnelCrash=crash;crash.respawned=true;
       }
       tunnelExplosionFrame=requestAnimationFrame(frame);
+    }
+    // Success is evaluated at program completion, not while passing through
+    // the goal square. The star's center is (-75, 125) in Turtle coordinates.
+    function atTunnelGoal(){
+      return TUNNELING_EMBED&&!tunnelCrash&&Math.hypot(state.x+75,state.y-125)<=17;
+    }
+    // An original, short arcade victory fanfare with soft envelopes.
+    function playVictorySound(){
+      if(!tunnelSoundEnabled||!tunnelAudio||tunnelAudio.state!=="running")return;
+      try{
+        stopTunnelAudio();
+        var a=tunnelAudio,t=a.currentTime,bus=a.createGain();bus.gain.value=.18;bus.connect(a.destination);tunnelAudioBus=bus;
+        function note(f,delay,len,volume,type){
+          var o=a.createOscillator(),g=a.createGain(),s=t+delay;
+          o.type=type;o.frequency.setValueAtTime(f,s);
+          g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(volume,s+.015);
+          g.gain.exponentialRampToValueAtTime(.0001,s+len);
+          o.connect(g);g.connect(bus);o.start(s);o.stop(s+len+.025);
+        }
+        [[523.25,0,.15],[659.25,.13,.15],[783.99,.26,.18],[1046.5,.43,.54]].forEach(function(n){note(n[0],n[1],n[2],.48,"triangle");});
+        [523.25,659.25,783.99].forEach(function(f){note(f,.44,.65,.18,"sine");});
+        note(1318.51,.63,.35,.17,"sine");note(1567.98,.76,.26,.12,"sine");
+        setTimeout(function(){if(tunnelAudioBus===bus)tunnelAudioBus=null;try{bus.disconnect();}catch(e){}},1250);
+      }catch(e){stopTunnelAudio();}
+    }
+    function buildVictoryParticles(){
+      var list=[],colors=["#ffd447","#fff3a0","#ff9b32","#28bca0","#77deff","#ed83ae","#f6fcff"];
+      for(var i=0;i<108;i++){
+        var side=i%3,from=side===0?{x:12,y:325}:side===1?{x:388,y:325}:{x:125,y:75};
+        var angle=side===0?-1.13+Math.random()*.85:side===1?-2.85+Math.random()*.85:Math.random()*Math.PI*2;
+        var speed=side===2?45+Math.random()*105:180+Math.random()*180;
+        list.push({x:from.x,y:from.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,delay:Math.random()*.45,life:1.55+Math.random()*.9,size:3+Math.random()*5,angle:Math.random()*6.28,spin:(Math.random()-.5)*15,color:colors[i%colors.length],star:i%6===0});
+      }
+      return list;
+    }
+    function drawVictoryFrame(v,t,reduced){
+      var g=tunnelFXCtx;g.clearRect(0,0,400,400);g.save();
+      function star(x,y,r,color,rotation){
+        g.fillStyle=color;g.beginPath();
+        for(var j=0;j<10;j++){var a=rotation-Math.PI/2+j*Math.PI/5,rr=j%2?r*.44:r,xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;j?g.lineTo(xx,yy):g.moveTo(xx,yy);}
+        g.closePath();g.fill();
+      }
+      // Keep the goal and Tracy visible; surround them with golden light.
+      var radius=29+(reduced?0:5*Math.sin(t*6))*Math.max(0,1-t/2.8);
+      var halo=g.createRadialGradient(125,75,13,125,75,46);
+      halo.addColorStop(0,"rgba(255,223,87,0)");halo.addColorStop(.45,"rgba(255,218,72,.28)");halo.addColorStop(1,"rgba(255,218,72,0)");
+      g.fillStyle=halo;g.fillRect(79,29,92,92);
+      g.strokeStyle="#fff2a0";g.lineWidth=2.5;g.beginPath();g.arc(125,75,radius,0,Math.PI*2);g.stroke();
+      if(!reduced&&t<1.1){
+        var u=t/1.1;g.globalAlpha=(1-u)*.75;g.strokeStyle="#ffde53";g.lineWidth=3;g.beginPath();g.arc(125,75,20+68*u,0,Math.PI*2);g.stroke();g.globalAlpha=1;
+        for(var i=0;i<8;i++){var a=i*Math.PI/4+t*.5;star(125+Math.cos(a)*(22+49*u),75+Math.sin(a)*(22+49*u),6*(1-u)+2,i%2?"#fff4b1":"#ffd34e",a);}
+      }
+      if(!reduced)v.particles.forEach(function(p){
+        var age=t-p.delay;if(age<0||age>p.life)return;
+        var x=p.x+p.vx*age*.78,y=p.y+p.vy*age+105*age*age;
+        if(x< -15||x>415||y>415||y< -40)return;
+        g.save();g.globalAlpha=Math.min(1,(p.life-age)*3);g.translate(x,y);g.rotate(p.angle+p.spin*age);
+        if(p.star)star(0,0,p.size,p.color,0);
+        else{g.fillStyle=p.color;g.fillRect(-p.size*.5,-p.size*.25,p.size,p.size*.5*(.35+.65*Math.abs(Math.cos(age*7+p.angle))));}
+        g.restore();
+      });
+      // The banner settles into a permanent success indicator away from the star.
+      var enter=reduced?1:Math.min(1,t/.38),scale=.82+.18*enter,by=342;
+      g.translate(200,by);g.scale(scale,scale);g.globalAlpha=Math.min(1,enter*3);
+      g.fillStyle="rgba(28,57,43,.94)";g.strokeStyle="#ffcf59";g.lineWidth=2;
+      g.beginPath();g.roundRect(-137,-28,274,56,13);g.fill();g.stroke();
+      star(-111,0,13,"#ffdd5b",0);star(111,0,13,"#ffdd5b",0);
+      g.textAlign="center";g.textBaseline="middle";g.font="900 19px system-ui,sans-serif";g.fillStyle="#fff3bb";g.fillText("TUNNEL COMPLETE!",0,-6);
+      g.font="600 11px system-ui,sans-serif";g.fillStyle="#c9f0d3";g.fillText("Tracy reached the star!",0,14);g.restore();
+    }
+    function playTunnelVictory(v,replay){
+      ensureTunnelFX();if(tunnelExplosionFrame!==null)cancelAnimationFrame(tunnelExplosionFrame);
+      if(replay||!tunnelSilentRun)playVictorySound();
+      v.particles=buildVictoryParticles();tunnelFX.style.display="block";tunnelReplay.style.display="none";tunnelReplay.textContent="↻ Replay victory";
+      var reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if(reduced){drawVictoryFrame(v,2.8,true);tunnelExplosionFrame=null;tunnelReplay.style.display="block";return;}
+      var elapsed=0,last=null;drawVictoryFrame(v,0,false);
+      function frame(now){
+        if(tunnelVictory!==v)return;
+        if(last!==null)elapsed+=Math.min(40,Math.max(0,now-last));last=now;
+        drawVictoryFrame(v,Math.min(2.8,elapsed/1000),false);
+        if(elapsed<2800)tunnelExplosionFrame=requestAnimationFrame(frame);
+        else{tunnelExplosionFrame=null;tunnelReplay.style.display="block";}
+      }
+      tunnelExplosionFrame=requestAnimationFrame(frame);
+    }
+    function celebrateTunnelGoal(){
+      if(!atTunnelGoal())return false;
+      if(!tunnelVictory){tunnelVictory={};playTunnelVictory(tunnelVictory,false);}
+      return true;
     }
     function startTunnelExplosion(){
       var crash=tunnelCrash={kind:"worm",x:px(state.x),y:py(state.y)};
@@ -3406,6 +3505,7 @@ function mazeBackground(c,grid){
       syncAnimationPause:syncAnimationPause,
       cancelAnimation:cancelAnimation,
       prepareTunnelSound:function(silent){tunnelSilentRun=!!silent;if(!silent)armTunnelAudio();},
+      celebrateTunnelGoal:celebrateTunnelGoal,
       tunnelCrashed:function(){return !!tunnelCrash;},
       tunnelCrashMessage:tunnelCrashMessage,
       snapshot:function(){
@@ -3651,7 +3751,10 @@ function mazeBackground(c,grid){
       });
       if(token!==runToken)return;
       if(TurtleRuntime.tunnelCrashed())throw new Error(TurtleRuntime.tunnelCrashMessage());
-      if(UNIT1_EMBED){
+      var goalReached=TUNNELING_EMBED&&TurtleRuntime.celebrateTunnelGoal();
+      if(goalReached){
+        appendOutput((output.textContent.trim()?"\n":"")+"★ Tunnel complete! Tracy reached the star.\n","success");
+      }else if(UNIT1_EMBED){
         appendOutput("✓ Run complete.","success");
       }else if(!output.textContent.trim()){
         appendOutput("Program finished. No text was printed.\n","muted");
@@ -3659,7 +3762,7 @@ function mazeBackground(c,grid){
         appendOutput("\nProgram finished.\n","success");
       }
       setStatus("good");
-      if(COURSE_EMBED)window.parent.postMessage({type:"pythoncourse-run-complete",lesson:COURSE_LESSON,code:userCode,run:{ok:true},runtime:TurtleRuntime.snapshot()},window.location.origin);
+      if(COURSE_EMBED)window.parent.postMessage({type:"pythoncourse-run-complete",lesson:COURSE_LESSON,code:userCode,run:{ok:true,goalReached:!!goalReached},runtime:TurtleRuntime.snapshot()},window.location.origin);
       return {ok:true};
     }catch(err){
       if(token!==runToken)return {ok:false,error:"Run stopped."};
