@@ -23,7 +23,7 @@ engine:['Intake','Compression','Power','Exhaust'],brakes:['Released','Apply','Cl
 const faultNames={engine:'Misfire',brakes:'Worn pad',suspension:'Weak damper',cooling:'Restricted flow',hvac:'Reduced circulation',electrical:'Weak battery',fuel:'Ignition fault'};
 function draw(id,variant,pct,fault=false){if(variant!=='main'||!states[id])return null;const t=clamp(pct/100,0,1),q=Math.min(3,Math.floor(t*4)),u=t*4-q;let a=bg,out=states[id][q],note='',faultNote='';
 if(id==='engine'){
-const angle=t*4*Math.PI,px=360+42*Math.sin(angle),py=282-42*Math.cos(angle),piston=147-42*Math.cos(angle)+(42*42*Math.sin(angle)**2)/(2*120),top=piston-14,gas=['#67c5e9','#e9c27a','#f08c52','#a9b3b3'][q];
+const angle=t*4*Math.PI,px=360+42*Math.sin(angle),py=282-42*Math.cos(angle),piston=160-42*Math.cos(angle)+(42*42*Math.sin(angle)**2)/(2*120),top=piston-14,gas=['#67c5e9','#e9c27a','#f08c52','#a9b3b3'][q];
 a+=title('Four-stroke combustion','Two crankshaft revolutions per cycle');
 a+=G('Engine block',R(257,63,206,245,'url(#dark)','#7c9c9e',13)+R(292,102,136,150,'#0d282e','#c0d2ca',4));
 a+=G('Cylinder head',R(257,63,206,39,'url(#steel)','#d6e0d7',6))+G('Head gasket',R(259,100,202,4,'#f2c57b','none',1));
@@ -106,5 +106,95 @@ a+=meter(38,305,240,(q+u)/4,'Process progress',out);note=(fuel?['Filter removes 
 }
 return {svg:a,out,stage:fault&&faultNote?'Fault example':states[id][q],note:fault&&faultNote?faultNote:note,steps:states[id],active:q,faultable:!!faultNames[id],faultName:faultNames[id]||''};
 }
-window.CAR_MOTION={draw,states,faultNames};
+
+/* Detailed alternate models, alignment views and the remaining system animations. */
+const extraStates={
+'steering:main':['Toe-out','Approach straight','Straight','Toe-in'],
+'steering:camber':['Negative camber','Less negative','Neutral','Positive camber'],
+'steering:caster':['Negative caster','Near zero','Positive caster','More positive'],
+'drive:cv':['Straight','Articulate','Maximum angle','Return'],
+'drive:diff':['Straight','Entering turn','Turning','Exit turn'],
+'brakes:wear':['New','Partial wear','Low friction layer','Near worn out'],
+'suspension:joint':['Droop','Move upward','Compression','Return'],
+'wheels:main':['Low pressure','Increasing','Reference point','Higher pressure'],
+'wheels:balance':['Rotation 1','Rotation 2','Rotation 3','Rotation 4'],
+'computer:main':['Sense','Calculate','Command','Feedback'],
+'body:main':['Initial contact','Energy absorption','Deformation','End state']
+};
+function detailed(id,variant,pct,fault){
+const key=id+':'+variant,steps=extraStates[key];if(!steps)return null;
+const t=clamp(pct/100,0,1),q=Math.min(3,Math.floor(t*4));let a=bg,out='',note='',faultName='',faultNote='';
+const axis=(x,y,X,Y)=>P('M'+x+' '+y+' L'+X+' '+Y,'none','#89a9a8',1.5).replace('<path','<path stroke-dasharray="5 5"');
+const tread=(x,y,w,h)=>R(x-w/2,y-h/2,w,h,'url(#rubber)','#9db4b0',9)+Array.from({length:7},(_,i)=>L(x-w/2+3,y-h/2+10+i*(h-20)/6,x+w/2-3,y-h/2+10+i*(h-20)/6,'#667e7c',1.7)).join('');
+if(id==='steering'){
+const d=(t-.5)*18,cam=variant==='camber',caster=variant==='caster';
+if(caster){
+a+=title('Caster angle · side view','Steering axis tilt relative to vertical');
+a+=L(80,303,646,303,'#8fa9a6',3)+wheel(360,213,88,t*80)+axis(360,65,360,307)+rotate(360,213,d,L(360,62,360,302,'#f3ce83',5)+C(360,95,8,'url(#copper)')+C(360,255,8,'url(#copper)'))+T(95,280,'FRONT')+T(627,280,'REAR')+T(483,95,'Steering axis','#f1ce87')+T(483,115,'Dashed = vertical','#a8c0be',11);
+out=(d>=0?'+':'')+d.toFixed(1)+'°*';note='Positive caster tilts the top of the steering axis rearward, helping directional stability and return-to-center. The angle shown is exaggerated.';
+}else if(cam){
+a+=title('Camber angle · front view','Wheel tilt relative to vertical');
+a+=R(222,111,276,124,'url(#dark)','#789a98',14)+L(140,307,580,307,'#8fa9a6',3)+L(181,206,539,206,'#a9bfba',8);
+for(const [x,r] of [[184,d],[536,-d]])a+=axis(x,65,x,307)+rotate(x,206,r,tread(x,206,64,171)+L(x,112,x,297,'#f1cc85',2.5));
+a+=T(360,84,'Vehicle centerline','#a7c0bc',11)+axis(360,93,360,285);
+out=(d>=0?'+':'')+d.toFixed(1)+'°*';note='Negative camber means wheel tops tilt toward the car center. Positive camber means they tilt outward. Actual alignment angles are usually much smaller.';
+}else{
+a+=title('Toe angle · top view','Compare wheel direction with vehicle centerline');
+a+=R(216,76,288,243,'url(#dark)','#789c98',22)+axis(360,61,360,334)+G('Rack and pinion',R(259,160,202,20,'url(#steel)')+C(360,169,9,'url(#copper)'))+G('Inner tie rod',L(259,170,185,155,'#c6d6cc',5)+L(461,170,535,155,'#c6d6cc',5));
+for(const [x,r] of [[185,d],[535,-d]])a+=axis(x,63,x,204)+rotate(x,125,r,tread(x,125,53,112)+L(x,59,x,190,'#f1cb84',2.5))+tread(x,272,52,82);
+a+=G('Outer tie rod end',C(185,155,8,'url(#copper)')+C(535,155,8,'url(#copper)'))+T(360,56,'FRONT ↑','#a6c0bc',11)+T(360,228,'Top view · front wheels exaggerated','#d3e3dc',11);
+out=Math.abs(d)<.3?'Neutral':(d<0?'Toe-out ':'Toe-in ')+Math.abs(d).toFixed(1)+'°*';note='Toe measures whether the front edges of a wheel pair point inward or outward. Excess toe can scrub tires and alter steering feel.';
+}
+}else if(id==='drive'&&variant==='cv'){
+const d=35*Math.sin(t*Math.PI),ang=d*Math.PI/180,x=460+122*Math.cos(ang),y=176+122*Math.sin(ang);
+a+=title('CV axle · joint articulation','Torque passes through an angled joint while the wheel steers');
+a+=G('CV axle & joints',R(82,161,378,30,'url(#steel)')+C(147,176,44,'url(#dark)')+C(460,176,49,'url(#dark)')+L(460,176,x,y,'#9bb1ad',25)+C(460,176,31,'url(#steel)')+Array.from({length:6},(_,i)=>rotate(460,176,i*60+t*360,C(460,152,7,'url(#copper)'))).join('')+C(460,176,13,'#294448'));
+a+=G('CV boot',P('M357 135 L372 144 387 135 402 144 417 135 431 144 V208 L417 217 402 208 387 217 372 208 357 217 Z','#344d4f','#a6bcb2',2))+ar(30,176,80,176)+call('CV boot',392,137,310,94,true)+call('CV axle & joints',460,128,519,91);
+a+=meter(32,311,220,d/35,'Articulation',d.toFixed(0)+'°*');out=d.toFixed(0)+'°*';note='The inner and outer joints accommodate suspension and steering motion while transmitting torque. The flexible boot retains grease and excludes grit.';
+}else if(id==='drive'&&variant==='diff'){
+const turn=Math.sin(t*Math.PI),inner=60-35*turn,outer=60+35*turn;
+a+=title('Open differential · turning','The outer wheel travels farther than the inner wheel');
+a+=L(112,180,608,180,'#b8cdc4',18)+G('Differential',C(360,180,64,'url(#dark)')+gear(360,180,51,24,t*440)+gear(360,180,20,12,-t*680)+C(360,180,9,'url(#copper)'))+wheel(108,180,62,t*inner*5)+wheel(612,180,62,t*outer*5)+ar(360,75,360,115);
+a+=T(108,267,'Inner wheel')+T(612,267,'Outer wheel')+meter(35,310,200,inner/100,'Wheel speed*',inner.toFixed(0)+' rpm')+meter(485,310,200,outer/100,'Wheel speed*',outer.toFixed(0)+' rpm');
+out='Δ '+Math.round(outer-inner)+' rpm*';note='An open differential lets driven wheels rotate at different speeds while transmitting torque. Wheel speeds shown are illustrative, with the average held constant.';
+}else if(id==='brakes'&&variant==='wear'){
+const mm=12-11.5*t,w=mm*4;
+a+=title('Brake wear · measured friction layer','The metal backing plate is not part of pad thickness');
+a+=G('Brake rotors / discs',R(348,62,24,237,'url(#steel)','#d0e0d7',2)+L(355,69,355,291,'#768e90',2)+L(365,69,365,291,'#768e90',2));
+a+=G('Brake pads',R(348-w,111,w,137,'url(#copper)','#e8c799',2)+R(372,111,w,137,'url(#copper)','#e8c799',2)+R(334-w,111,14,137,'url(#steel)')+R(372+w,111,14,137,'url(#steel)'));
+a+=L(348-w,95,348,95,'#f2cb84',2)+L(348-w,87,348-w,103,'#f2cb84',2)+L(348,87,348,103,'#f2cb84',2)+T(335-w/2,80,mm.toFixed(1)+' mm*','#f3ce83',13)+call('Brake pads',348-w/2,180,190,205,true)+call('Brake rotors / discs',372,253,511,260)+meter(32,320,230,mm/12,'Remaining material',mm.toFixed(1)+' mm*',mm<3?'#e38f6c':'#87d6b4');
+out=mm.toFixed(1)+' mm*';note='Slide through illustrative wear. Pads have a steel backing plate and a consumable friction layer. Measure both inner and outer pads; service limits vary by car.';
+}else if(id==='suspension'&&variant==='joint'){
+const d=22*Math.sin(t*2*Math.PI),jx=190+300*Math.cos(d*Math.PI/180),jy=183+300*Math.sin(d*Math.PI/180);
+a+=title('Control arm · bushing and ball joint','Pivoting connections locate the wheel as suspension moves');
+a+=G('Subframe / crossmember',R(114,121,112,125,'url(#dark)'))+G('Control arm bushing',C(190,183,38,'url(#steel)')+C(190,183,28,'#688b80')+C(190,183,12,'#253d43'));
+a+=G('Control arm',P('M190 169 L'+jx+' '+(jy-18)+' L'+jx+' '+(jy+18)+' L190 197 Z','url(#steel)','#c6d6cb',2))+G('Ball joint',C(jx,jy,33,'url(#dark)')+C(jx,jy,19,'url(#copper)')+L(jx,jy-15,jx,jy-62,'#c3d3ca',12))+call('Control arm bushing',190,148,125,72,true)+call('Ball joint',jx,jy-16,560,93)+meter(35,320,225,Math.abs(d)/22,'Arm travel',d.toFixed(0)+'°*');
+out=d.toFixed(0)+'°*';note='The rubber bushing permits controlled movement; the ball joint pivots between the arm and knuckle. Excess free play is different from normal articulation.';
+}else if(id==='wheels'&&variant==='balance'){
+const a1=t*Math.PI*2,angle=t*360,dx=360+Math.sin(a1)*123,dy=183-Math.cos(a1)*123,amp=fault?1:.15;
+a+=title('Wheel balance · rotating mass','Uneven mass produces a force that changes direction every turn');
+a+=G('Wheel / rim',wheel(360+amp*Math.sin(a1)*8,183+amp*Math.cos(a1)*8,106,angle))+rotate(360,183,angle,R(345,79,30,13,'url(#red)','#f3b49a',2)+(!fault?R(347,275,26,12,'#8bd4b0','#b1e2c5',2):''))+ar(360,183,dx,dy)+T(110,95,'Heavy spot','#f0b390')+T(585,95,fault?'Weight missing':'Correction weight','#a1e0bf')+meter(32,320,240,amp,'Illustrative vibration',fault?'Higher':'Reduced',fault?'#e59b72':'#87d6b4');
+faultName='Unbalanced wheel';faultNote='An unbalanced wheel produces rotating force. A wheel-balancing machine measures where correction weights are needed.';out=angle.toFixed(0)+'°';note='Correction weights oppose uneven mass distribution. Balancing and alignment are separate services.';
+}else if(id==='wheels'){
+const psi=20+t*24,flat=(44-psi)*1.2,bottom=293-flat*.22;
+a+=title('Tire cross-section · air and structure','Pressure supports the load and changes deformation');
+a+=G('Tire sidewall',P('M240 91 Q191 136 199 216 Q211 '+bottom+' 268 '+bottom+' H452 Q509 '+bottom+' 521 216 Q529 136 480 91 Z','url(#rubber)','#9bb1ad',3))+G('Wheel / rim',R(263,103,194,118,'url(#steel)','#b9ccc3',10)+R(284,124,152,78,'#263f46','#c1d3c9',7))+G('Tire bead',C(263,113,8,'url(#copper)')+C(457,113,8,'url(#copper)')+C(263,211,8,'url(#copper)')+C(457,211,8,'url(#copper)'))+G('Tire tread',P('M244 88 H476 M267 '+bottom+' H453','none','#b8c8bd',7))+L(134,302,586,302,'#92a9a5',3)+L(280-flat,302,440+flat,302,'#f2cd85',5)+call('Tire sidewall',209,172,125,151,true)+call('Wheel / rim',457,163,545,153)+call('Tire bead',457,211,546,221)+meter(32,326,220,(psi-20)/24,'Illustrative pressure',psi.toFixed(0)+' psi*');
+out=psi.toFixed(0)+' psi*';note='Pressure supports vehicle load; the contact patch changes with pressure, load and tire construction. Use the actual door-jamb placard, not this illustrative slider.';
+}else if(id==='computer'){
+const names=['Mass airflow sensor (MAF)','ECU / PCM','Fuel rail & injectors'],xs=[125,360,595];
+a+=title('Feedback control · sensor to actuator','The ECU uses measured data to command physical changes');
+for(let i=0;i<2;i++)a+=flow([[xs[i]+80,171],[xs[i+1]-80,171]],t*2,'#82d3b4',6);
+names.forEach((n,i)=>{let x=xs[i];a+=G(n,R(x-80,107,160,126,'url(#dark)',i===Math.min(q,2)?'#f1cb83':'#88aaa7',9)+(i===0?P('M'+(x-55)+' 171 h17 l8 -30 12 60 14 -30 h59','none','#82d3eb',3):i===1?R(x-36,139,72,65,'#476c73','#b9d4ca',4)+Array.from({length:7},(_,j)=>L(x-46,144+j*9,x-36,144+j*9,'#d0b783',2)+L(x+36,144+j*9,x+46,144+j*9,'#d0b783',2)).join(''):R(x-11,133,22,38,'url(#copper)')+Array.from({length:10},(_,j)=>C(x+(j-4.5)*4,178+(j*11+t*30)%35,2,'#f3cc83','none')).join(''))+T(x,253,['Sensor','ECU','Actuator'][i],'#e3ebe4',14))});
+a+=flow([[595,233],[595,298],[125,298],[125,233]],t,'#7ca8d7',9)+T(360,288,'Feedback','#bdd2da',11);out=steps[q];note=['Sensor measures a physical condition.','The module compares the measurement to a target.','The computer commands an actuator.','The resulting condition is measured again.'][q];
+}else{
+const crush=110*t;
+a+=title('Body structure · crash energy management','Schematic load path, not a crash-test simulation');
+a+=G('Unibody / frame',R(210,112,300,152,'url(#dark)','#a6c5ba',20)+R(231,133,258,110,'#132e34','#a5c4b8',15)+L(246,242,476,133,'#8fb3a7',5)+L(246,133,476,242,'#8fb3a7',5));
+a+=G('Crumple zones',P('M'+(45+crush)+' 135 H210 V240 H'+(45+crush)+' Z','#96694d','#e8bc85',2)+P('M510 135 H650 V240 H510 Z','#96694d','#e8bc85',2)+Array.from({length:5},(_,i)=>L(45+crush+(210-45-crush)*i/5,135,45+crush+(210-45-crush)*(i+1)/5,240,'#f0c58a',2)).join(''))+G('Bumper cover & reinforcement',R(34+crush,123,19,129,'url(#steel)'))+ar(12+crush,188,34+crush,188)+T(360,186,'Passenger cell','#e0eae1',17)+T(580,186,'Rear zone','#f0c58a',12)+meter(32,320,220,t,'Illustrative deformation',Math.round(t*100)+'%*','#edab76');out=Math.round(t*100)+'%*';note='Front and rear structures deform to absorb energy while the passenger cell is designed to retain space. This animation is conceptual, not a structural repair guide.';
+}
+return {svg:a,out,stage:steps[q],note:fault&&faultNote?faultNote:note,steps,active:q,faultable:!!faultName,faultName};
+}
+const originalDraw=draw;
+window.CAR_MOTION={draw:(id,variant,pct,fault)=>detailed(id,variant,pct,fault)||originalDraw(id,variant,pct,fault),states,faultNames,extraStates};
+
 })();
