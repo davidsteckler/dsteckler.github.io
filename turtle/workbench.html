@@ -1239,7 +1239,33 @@ function drawPoisonWorm(c,col,row){
  c.fillStyle="#fff7e4";c.beginPath();c.ellipse(hx+1,hy-2,1.8,1.5,0,0,Math.PI*2);c.fill();c.fillStyle="#35203c";c.beginPath();c.arc(hx+1.7,hy-2,.85,0,Math.PI*2);c.fill();c.strokeStyle="#57264d";c.lineWidth=1.3;c.beginPath();c.moveTo(hx-1,hy-4);c.lineTo(hx+3,hy-3);c.stroke();
  c.fillStyle="#b7ed48";c.strokeStyle="#56731e";c.lineWidth=.7;[[hx+5,hy+5,1.8],[hx+2,hy+8,1.3]].forEach(function(p){c.beginPath();c.arc(p[0],p[1],p[2],0,Math.PI*2);c.fill();c.stroke()});c.restore();
 }
-function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<8;y++)for(var x=0;x<8;x++){c.fillStyle=dirt[y][x]==="1"?"#a32628":"#d0b28a";c.fillRect(x*50,y*50,50,50);if(grid){c.strokeStyle="#c5a260";c.lineWidth=1;c.strokeRect(x*50+.5,y*50+.5,49,49)}}worms.forEach(function(w){drawPoisonWorm(c,w[0],w[1])});drawGoalStar(c,125,75);c.restore();}
+function wallTile(c,x,y){
+ var px=x*50,py=y*50,g=c.createLinearGradient(px,py,px+50,py+50);
+ g.addColorStop(0,"#b84d3c");g.addColorStop(.55,"#902d2b");g.addColorStop(1,"#581d24");c.fillStyle=g;c.fillRect(px,py,50,50);
+ c.save();c.translate(px,py);c.beginPath();c.rect(0,0,50,50);c.clip();
+ for(var i=0;i<10;i++){
+  var a=(i*19+x*13+y*7)%51,b=(i*31+y*17+x*9)%51,r=3+(i*7+x+y)%7;
+  c.beginPath();c.moveTo(a-r,b);c.lineTo(a-r*.3,b-r*.7);c.lineTo(a+r*.8,b-r*.35);c.lineTo(a+r,b+r*.45);c.lineTo(a-r*.2,b+r*.8);c.closePath();
+  c.fillStyle=["#b54a3c","#702326","#96352d"][i%3];c.fill();c.strokeStyle="#5d2526";c.lineWidth=.7;c.stroke();
+ }
+ c.strokeStyle="#d96a4b";c.lineWidth=1.3;wallCrack(c);c.stroke();c.restore();
+ function edge(x1,y1,x2,y2){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+ c.lineWidth=3;c.strokeStyle="#ef8663";
+ if(y===0||dirt[y-1][x]!=="1")edge(px+1,py+1,px+49,py+1);
+ if(x===0||dirt[y][x-1]!=="1")edge(px+1,py+1,px+1,py+49);
+ c.strokeStyle="#461a1c";
+ if(y===7||dirt[y+1][x]!=="1")edge(px+1,py+49,px+49,py+49);
+ if(x===7||dirt[y][x+1]!=="1")edge(px+49,py+1,px+49,py+49);
+}
+function wallCrack(c){c.beginPath();c.moveTo(5,8);c.lineTo(15,15);c.lineTo(12,25);c.lineTo(27,31);c.lineTo(31,46);c.moveTo(15,15);c.lineTo(31,11);c.lineTo(43,18);}
+function mazeBackground(c,grid){
+ c.save();c.clearRect(0,0,400,400);
+ for(var y=0;y<8;y++)for(var x=0;x<8;x++){
+  c.fillStyle="#d0b28a";c.fillRect(x*50,y*50,50,50);if(dirt[y][x]==="1")wallTile(c,x,y);
+  if(grid){c.strokeStyle=dirt[y][x]==="1"?"#6f2b2a":"#c5a260";c.lineWidth=1;c.strokeRect(x*50+.5,y*50+.5,49,49);}
+ }
+ worms.forEach(function(w){drawPoisonWorm(c,w[0],w[1])});drawGoalStar(c,125,75);c.restore();
+}
 
 
   var COURSE_CODE = QUERY_PARAMS.get("code");
@@ -2489,26 +2515,46 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       target.restore();
     }
 
-    // Tunneling only: sweep each movement segment against the worm tiles.
-    // The tiny inset allows an exact tile-edge graze without a false hit.
-    var tunnelCrash=null, tunnelExplosionFrame=null;
-    function wormImpact(x1,y1,x2,y2){
+    // Test the full movement segment, even at top speed and with pen up.
+    var tunnelCrash=null,tunnelExplosionFrame=null,tunnelStartHeading=0,tunnelWallTiles=[];
+    for(var row=0;row<8;row++)for(var col=0;col<8;col++)if(dirt[row][col]==="1")tunnelWallTiles.push([col,row]);
+    function tunnelImpact(x1,y1,x2,y2){
       var ax=px(x1),ay=py(y1),dx=px(x2)-ax,dy=py(y2)-ay,best=null;
-      worms.forEach(function(w){
-        var lo=0,hi=1;
-        var bounds=[[ax,dx,w[0]*50+.5,(w[0]+1)*50-.5],[ay,dy,w[1]*50+.5,(w[1]+1)*50-.5]];
+      function consider(t,kind,col,row){if(t>=0&&t<=1&&(!best||t<best.t-1e-9))best={t:t,kind:kind,col:col,row:row};}
+      function sweep(tile,kind){
+        var lo=0,hi=1,bounds=[[ax,dx,tile[0]*50+.5,(tile[0]+1)*50-.5],[ay,dy,tile[1]*50+.5,(tile[1]+1)*50-.5]];
         for(var i=0;i<2;i++){
           var b=bounds[i];
           if(Math.abs(b[1])<1e-9){if(b[0]<b[2]||b[0]>b[3])return;continue;}
           var t1=(b[2]-b[0])/b[1],t2=(b[3]-b[0])/b[1];
-          lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
-          if(lo>hi)return;
+          lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>hi)return;
         }
-        if(best===null||lo<best)best=lo;
-      });
+        consider(lo,kind,tile[0],tile[1]);
+      }
+      worms.forEach(function(w){sweep(w,"worm");}); // Worms win ties.
+      tunnelWallTiles.forEach(function(w){sweep(w,"wall");});
+      if(dx<0&&ax+dx<=0)consider(-ax/dx,"wall",-1,-1);
+      if(dx>0&&ax+dx>=400)consider((400-ax)/dx,"wall",-1,-1);
+      if(dy<0&&ay+dy<=0)consider(-ay/dy,"wall",-1,-1);
+      if(dy>0&&ay+dy>=400)consider((400-ay)/dy,"wall",-1,-1);
       return best;
     }
-    function tunnelCrashMessage(){return "Tracy hit a worm! Change her direction or distance, then run your code again.";}
+    function tunnelCrashMessage(){
+      return tunnelCrash&&tunnelCrash.kind==="wall"?"Tracy hit a wall! Back to the start. Change her direction or distance and try again.":"Tracy hit a worm! Change her direction or distance, then run your code again.";
+    }
+    function installWallGlow(bg){
+      if(document.getElementById("tunneling-wall-glow"))return;
+      var layer=document.createElement("canvas");layer.id="tunneling-wall-glow";layer.width=400;layer.height=400;
+      layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5;";
+      bg.parentNode.insertBefore(layer,drawCanvas);
+      var g=layer.getContext("2d");
+      tunnelWallTiles.forEach(function(p){
+        g.save();g.translate(p[0]*50,p[1]*50);g.beginPath();g.rect(0,0,50,50);g.clip();
+        g.strokeStyle="#ffae70";g.shadowColor="#ff653c";g.shadowBlur=7;g.lineWidth=1.8;wallCrack(g);g.stroke();g.restore();
+      });
+      if(!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)&&layer.animate)
+        layer.animate([{opacity:.18},{opacity:.78},{opacity:.18}],{duration:2800,iterations:Infinity,easing:"ease-in-out"});
+    }
     function resetTunnelCrash(){
       stopTunnelAudio();
       if(tunnelExplosionFrame!==null)cancelAnimationFrame(tunnelExplosionFrame);
@@ -2527,8 +2573,8 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       try{tunnelSoundEnabled=localStorage.getItem("tunneling-sound")!=="off";}catch(e){}
       var soundLabel=document.createElement("label"),soundCheck=document.createElement("input");
       soundLabel.className="toggle";soundCheck.type="checkbox";soundCheck.checked=tunnelSoundEnabled;
-      soundCheck.setAttribute("aria-label","Explosion sound");
-      soundLabel.appendChild(soundCheck);soundLabel.appendChild(document.createTextNode(" Explosion sound"));
+      soundCheck.setAttribute("aria-label","Collision sound effects");
+      soundLabel.appendChild(soundCheck);soundLabel.appendChild(document.createTextNode(" Sound effects"));
       document.querySelector(".world-controls").appendChild(soundLabel);
       soundCheck.addEventListener("change",function(){
         tunnelSoundEnabled=soundCheck.checked;
@@ -2734,8 +2780,73 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       }
       tunnelExplosionFrame=requestAnimationFrame(frame);
     }
+    function playWallThud(){
+      if(tunnelSilentRun||!tunnelSoundEnabled||!tunnelAudio||tunnelAudio.state!=="running")return;
+      try{
+        stopTunnelAudio();
+        var a=tunnelAudio,t=a.currentTime,bus=a.createGain();bus.gain.value=.19;bus.connect(a.destination);tunnelAudioBus=bus;
+        [175,89].forEach(function(f,i){
+          var o=a.createOscillator(),g=a.createGain();o.type=i?"sine":"triangle";
+          o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.42,t+.19);
+          g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(i?.85:.4,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+.25);
+          o.connect(g);g.connect(bus);o.start(t);o.stop(t+.27);
+        });
+        setTimeout(function(){if(tunnelAudioBus===bus)tunnelAudioBus=null;try{bus.disconnect();}catch(e){}},350);
+      }catch(e){stopTunnelAudio();}
+    }
+    function drawWallHit(crash,t,reduced){
+      var g=tunnelFXCtx,x=crash.x,y=crash.y;g.clearRect(0,0,400,400);
+      if(t<.68){
+        var fade=1-t/.68;g.save();
+        if(crash.col>=0){
+          g.globalAlpha=fade*.65;g.fillStyle="#ffb16a";g.fillRect(crash.col*50,crash.row*50,50,50);
+          g.strokeStyle="#ffebaa";g.lineWidth=3;g.strokeRect(crash.col*50+1.5,crash.row*50+1.5,47,47);
+        }
+        g.translate(x,y);g.globalAlpha=fade;g.strokeStyle="#fff3b4";g.lineWidth=3;g.beginPath();g.arc(0,0,7+46*t/.68,0,Math.PI*2);g.stroke();
+        if(!reduced)crash.chips.forEach(function(p){
+          g.save();g.translate(p.x*t,p.y*t+72*t*t);g.rotate(p.spin*t);g.fillStyle=p.color;g.strokeStyle="#60372e";g.lineWidth=1;
+          g.fillRect(-p.r,-p.r,p.r*2,p.r*1.6);g.strokeRect(-p.r,-p.r,p.r*2,p.r*1.6);g.restore();
+        });
+        for(var i=0;i<6;i++){
+          var a=i*Math.PI/3,rr=5+22*t/.68;g.globalAlpha=fade*.4;g.fillStyle="#e5ba8a";g.beginPath();g.arc(Math.cos(a)*rr,Math.sin(a)*rr,5+10*t,0,Math.PI*2);g.fill();
+        }
+        g.restore();
+      }
+      if(t<.48){
+        var recoil=reduced?0:Math.sin(Math.min(1,t/.48)*Math.PI)*24;
+        var ox=state.x,oy=state.y,oh=state.heading,ov=state.visible;
+        state.x=x-200-crash.dx*recoil;state.y=200-y+crash.dy*recoil;state.heading=crash.heading+(reduced?0:Math.sin(t*28)*16);state.visible=true;
+        g.save();g.globalAlpha=Math.min(1,(.48-t)*8);drawSpriteOn(g,false);g.restore();
+        state.x=ox;state.y=oy;state.heading=oh;state.visible=ov;
+      }
+      if(t<.75){
+        g.save();g.globalAlpha=Math.min(1,(.75-t)*4);g.translate(Math.max(68,Math.min(332,x)),y<80?y+50:y-46);g.rotate(-.09);
+        g.font="1000 30px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=7;g.strokeStyle="#4b2926";g.strokeText("BONK!",0,0);g.fillStyle="#ffe38a";g.fillText("BONK!",0,0);g.restore();
+      }
+      if(t>.53){
+        var u=Math.min(1,(t-.53)/.67);g.save();g.translate(25,375);g.globalAlpha=Math.sin(u*Math.PI)*.9;g.strokeStyle="#eaffdc";g.lineWidth=3;
+        g.beginPath();g.arc(0,0,9+19*(1-u),0,Math.PI*2);g.stroke();g.strokeStyle="#1e957b";g.lineWidth=2;g.beginPath();g.arc(0,0,6+15*(1-u),0,Math.PI*2);g.stroke();g.restore();
+        g.save();g.globalAlpha=Math.min(1,u*4)*Math.min(1,(1-u)*6);g.font="800 13px system-ui";g.textAlign="left";g.lineWidth=4;g.strokeStyle="#173b38";g.strokeText("BACK TO START",9,344);g.fillStyle="#eaffdc";g.fillText("BACK TO START",9,344);g.restore();
+      }
+    }
+    function startWallImpact(hit,dx,dy){
+      var length=Math.hypot(dx,dy)||1,crash=tunnelCrash={kind:"wall",x:px(state.x),y:py(state.y),col:hit.col,row:hit.row,dx:dx/length,dy:-dy/length,heading:state.heading,startHeading:tunnelStartHeading,chips:[]};
+      for(var i=0;i<18;i++){
+        var a=i*Math.PI*2/18,v=28+Math.random()*80;crash.chips.push({x:Math.cos(a)*v,y:Math.sin(a)*v-20,r:1.8+Math.random()*3,spin:(Math.random()-.5)*12,color:["#a94135","#d78e59","#6d3a32"][i%3]});
+      }
+      state.visible=false;sctx.clearRect(0,0,400,400);ensureTunnelFX();tunnelFX.style.display="block";tunnelReplay.style.display="none";playWallThud();
+      var elapsed=0,last=null,reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      drawWallHit(crash,0,reduced);
+      function frame(now){
+        if(tunnelCrash!==crash)return;
+        if(last!==null)elapsed+=Math.min(40,Math.max(0,now-last));last=now;drawWallHit(crash,Math.min(1.2,elapsed/1000),reduced);
+        if(elapsed<1200){tunnelExplosionFrame=requestAnimationFrame(frame);return;}
+        tunnelExplosionFrame=null;reset(crash.startHeading);tunnelCrash=crash;crash.respawned=true;
+      }
+      tunnelExplosionFrame=requestAnimationFrame(frame);
+    }
     function startTunnelExplosion(){
-      var crash=tunnelCrash={x:px(state.x),y:py(state.y)};
+      var crash=tunnelCrash={kind:"worm",x:px(state.x),y:py(state.y)};
       state.visible=false;
       sctx.clearRect(0,0,400,400);
       playTunnelBurst(crash);
@@ -2844,12 +2955,12 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       if(!Number.isFinite(x)||!Number.isFinite(y))return;
       if(tunnelCrash)return;
       var ox=state.x,oy=state.y;
-      var hit=TUNNELING_EMBED&&playback.active?wormImpact(ox,oy,x,y):null;
-      if(hit!==null){x=ox+(x-ox)*hit;y=oy+(y-oy)*hit;}
+      var dx=x-ox,dy=y-oy,hit=TUNNELING_EMBED&&playback.active?tunnelImpact(ox,oy,x,y):null;
+      if(hit!==null){x=ox+dx*hit.t;y=oy+dy*hit.t;}
       drawSegment(ox,oy,x,y);
       state.x=x;state.y=y;
       recordFillPoint();
-      if(hit!==null)startTunnelExplosion();
+      if(hit!==null){if(hit.kind==="wall")startWallImpact(hit,dx,dy);else startTunnelExplosion();}
       else refreshSprite();
     }
 
@@ -2965,7 +3076,7 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       motionStatus.textContent="";
     }
 
-    function reset(){
+    function reset(startHeading){
       resetTunnelCrash();
       inkOpacity=9;
       ctx.globalAlpha=1;
@@ -2992,10 +3103,10 @@ function mazeBackground(c,grid){c.save();c.clearRect(0,0,400,400);for(var y=0;y<
       state.fillPoints=[];
       world.style.backgroundColor="#ffffff";
       if(TUNNELING_EMBED){
-        state.x=-175;state.y=-175;state.heading=Math.floor(Math.random()*360);state.color="#087c24";state.size=3;
+        state.x=-175;state.y=-175;state.heading=Number.isFinite(startHeading)?startHeading:Math.floor(Math.random()*360);tunnelStartHeading=state.heading;state.color="#087c24";state.size=3;
         var bg=document.getElementById("tunneling-background");
         if(!bg){bg=document.createElement("canvas");bg.id="tunneling-background";bg.width=400;bg.height=400;bg.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;";drawCanvas.parentNode.insertBefore(bg,drawCanvas);}
-        mazeBackground(bg.getContext("2d"),true);
+        mazeBackground(bg.getContext("2d"),true);installWallGlow(bg);
       }
       refreshSprite();
     }
