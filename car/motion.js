@@ -135,7 +135,7 @@ out=(d>=0?'+':'')+d.toFixed(1)+'°*';note='Positive caster tilts the top of the 
 }else if(cam){
 a+=title('Camber angle · front view','Wheel tilt relative to vertical');
 a+=R(222,111,276,124,'url(#dark)','#789a98',14)+L(140,307,580,307,'#8fa9a6',3)+L(181,206,539,206,'#a9bfba',8);
-for(const [x,r] of [[184,d],[536,-d]])a+=axis(x,65,x,307)+rotate(x,206,r,tread(x,206,64,171)+L(x,112,x,297,'#f1cc85',2.5));
+for(const [x,r] of [[184,-d],[536,d]])a+=axis(x,65,x,307)+rotate(x,206,r,tread(x,206,64,171)+L(x,112,x,297,'#f1cc85',2.5));
 a+=T(360,84,'Vehicle centerline','#a7c0bc',11)+axis(360,93,360,285);
 out=(d>=0?'+':'')+d.toFixed(1)+'°*';note='Negative camber means wheel tops tilt toward the car center. Positive camber means they tilt outward. Actual alignment angles are usually much smaller.';
 }else{
