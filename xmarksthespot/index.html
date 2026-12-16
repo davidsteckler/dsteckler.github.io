@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f0e9">
+<meta name="description" content="CodeHS 2.4.7 X Marks the Spot. Test common mistakes, draw a 200-pixel X with Tracy, and turn a repeating pattern into a five-line Python program.">
+<link rel="canonical" href="https://dsteckler.com/xmarksthespot/">
+<title>X Marks the Spot · Turtle Studio</title>
+<style>
+:root{--bg:#f4f0e9;--paper:#fffdfa;--ink:#253239;--muted:#586770;--subtle:#7a878c;--rule:#dddcd5;--teal:#176b73;--teal-dark:#12515a;--soft:#e8f2f0;--orange:#e18d50;--code:#202a32;--shadow:0 7px 24px #24323d0a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #eeac62;outline-offset:2px}
+button:disabled{cursor:default;opacity:.4}
+a{color:inherit}
+.topbar{background:#fffdf8;border-bottom:1px solid var(--rule)}
+.top-inner{width:min(100% - 42px,1680px);height:59px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;font-size:12px;font-weight:850;letter-spacing:-.015em}
+.brand-mark{width:29px;height:29px;display:grid;place-items:center;border-radius:8px;color:#fff;background:var(--teal);font:800 13px ui-monospace,monospace}
+.brand em{font-style:normal;color:#8a9694;font-weight:650}
+.navlinks{display:flex;align-items:center;gap:18px}
+.navlinks a{text-decoration:none;font-weight:700;font-size:11px;color:#506269}
+.navlinks a:hover{text-decoration:underline;text-underline-offset:4px}
+.shell{width:min(100% - 42px,1680px);margin:auto}
+.guide,.work-panel{background:var(--paper);border:1px solid var(--rule);border-radius:13px;box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.guide-top{padding:18px 19px 13px;border-bottom:1px solid #ebe9e1}
+.guide-topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tiny-label{font:850 10px ui-monospace,Consolas,monospace;letter-spacing:.095em;text-transform:uppercase;color:var(--teal)}
+.step-number{font:750 11px ui-monospace,Consolas,monospace;color:#65747a}
+.progress{height:6px;background:#e9eae3;border-radius:5px;overflow:hidden;margin:12px 0 12px}
+.progress>div{height:100%;width:8%;background:var(--teal);transition:width .2s}
+.step-tab{white-space:nowrap;border:1px solid #e2e4dc;border-radius:7px;color:#617076;background:#fff;padding:7px 9px;font-size:11px;font-weight:740}
+.step-tab:hover{border-color:#a2c1ba}
+.step-tab[aria-current="step"]{background:#176b73;color:#fff;border-color:#176b73}
+.lesson{padding:20px 19px 19px}
+.lesson h2{font-size:26px;letter-spacing:-.045em;line-height:1.15;margin:0 0 8px}
+.description{margin:0 0 13px;color:#526268;font-size:13px;line-height:1.62}
+.to-do{border-left:3px solid #e5a06b;padding:9px 12px;background:#faf3e9;border-radius:0 7px 7px 0;margin-bottom:16px}
+.to-do strong{display:block;font-size:10px;letter-spacing:.085em;text-transform:uppercase;color:#926037;margin-bottom:4px}
+.to-do p{margin:0;font-size:12px;line-height:1.55}
+.visual-head{display:flex;justify-content:space-between;gap:9px;align-items:center;margin-bottom:8px}
+.visual-head strong{font-size:12px}
+.visual-head span{font:650 10px ui-monospace,Consolas,monospace;color:#889396}
+.scene-visual{position:relative;max-width:286px;width:100%;aspect-ratio:1;margin:0 auto;border:1px solid #cbd8d8;border-radius:8px;overflow:hidden;background:#d4edf4}
+#guideCanvas{width:100%;height:100%;display:block}
+.scene-note{font-size:10px;color:#637177;line-height:1.55;margin:8px 0 11px}
+.grid-check{display:flex;align-items:center;gap:4px}
+.grid-check input{accent-color:#176b73}
+.coord-read{font:10px ui-monospace,Consolas,monospace;color:#718083;margin-left:auto}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:3px 0 7px}
+.code-head strong{font-size:11px}
+.code-head small{font-size:10px;color:#8a9696}
+.sample{background:var(--code);color:#e5eeed;border-radius:8px;border:1px solid #303f47;overflow:auto;margin:0;max-height:245px;padding:13px 14px;tab-size:4;font:12px/1.66 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.sample code{font:inherit}
+.code-note{font-size:11px;color:#607177;margin:9px 0 14px;line-height:1.6}
+.questions{border-top:1px solid #e6e7e0;padding-top:13px}
+.questions h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a45a37;margin:0 0 5px}
+.questions p{font-size:12px;line-height:1.62;margin:0}
+.help{border:1px solid #e0e3db;border-radius:7px;margin:14px 0 0}
+.help summary{cursor:pointer;font-size:11px;font-weight:760;padding:9px 11px}
+.help p{font-size:11px;color:#5c6d70;line-height:1.65;padding:0 11px 11px;margin:0}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.btn{background:#fff;border:1px solid #d3dcd8;color:#20383d;padding:9px 13px;font-weight:800;font-size:11px;min-height:36px;border-radius:7px}
+.btn:hover{background:#f2f8f5}
+.btn.primary{background:#176b73;border-color:#176b73;color:#fff}
+.btn.primary:hover{background:#12515a}
+.step-saved{font-size:10px;color:#768383}
+.work-panel{position:relative}
+.work-head{padding:14px 17px;min-height:61px;border-bottom:1px solid #e8e7df;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.work-head h2{font-size:15px;letter-spacing:-.018em;margin:0}
+.work-head p{margin:2px 0 0;font-size:11px;color:#718087}
+.work-head .live{font:750 10px ui-monospace,Consolas,monospace;color:#24655d;background:#e7f1ed;border:1px solid #c9e0d9;border-radius:99px;padding:6px 9px;white-space:nowrap}
+.editor-frame{display:block;width:100%;height:min(74vh,770px);min-height:630px;border:0;background:#f0ebe1}
+.work-footer{padding:11px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid #e9e8e2;font-size:11px;color:#627176}
+.work-footer a{font-weight:750;color:#176b73}
+:root{--rail-size:clamp(236px,17vw,292px)}
+.top-identity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.top-identity .brand{gap:7px;white-space:nowrap;letter-spacing:.015em;font-size:11px}
+.top-separator{width:1px;height:24px;background:#d3d5ce;flex:0 0 auto}
+.project-identity{display:flex;gap:9px;align-items:baseline;white-space:nowrap;min-width:0}
+.project-code{color:#a66a4c;font:800 9px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.project-identity strong{font-size:16px;letter-spacing:-.045em;font-weight:840;color:#253239}
+.title-dot{color:#d78856}
+.etch-code-sample canvas:focus-visible{outline:2px solid #ffd35d;outline-offset:-3px}
+.code-head #codeProgress{font-weight:700;color:#98662b}
+.teacher-trigger{position:fixed;bottom:2px;left:2px;z-index:30;display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:transparent;color:#536b64;opacity:.24;font-size:17px;cursor:pointer}
+.teacher-trigger:hover,.teacher-trigger:focus-visible{opacity:1;background:#d9e6df}
+.teacher-dialog{width:min(730px,calc(100vw - 26px));max-height:86dvh;padding:20px;background:#fffdfa;color:#253239;border:1px solid #cdd8d4;border-radius:12px;box-shadow:0 24px 80px #112b325e}
+.teacher-dialog::backdrop{background:rgba(18,35,39,.62)}
+.teacher-top{display:flex;align-items:start;justify-content:space-between;gap:16px}
+.teacher-top small{font:750 10px ui-monospace,monospace;color:#176b73;letter-spacing:.1em}
+.teacher-top h2{margin:3px 0 7px;font-size:24px;letter-spacing:-.035em}
+.teacher-dialog p{font-size:12px;color:#627176;margin:2px 0 12px}
+.teacher-x{font-size:26px;line-height:1;border:0;background:none;color:#5e6e70;cursor:pointer}
+.teacher-code{padding:15px 18px;margin:0;overflow:auto;max-height:55dvh;white-space:pre;background:#202a32;color:#f1f5f3;border-radius:8px;font:12px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:text}
+.teacher-actions{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+@media print{.teacher-trigger,.teacher-dialog{display:none!important}}
+.step-strip{grid-auto-rows:minmax(44px,1fr)!important;gap:4px!important}
+.step-item{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:stretch;min-width:0;min-height:44px;border-radius:7px;background:transparent;overflow:hidden}
+.step-item .step-tab{display:flex;align-items:center;width:100%;height:100%;min-height:44px!important;padding:8px 6px 8px 11px!important;line-height:1.3;text-align:left;font-size:11px!important;font-weight:760;color:#536366;background:transparent!important;border:none!important;border-radius:0!important;overflow:hidden;text-overflow:ellipsis}
+.step-item .step-tab:hover{background:#e3eee8!important}
+.step-mark-target{width:44px;height:100%;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0 7px 7px 0}
+.step-mark-target:hover{background:#e3eee8}
+.step-check{width:21px;height:21px;margin:0;flex:0 0 auto;cursor:pointer;accent-color:#176b73}
+.step-item.is-active{background:#176b73!important}
+.step-item.is-active .step-tab{background:transparent!important;color:#fff!important}
+.step-item.is-active .step-tab:hover,.step-item.is-active .step-mark-target:hover{background:#125760!important}
+.step-item.is-active .step-check{accent-color:#fff}
+.step-item.is-done:not(.is-active){background:#e4eee8}
+.step-item.is-done:not(.is-active) .step-tab{color:#25685f}
+.step-mark-target:focus-within{outline:2px solid #dc9557;outline-offset:-3px}
+.step-check:focus-visible{outline:2px solid #dc9557;outline-offset:3px}
+[hidden]{display:none!important}
+:root{--guide-width:46%;--rail-width:clamp(185px,15.5vw,246px)}
+.topbar{flex:none}
+.top-inner,.shell{width:min(100% - 26px,1720px)}
+.top-inner{min-height:44px;height:auto}
+.project-identity{margin:0}
+.navlinks{gap:12px}
+.shell{padding:9px 0}
+.studio{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.guide{background:var(--paper)}
+.guide-top{padding:12px 11px;background:#f1f5ef;border-right:1px solid #dfe5de}
+.step-strip{display:grid;min-height:0;overflow:auto;scrollbar-width:thin}
+.rail-preview{margin:10px 0 0;padding:10px 0 0;border-top:1px solid #d9dfd8}
+.visual-head{margin:0 0 6px}
+.scene-visual{background:#fff;border-color:#d9dbd5;width:min(100%,33dvh,265px);max-width:none}
+.preview-controls{justify-content:center;flex-wrap:wrap;gap:10px;margin:6px 0 0}
+.scene-note{margin:5px 0 0}
+.guide .lesson{min-width:0;min-height:0;display:flex;flex-direction:column;padding:16px}
+.lesson h2{font-size:23px;outline-offset:3px}
+.description{margin-bottom:9px}
+.to-do{margin-bottom:10px}
+.sample{padding:5px 0;max-height:none;color:#e5eeed;font-size:13px;line-height:1.55;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.code-head #codeProgress{font-weight:700;color:#98662b;text-align:right}
+.code-row{display:grid;grid-template-columns:2.6em minmax(max-content,1fr);min-height:24px;padding:2px 8px 2px 3px;border-left:4px solid transparent}
+.code-row .code-number{color:#aebcc1;text-align:center}
+.code-row.is-next{background:#534627;border-color:#ffd35d;color:#fff9dc}
+.code-row.is-typed{background:#2a4146;color:#c7e1dc}
+.code-row.is-extra{background:#543432;color:#ffdad1;text-decoration:line-through}
+.code-note{margin:7px 0 10px}
+.questions{padding-top:8px}
+.run-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:8px 0}
+.run-actions .btn{display:inline-flex;align-items:center;text-decoration:none}
+.run-button{border-color:#a3c9bf;color:#145b60;background:#edf7f3}
+.run-feedback{padding:8px 9px;border-radius:6px;background:#f1eeea;color:#59463e}
+.run-feedback.is-success{background:#e8f2ee;color:#285957}
+.reflection{display:grid;gap:5px;margin-top:9px;font-size:12px;font-weight:720}
+.reflection textarea{border:1px solid #c7d7d0;border-radius:6px;padding:7px;font:inherit;font-weight:400;resize:vertical;width:100%}
+.help{margin:9px 0 0}
+.actions{margin-top:auto;padding-top:12px}
+.work-panel{display:flex;flex-direction:column;min-height:0}
+.work-head{min-height:44px;padding:7px 12px}
+.work-head h2{font-size:13px}
+.work-head p{font-size:11px}
+.editor-guide-bar{display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 9px;background:#edf3ef;border-bottom:1px solid #d0e0d9;color:#35585b;font-size:11px;font-weight:700}
+#editorGuideMessage{flex:1;min-width:0;overflow-wrap:anywhere}
+#editorScrollStep{flex:none;border:1px solid #c5d6d0;border-radius:5px;padding:3px 8px;background:#fff;color:#31565c}
+.editor-frame{flex:1 1 auto;min-height:0;width:100%}
+.studio-divider,.guide-divider{display:none}
+.back-link{padding:5px 8px;min-height:0;text-decoration:none}
+@media(min-width:1081px){
+ html,body{height:100%;height:100dvh;overflow:hidden}
+ body{display:flex;flex-direction:column}
+ .shell{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ .studio{flex:1 1 0;grid-template-columns:minmax(0,var(--guide-width)) 10px minmax(0,1fr);gap:0}
+ .guide{display:grid;grid-template-columns:minmax(0,var(--rail-width)) 9px minmax(0,1fr);min-height:0}
+ .guide-top{min-height:0;display:flex;flex-direction:column;overflow-y:auto;border:0}
+ .step-strip{flex:1 0 auto;align-content:start}
+ .guide .lesson{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .studio-divider,.guide-divider{display:block;position:relative;cursor:col-resize;touch-action:none;min-width:0}
+ .guide-divider{background:#e7eee8}
+ .studio-divider::before,.guide-divider::before{content:"";position:absolute;top:42%;bottom:42%;left:calc(50% - 2px);width:4px;border-radius:8px;background:#b5c9c5}
+ .studio-divider:is(:hover,:focus-visible,.dragging)::before,.guide-divider:is(:hover,:focus-visible,.dragging)::before{background:#176b73}
+ body.resizing iframe{pointer-events:none}
+ body.resizing{cursor:col-resize;user-select:none}
+ .back-link,.editor-link{display:none!important}
+}
+@media(max-width:1080px),(max-width:1366px) and (any-pointer:coarse){
+ .run-actions .btn{min-height:44px}
+ .back-link,.editor-link{display:inline-flex!important}
+ .scene-note{text-align:center}
+}
+@media(max-width:600px){
+ .top-identity,.navlinks{gap:7px}
+ .top-separator,.project-code{display:none}
+ .top-identity .brand{font-size:0}
+ .project-identity strong{font-size:14px}
+ .navlinks a{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress>div{transition:none}}
+</style>
+<link rel="stylesheet" href="/turtlecourse/tutorial-responsive.css?v=20261215-ipad">
+</head>
+<body data-tutorial-layout="walkthrough">
+<header class="topbar">
+ <div class="top-inner">
+  <div class="top-identity">
+   <a class="brand" href="/turtle/"><span class="brand-mark" aria-hidden="true">&gt;_</span> TURTLE LAB</a>
+   <span class="top-separator" aria-hidden="true"></span>
+   <h1 class="project-identity"><span class="project-code">CODEHS 2.4.7</span><strong>X Marks the Spot<span class="title-dot">.</span></strong></h1>
+  </div>
+  <nav class="navlinks" aria-label="Related tools">
+   <a href="/tutorials/">All tutorials</a>
+   <a href="/turtle/" target="_blank" rel="noopener">Command reference ↗</a>
+  </nav>
+ </div>
+</header>
+<div class="shell">
+ <main class="studio">
+  <section class="guide" aria-label="X Marks the Spot walkthrough">
+   <div class="guide-top">
+    <div class="guide-topline"><span class="tiny-label">Build guide</span><span class="step-number" id="stepCount"></span></div>
+    <div class="progress" id="progress" role="progressbar" aria-label="Completed steps" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="progressBar"></div></div>
+    <nav class="step-strip" id="stepStrip" aria-label="Choose a project step"></nav>
+    <figure class="rail-preview">
+     <div class="visual-head"><strong id="visualTitle">Result World</strong><span>400 × 400</span></div>
+     <div class="scene-visual"><canvas width="400" height="400" id="guideCanvas" role="img" aria-label="Result World"></canvas></div>
+     <figcaption class="scene-note" id="visualCaption"></figcaption>
+     <div class="preview-controls"><label class="grid-check"><input id="gridToggle" type="checkbox" checked> Grid</label><label class="grid-check"><input id="goalToggle" type="checkbox" checked> Goal outline</label></div>
+    </figure>
+   </div>
+   <div class="guide-divider" id="guideDivider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the lesson and step list"></div>
+   <article class="lesson" id="lesson" aria-labelledby="stepTitle">
+    <h2 id="stepTitle" tabindex="-1"></h2>
+    <p class="description" id="stepDescription"></p>
+    <div class="to-do"><strong id="taskLabel">Your task</strong><p id="taskText"></p></div>
+    <div class="code-head"><strong id="codeTitle">What to type</strong><small id="codeProgress"></small></div>
+    <pre class="sample" id="codeSample" aria-labelledby="codeTitle" translate="no"><code id="codeLines"></code></pre>
+    <p class="code-note" id="codeNote"></p>
+    <div class="questions">
+     <h3 id="checkTitle">Check your work</h3>
+     <p id="tryText"></p>
+     <div class="run-actions"><button class="btn run-button" id="runStep" type="button" disabled>▶ Run code</button><a class="btn editor-link" href="#workspace">Go to editor ↓</a></div>
+     <p id="runFeedback" class="run-feedback" role="status" hidden></p>
+     <label class="reflection" id="reflection" hidden>Explain your reasoning<textarea id="reflectionText" rows="3" placeholder="The 45° turn... because..."></textarea></label>
+    </div>
+    <details class="help" id="helpBox"><summary>Need a hint?</summary><p id="hintText"></p></details>
+    <div class="actions">
+     <button class="btn" id="prevStep" type="button">← Previous</button>
+     <button class="btn primary" id="nextStep" type="button">Next step →</button>
+    </div>
+   </article>
+  </section>
+  <div class="studio-divider" id="studioDivider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the guide and Turtle workspace"></div>
+  <section class="work-panel" id="workspace" aria-label="Live Python Turtle editor">
+   <div class="work-head"><div><h2>Your Turtle workspace</h2><p>Code saves on this device.</p></div><a class="btn back-link" href="#lesson">↑ Step instructions</a></div>
+   <div class="editor-guide-bar"><span id="editorGuideMessage" aria-live="polite">Loading the Turtle editor…</span><button type="button" id="editorScrollStep" disabled>↳ This line</button></div>
+   <iframe id="turtleFrame" class="editor-frame" title="Python Turtle code editor and drawing world" allow="clipboard-write" loading="eager"></iframe>
+  </section>
+ </main>
+ <button class="teacher-trigger" id="teacherTrigger" type="button" aria-label="Teacher reference" aria-haspopup="dialog">·</button>
+ <dialog id="teacherDialog" class="teacher-dialog" aria-labelledby="teacherHeading">
+  <div class="teacher-top"><div><small>TEACHER REFERENCE</small><h2 id="teacherHeading">X Marks the Spot</h2></div><form method="dialog"><button class="teacher-x" type="submit" aria-label="Close">×</button></form></div>
+  <p>Five lines. The 45° turn happens once. Each of the four repeats draws one 100-pixel arm, retraces it to the center, and turns 90°.</p>
+  <pre id="teacherCode" class="teacher-code" translate="no"></pre>
+  <div class="teacher-actions"><button id="teacherCopy" class="btn" type="button">Copy full code</button><form method="dialog"><button class="btn primary" type="submit">Close</button></form></div>
+ </dialog>
+</div>
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const lessonId = "x-marks-the-spot-2-4-7";
+  const storageKey = lessonId + "-guide-v1";
+  const turn = "left(45)";
+  const arm = ["forward(100)", "backward(100)", "left(90)"];
+  const byHand = count => [turn, ...Array.from({length: count}, () => arm).flat()];
+  const loop = (count, body) => ["for i in range(" + count + "):", ...body.map(line => "    " + line)];
+  const solution = [turn, ...loop(4, arm)];
+
+  const steps = [
+    {
+      tab: "Test the size", title: "How long is the diagonal?",
+      description: "Tracy starts in the center facing right. The goal is a centered X with diagonals that measure 200 pixels from tip to tip.",
+      task: "Try a common first guess on purpose. Turn 45°, move forward 200, and then move backward 400.",
+      code: [turn, "forward(200)", "backward(400)"],
+      prompt: "Predict where Tracy will stop. Run the code and compare the line to the Result World.",
+      hint: "The two tips and the center all lie on the same diagonal. Where is the halfway point?",
+      feedback: "The first move already goes 200 pixels from the center. The backward move crosses the center and goes 200 more. That makes a 400-pixel diagonal, and Tracy stops at the far tip.",
+      mistake: true
+    },
+    {
+      tab: "Draw one arm", title: "Draw one arm and come back",
+      description: "The center splits a 200-pixel diagonal into two 100-pixel arms. Tracy begins at the center, so the first tip is 100 pixels away.",
+      task: "Keep line 1. Replace lines 2 and 3 with the two 100-pixel moves. Add a 90° left turn on line 4.",
+      code: byHand(1), from: 1,
+      note: "With the pen still down, backward(100) retraces the arm and stops right where it started.",
+      prompt: "Look for one arm. Tracy should be back at the center and facing up-left.",
+      hint: "left(45) points Tracy up-right once. The 90° turn points her from there to the next tip.",
+      feedback: "You drew one 100-pixel arm and brought Tracy back to the center. She is facing the next arm.",
+      measure: true
+    },
+    {
+      tab: "Draw two arms", title: "Draw the next arm",
+      description: "Tracy is at the center again. She is already facing the next tip.",
+      task: "Add the same three commands on lines 5–7. Keep the first four lines.",
+      code: byHand(2), from: 4,
+      prompt: "Run it. You should see the two top arms. Which tip is Tracy facing now?",
+      hint: "Follow her heading after each left(90). Start up-right, then up-left, then down-left.",
+      feedback: "Tracy drew the second arm, returned to the center, and turned to face down-left."
+    },
+    {
+      tab: "Finish by hand", title: "Complete the X by hand",
+      description: "You have two more tips to reach. Each time, Tracy starts from the center, draws an arm, returns, and turns.",
+      task: "Add two more copies of the three commands. Run the 13-line program before moving on.",
+      code: byHand(4), from: 7,
+      note: "Leave the last 90° turn in place. It brings Tracy back to the up-right heading shown in CodeHS.",
+      prompt: "Check for four equal arms and Tracy at (0, 0), facing up-right. Which three lines did you use four times?",
+      hint: "Compare lines 2–4 with lines 5–7, 8–10, and 11–13.",
+      feedback: "The X is complete. Four 90° turns make a full 360°, so Tracy is back at the center facing up-right."
+    },
+    {
+      tab: "Find the pattern", title: "Keep one copy of the pattern",
+      description: "Lines 2–4 are one full trip for an arm. Line 1 sets the starting direction.",
+      task: "Highlight and delete lines 5–13. Keep lines 1–4 as shown and run the shorter program.",
+      code: byHand(1),
+      note: "You will see one arm again. Those last three commands are the ones the loop will repeat.",
+      prompt: "Point to the line that happens once. Then point to the three lines that happen for each arm.",
+      hint: "Move forward, retrace to the center, and turn toward the next tip. Those three actions travel together.",
+      feedback: "You kept the setup turn and one copy of the arm pattern. The next trials show what the loop needs to repeat.",
+      remove: true
+    },
+    {
+      tab: "Test two repeats", title: "What happens with two repeats?",
+      description: "An X has two diagonals, so using range(2) to draw a whole diagonal each time is a tempting guess. Try it and watch Tracy’s position.",
+      task: "Keep the setup turn. Add the loop on line 2, indent the next three lines, and change backward(100) to backward(200).",
+      code: [turn, ...loop(2, ["forward(100)", "backward(200)", "left(90)"])],
+      note: "Press Tab or type four spaces to indent the three lines under the loop.",
+      prompt: "After the first repeat, is Tracy at the center or at a tip? Where does the next line start?",
+      hint: "Starting at a tip, backward(200) travels 100 to the center and another 100 to the far tip.",
+      feedback: "The first repeat draws a 200-pixel diagonal and ends at its far tip. The next repeat starts there. CodeHS asks for four repeats, so use one center-to-tip arm per repeat.",
+      mistake: true
+    },
+    {
+      tab: "Test the 45° turn", title: "What if 45° repeats too?",
+      description: "Now try four repeats and return 100 pixels each time. Put the 45° turn inside the loop on purpose.",
+      task: "Move the loop header to line 1 and change it to range(4). Indent left(45) beneath it. Change the backward distance to 100.",
+      code: loop(4, [turn, ...arm]),
+      prompt: "Tracy returns to the center every time. Predict what the extra turn will do to the directions of the arms.",
+      hint: "Each repeat turns 90° at the end. At the start of the next repeat, it turns another 45°.",
+      feedback: "The extra turn makes the arms land 135° apart in drawing order. Watch for the arm that goes straight left. The setup turn belongs above the loop.",
+      mistake: true
+    },
+    {
+      tab: "Finish in five lines", title: "Make the X in five lines",
+      description: "Use one 45° setup turn and four trips out from the center. Each trip draws one arm, returns to the center, and turns toward the next tip.",
+      task: "Move left(45) above the loop and remove its indent. Keep the arm commands indented under range(4).",
+      code: solution,
+      note: "Keep five lines of code. Run it here, then submit your five lines in CodeHS Exercise 2.4.7.",
+      prompt: "Check both 200-pixel diagonals and Tracy’s final position at (0, 0), facing up-right.",
+      hint: "The setup turn and the loop header start at the same left margin. The three repeated commands line up underneath the header.",
+      feedback: "Your five-line program draws the same X as your 13-line version. Explain why the setup turn happens once and why the loop repeats four times.",
+      measure: true
+    }
+  ];
+
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { saved = {}; }
+  let current = Number.isInteger(saved.current) ? Math.max(0, Math.min(steps.length - 1, saved.current)) : 0;
+  const marks = saved.marks || {};
+  const passed = saved.passed || {};
+  const frame = $("turtleFrame");
+  const grid = $("gridToggle");
+  const goal = $("goalToggle");
+  const codeLines = $("codeLines");
+  const reflection = $("reflectionText");
+  let editor;
+  let highlighted = [];
+  let editorTimer;
+  let editorStatus = "";
+  let awaitingRun = false;
+
+  grid.checked = saved.grid !== false;
+  goal.checked = saved.goal !== false;
+  reflection.value = saved.reflection || "";
+
+  function save() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({
+        current, marks, passed, grid: grid.checked, goal: goal.checked, reflection: reflection.value
+      }));
+    } catch {}
+  }
+
+  const tabRows = steps.map((step, index) => {
+    const row = document.createElement("div");
+    row.className = "step-item";
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "step-tab";
+    tab.textContent = (index + 1) + ". " + step.tab;
+    tab.addEventListener("click", () => openStep(index));
+    const label = document.createElement("label");
+    label.className = "step-mark-target";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.className = "step-check";
+    check.setAttribute("aria-label", "Mark " + step.tab + " complete");
+    check.addEventListener("change", () => {
+      marks[index] = check.checked;
+      save();
+      renderMarks();
+    });
+    label.append(check);
+    row.append(tab, label);
+    $("stepStrip").append(row);
+    return {row, tab, check};
+  });
+
+  function renderMarks() {
+    let count = 0;
+    tabRows.forEach(({row, tab, check}, index) => {
+      const active = index === current;
+      check.checked = marks[index] === true;
+      count += Number(check.checked);
+      row.classList.toggle("is-done", check.checked);
+      row.classList.toggle("is-active", active);
+      if (active) tab.setAttribute("aria-current", "step");
+      else tab.removeAttribute("aria-current");
+    });
+    $("progress").setAttribute("aria-valuemax", String(steps.length));
+    $("progress").setAttribute("aria-valuenow", String(count));
+    $("progressBar").style.width = (100 * count / steps.length) + "%";
+  }
+
+  const canvas = $("guideCanvas");
+  const ctx = canvas.getContext("2d");
+  const center = {x: 200, y: 200};
+
+  function point(distance, heading, origin = center) {
+    const rad = heading * Math.PI / 180;
+    return {x: origin.x + distance * Math.cos(rad), y: origin.y - distance * Math.sin(rad)};
+  }
+
+  // Draw the lesson guide from the same commands shown to students.
+  function trace(code) {
+    const header = code.findIndex(line => line.startsWith("for "));
+    const count = header < 0 ? 0 : Number(code[header].match(/range\((\d+)\)/)[1]);
+    const instructions = header < 0
+      ? code
+      : [...code.slice(0, header), ...Array.from({length: count}, () => code.slice(header + 1)).flat()];
+    const segments = [];
+    let position = center;
+    let heading = 0;
+    for (const line of instructions) {
+      const [, command, value] = line.trim().match(/(left|forward|backward)\((\d+)\)/);
+      const amount = Number(value);
+      if (command === "left") {
+        heading = (heading + amount) % 360;
+      } else {
+        const end = point(command === "forward" ? amount : -amount, heading, position);
+        segments.push([position, end]);
+        position = end;
+      }
+    }
+    return {segments, position, heading};
+  }
+
+  const goalTrace = trace(solution);
+  const previews = steps.map(step => trace(step.code));
+
+  function stroke(segments, color, width, dash = []) {
+    ctx.beginPath();
+    ctx.setLineDash(dash);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (const [start, end] of segments) {
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function dot(position, radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(position.x, position.y, radius, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  function textLabel(label, position) {
+    ctx.font = "700 15px system-ui,sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const half = ctx.measureText(label).width / 2 + 6;
+    ctx.fillStyle = "#fffdfa";
+    ctx.fillRect(position.x - half, position.y - 11, half * 2, 22);
+    ctx.fillStyle = "#285957";
+    ctx.fillText(label, position.x, position.y);
+  }
+
+  function drawMeasurements() {
+    const offset = point(27, 135);
+    const start = point(-100, 45, offset);
+    const end = point(100, 45, offset);
+    const ticks = [-100, 0, 100].map(distance => {
+      const anchor = point(distance, 45, offset);
+      return [point(-6, 135, anchor), point(6, 135, anchor)];
+    });
+    stroke([[start, end], ...ticks], "#5b8e83", 1.6);
+    textLabel("100 px", point(-50, 45, point(15, 135, offset)));
+    textLabel("100 px", point(50, 45, point(15, 135, offset)));
+    textLabel("200 px tip to tip", {x: 200, y: 347});
+  }
+
+  function drawWorld() {
+    const step = steps[current];
+    const reveal = !step.mistake || passed[current];
+    const world = reveal ? previews[current] : goalTrace;
+    const color = reveal && step.mistake ? "#b35e30" : "#176b73";
+    ctx.fillStyle = "#fffdfa";
+    ctx.fillRect(0, 0, 400, 400);
+    if (grid.checked) {
+      const gridLines = [];
+      for (let n = 50; n < 400; n += 50) {
+        gridLines.push([{x: n, y: 0}, {x: n, y: 400}], [{x: 0, y: n}, {x: 400, y: n}]);
+      }
+      stroke(gridLines, "#e1e9e4", 1);
+      stroke([
+        [{x: 200, y: 0}, {x: 200, y: 400}],
+        [{x: 0, y: 200}, {x: 400, y: 200}]
+      ], "#c4d4ce", 1.5);
+    }
+    if (reveal && goal.checked && current < steps.length - 1) {
+      stroke(goalTrace.segments, "#99b3ad", 2, [5, 5]);
+    }
+    stroke(world.segments, color, 3);
+    if (step.measure) drawMeasurements();
+    if (Math.hypot(world.position.x - center.x, world.position.y - center.y) > 1) {
+      dot(center, 4, "#176b73");
+    }
+    dot(world.position, 7, color);
+    const tip = point(15, world.heading, world.position);
+    const wing1 = point(8, world.heading + 120, tip);
+    const wing2 = point(8, world.heading - 120, tip);
+    ctx.lineJoin = "round";
+    stroke([[world.position, tip], [wing1, tip], [tip, wing2]], color, 3);
+    const caption = !reveal || current === steps.length - 1
+      ? "Goal: four 100-pixel arms, with Tracy facing up-right at the center."
+      : step.mistake
+        ? goal.checked ? "Orange shows the trial. The dashed outline shows the goal." : "Orange shows the trial."
+        : step.measure ? "Each half is 100 px from the center to a tip." : step.prompt;
+    $("visualTitle").textContent = !reveal || current === steps.length - 1 ? "Result World" : step.mistake ? "Trial result" : "Drawing guide";
+    $("visualCaption").textContent = caption;
+    canvas.setAttribute("aria-label", caption);
+  }
+
+  const normalized = value => value.replace(/\s+/g, "").replace(/^for[A-Za-z_]\w*inrange\(/, "foriinrange(");
+  function typingProgress() {
+    const expected = steps[current].code;
+    const lines = editor.getValue().split("\n");
+    const written = lines.map((line, index) => ({index, text: line.split("#", 1)[0].trimEnd()}))
+      .filter(line => line.text.trim());
+    let typed = 0;
+    let loopIndent = "";
+    while (typed < expected.length && typed < written.length) {
+      const text = written[typed].text;
+      const indent = text.match(/^\s*/)[0];
+      if (expected[typed].startsWith(" ") && !loopIndent) loopIndent = indent;
+      if (normalized(text) !== normalized(expected[typed])) break;
+      if (expected[typed].startsWith(" ") ? !indent || indent !== loopIndent : indent) break;
+      typed++;
+    }
+    const next = written[typed]?.index ?? (typed ? written[typed - 1].index + 1 : 0);
+    return {
+      typed, written, next, lineCount: lines.length,
+      complete: typed === expected.length && written.length === expected.length
+    };
+  }
+
+  function renderCode(progress) {
+    const step = steps[current];
+    const first = step.from && (!progress || progress.typed >= step.from) ? step.from : 0;
+    const typed = progress?.typed ?? first;
+    const fragment = document.createDocumentFragment();
+    for (let index = first; index < step.code.length; index++) {
+      const row = document.createElement("span");
+      row.className = "code-row";
+      if (index === typed) row.classList.add("is-next");
+      if (index < typed) row.classList.add("is-typed");
+      const number = document.createElement("span");
+      number.className = "code-number";
+      number.setAttribute("aria-hidden", "true");
+      number.textContent = String(index + 1);
+      row.append(number, document.createTextNode(step.code[index]));
+      fragment.append(row);
+    }
+    if (step.remove && progress && progress.written.length > step.code.length) {
+      const extra = document.createElement("span");
+      extra.className = "code-row is-extra";
+      extra.textContent = "Delete lines " + (step.code.length + 1) + "–" + progress.written.length;
+      fragment.append(extra);
+    }
+    codeLines.replaceChildren(fragment);
+    $("codeProgress").textContent = progress?.complete ? "✓ Ready to run" : typed >= step.code.length ? "Check extra lines" : "Yellow = next line";
+  }
+
+  function setEditorMessage(message) {
+    $("editorGuideMessage").textContent = message;
+  }
+
+  function syncEditor() {
+    if (!editor) return;
+    const progress = typingProgress();
+    const step = steps[current];
+    editor.operation(() => {
+      for (const {handle, style} of highlighted) editor.removeLineClass(handle, "background", style);
+      highlighted = [];
+      const mark = (index, style) => highlighted.push({handle: editor.addLineClass(index, "background", style), style});
+      for (let index = step.from || 0; index < progress.typed; index++) {
+        mark(progress.written[index].index, "tutorial-typed-line");
+      }
+      if (progress.typed === step.code.length) {
+        progress.written.slice(step.code.length).forEach(line => mark(line.index, "tutorial-extra-line"));
+      } else if (progress.next < progress.lineCount) {
+        mark(progress.next, "tutorial-next-line");
+      }
+    });
+    renderCode(progress);
+    $("runStep").disabled = frame.contentDocument.getElementById("runBtn").disabled;
+    if (editorStatus) setEditorMessage(editorStatus);
+    else if (progress.complete) setEditorMessage("All lines are ready. Run and compare.");
+    else if (progress.typed === step.code.length) setEditorMessage("Delete the extra lines highlighted in red.");
+    else setEditorMessage("Line " + (progress.next + 1) + " · " + step.code[progress.typed].trim());
+  }
+
+  function setFeedback(message, success) {
+    const feedback = $("runFeedback");
+    feedback.textContent = message;
+    feedback.hidden = !message;
+    feedback.classList.toggle("is-success", success);
+  }
+
+  function render() {
+    const step = steps[current];
+    $("stepCount").textContent = (current + 1) + " / " + steps.length;
+    $("stepTitle").textContent = step.title;
+    $("stepDescription").textContent = step.description;
+    $("taskLabel").textContent = step.mistake ? "Try the mistake" : "Your task";
+    $("taskText").textContent = step.task;
+    $("codeTitle").textContent = step.remove ? "Keep these lines" : "What to type";
+    $("codeNote").textContent = step.note || "";
+    $("codeNote").hidden = !step.note;
+    $("checkTitle").textContent = step.mistake ? "Predict, then run" : "Check your work";
+    $("tryText").textContent = step.prompt;
+    $("hintText").textContent = step.hint;
+    $("helpBox").open = false;
+    $("prevStep").disabled = current === 0;
+    $("nextStep").disabled = current === steps.length - 1;
+    $("nextStep").hidden = current === steps.length - 1;
+    $("reflection").hidden = current !== steps.length - 1 || !passed[current];
+    editorStatus = "";
+    setFeedback(passed[current] ? step.feedback : "", Boolean(passed[current]));
+    renderMarks();
+    drawWorld();
+    if (editor) syncEditor();
+    else renderCode();
+  }
+
+  function openStep(index) {
+    current = index;
+    render();
+    save();
+    $("lesson").scrollTop = 0;
+    tabRows[index].tab.scrollIntoView({block: "nearest", inline: "nearest"});
+    $("stepTitle").focus({preventScroll: true});
+  }
+
+  $("prevStep").addEventListener("click", () => openStep(current - 1));
+  $("nextStep").addEventListener("click", () => openStep(current + 1));
+  [grid, goal].forEach(control => control.addEventListener("change", () => { save(); drawWorld(); }));
+  reflection.addEventListener("input", save);
+  $("codeSample").addEventListener("copy", event => event.preventDefault());
+
+  $("editorScrollStep").addEventListener("click", () => {
+    const progress = typingProgress();
+    if (progress.next === progress.lineCount && !progress.complete) {
+      const end = editor.getLine(progress.lineCount - 1).length;
+      editor.setCursor({line: progress.lineCount - 1, ch: end});
+    } else {
+      editor.setCursor({line: Math.min(progress.next, progress.lineCount - 1), ch: 0});
+    }
+    editor.scrollIntoView(editor.getCursor(), 35);
+    editor.focus();
+  });
+
+  function connectEditor() {
+    const doc = frame.contentDocument;
+    const cm = doc?.querySelector(".CodeMirror")?.CodeMirror;
+    const run = doc?.getElementById("runBtn");
+    if (!cm || !run) {
+      editorTimer = setTimeout(connectEditor, 250);
+      return;
+    }
+    if (editor === cm) return;
+    editor = cm;
+    highlighted = [];
+    const style = doc.createElement("style");
+    style.textContent = ".tutorial-next-line{background:#ffd35d30!important;box-shadow:inset 4px 0 #ffd35d}.tutorial-typed-line{background:#176b7326!important}.tutorial-extra-line{background:#ce6c4d33!important;box-shadow:inset 4px 0 #ce6c4d}";
+    doc.head.append(style);
+    cm.on("change", () => {
+      editorStatus = "";
+      if (!passed[current]) setFeedback("", false);
+      syncEditor();
+    });
+    new MutationObserver(() => { $("runStep").disabled = run.disabled; })
+      .observe(run, {attributes: true, attributeFilter: ["disabled"]});
+    $("editorScrollStep").disabled = false;
+    syncEditor();
+  }
+
+  frame.addEventListener("load", () => {
+    clearTimeout(editorTimer);
+    connectEditor();
+  });
+  $("runStep").addEventListener("click", () => {
+    const run = frame.contentDocument?.getElementById("runBtn");
+    if (!run || run.disabled) return;
+    awaitingRun = true;
+    editorStatus = "Running your code…";
+    setFeedback(editorStatus, false);
+    setEditorMessage(editorStatus);
+    run.click();
+    if (matchMedia("(max-width: 899px), (orientation: portrait) and (max-width: 1366px) and (any-pointer: coarse), (orientation: portrait) and (max-width: 1080px)").matches) {
+      $("workspace").scrollIntoView({block: "start"});
+    }
+  });
+
+  window.addEventListener("message", event => {
+    const data = event.data;
+    if (event.origin !== location.origin || event.source !== frame.contentWindow ||
+        data?.type !== "pythoncourse-run-complete" || data.lesson !== lessonId || !editor) return;
+    if (data.code !== editor.getValue()) {
+      if (awaitingRun) setFeedback("Your code changed during the run. Run the current version to check it.", false);
+      awaitingRun = false;
+      editorStatus = "";
+      syncEditor();
+      return;
+    }
+    awaitingRun = false;
+    if (!data.run?.ok) {
+      editorStatus = "Check the error in the Turtle workspace and run again.";
+      setFeedback(editorStatus, false);
+    } else if (!typingProgress().complete) {
+      editorStatus = "Your code ran. Compare it with the highlighted lines for this step.";
+      setFeedback(editorStatus, false);
+    } else {
+      marks[current] = true;
+      passed[current] = true;
+      editorStatus = "✓ " + steps[current].feedback;
+      setFeedback(steps[current].feedback, true);
+      if (current === steps.length - 1) $("reflection").hidden = false;
+      renderMarks();
+      drawWorld();
+      save();
+    }
+    syncEditor();
+  });
+
+  function installDivider(id, selector, panel, variable, min, max, defaultWidth) {
+    const divider = $(id);
+    const scope = document.querySelector(selector);
+    const pane = document.querySelector(panel);
+    function setWidth(value) {
+      const limit = Math.max(min, max(scope.clientWidth));
+      const size = Math.round(Math.max(min, Math.min(limit, value)));
+      scope.style.setProperty(variable, size + "px");
+      divider.setAttribute("aria-valuemin", String(min));
+      divider.setAttribute("aria-valuemax", String(Math.round(limit)));
+      divider.setAttribute("aria-valuenow", String(size));
+    }
+    let start;
+    divider.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      start = {x: event.clientX, width: pane.clientWidth};
+      divider.setPointerCapture(event.pointerId);
+      divider.classList.add("dragging");
+      document.body.classList.add("resizing");
+      event.preventDefault();
+    });
+    divider.addEventListener("pointermove", event => {
+      if (start) setWidth(start.width + event.clientX - start.x);
+    });
+    divider.addEventListener("lostpointercapture", () => {
+      start = null;
+      divider.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    });
+    divider.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      setWidth(pane.clientWidth + (event.key === "ArrowRight" ? 24 : -24));
+    });
+    divider.addEventListener("dblclick", () => setWidth(defaultWidth(scope.clientWidth)));
+    if (window.innerWidth > 1080) setWidth(defaultWidth(scope.clientWidth));
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 1080) setWidth(pane.clientWidth);
+    });
+  }
+
+  installDivider("studioDivider", ".studio", ".guide", "--guide-width", 495, width => width - 390, width => width * .46);
+  installDivider("guideDivider", ".guide", ".guide-top", "--rail-width", 163, width => width - 280, width => Math.min(246, width * .38));
+
+  const teacher = $("teacherDialog");
+  $("teacherCode").textContent = solution.join("\n");
+  $("teacherTrigger").addEventListener("click", () => teacher.showModal());
+  $("teacherCopy").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    try {
+      await navigator.clipboard.writeText(solution.join("\n"));
+      button.textContent = "✓ Copied";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($("teacherCode"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = "Code selected";
+    }
+    setTimeout(() => { button.textContent = "Copy full code"; }, 1500);
+  });
+
+  render();
+  frame.src = "/turtle/?embed=course&lesson=" + encodeURIComponent(lessonId) + "&code=";
+})();
+</script>
+<script defer src="/turtlecourse/language.js?v=4-shared"></script>
+</body>
+</html>
