@@ -252,6 +252,51 @@ a{color:inherit}
  .navlinks a{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress>div{transition:none}}
+.lesson-celebration{
+ position:fixed;inset:0;z-index:35;display:grid;align-items:end;justify-items:center;
+ padding:0 12px max(22px,env(safe-area-inset-bottom));overflow:hidden;pointer-events:none
+}
+.celebration-card{
+ position:relative;display:flex;align-items:center;gap:11px;padding:9px 15px 9px 9px;
+ color:#234a49;background:#fffdfa;border:1px solid #afd1c5;border-radius:13px;
+ box-shadow:0 8px 26px #15434a2e;animation:celebration-card-in .32s cubic-bezier(.2,.75,.3,1.2) both
+}
+.celebration-icon{
+ display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:50%;
+ color:white;background:#176b73;font-size:22px;font-weight:800;
+ animation:celebration-check-in .38s .06s cubic-bezier(.2,.8,.3,1.35) both
+}
+.celebration-card strong,.celebration-card small{display:block}
+.celebration-card strong{font-size:15px;line-height:1.2}
+.celebration-card small{margin-top:3px;color:#526963;font-size:11px;line-height:1.35}
+.lesson-celebration.is-finale{align-items:center}
+.is-finale .celebration-card{padding:13px 20px 13px 13px;border-color:#cfb477}
+.is-finale .celebration-icon{width:45px;height:45px;color:#543716;background:#f4cf78}
+.is-finale .celebration-card strong{font-size:21px}
+.celebration-particles{position:absolute;left:50%;top:48%;width:0;height:0;z-index:-1}
+.celebration-particles span{
+ position:absolute;display:block;width:var(--size);height:calc(var(--size) * .65);
+ border-radius:2px;background:var(--color);opacity:0;
+ animation:celebration-piece var(--time) cubic-bezier(.16,.67,.27,1) var(--delay) both
+}
+.celebration-particles span:nth-child(3n){height:var(--size);border-radius:50%}
+@keyframes celebration-card-in{
+ from{opacity:0;transform:translateY(10px) scale(.93)}
+ to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes celebration-check-in{
+ from{opacity:0;transform:rotate(-22deg) scale(.45)}
+ to{opacity:1;transform:rotate(0) scale(1)}
+}
+@keyframes celebration-piece{
+ 0%{opacity:0;transform:translate(0,0) rotate(0deg)}
+ 14%{opacity:1}
+ 55%{opacity:1;transform:translate(var(--x),var(--lift)) rotate(var(--spin))}
+ 100%{opacity:0;transform:translate(calc(var(--x) * 1.2),var(--fall)) rotate(calc(var(--spin) * 2))}
+}
+@media(prefers-reduced-motion:reduce){
+ .lesson-celebration *{animation:none!important}
+}
 </style>
 <link rel="stylesheet" href="/turtlecourse/tutorial-responsive.css?v=20261215-ipad">
 </head>
@@ -343,6 +388,7 @@ a{color:inherit}
   <div class="teacher-actions"><button id="teacherCopy" class="btn" type="button">Copy full code</button><form method="dialog"><button class="btn primary" type="submit">Close</button></form></div>
  </dialog>
 </div>
+<div id="lessonCelebration" class="lesson-celebration" aria-hidden="true" hidden></div>
 <script>
 (() => {
   "use strict";
@@ -507,6 +553,74 @@ a{color:inherit}
 
   function isComplete(index) {
     return passed[index] === true && (!steps[index].question || answered[index] === true);
+  }
+
+  const celebration = $("lessonCelebration");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let celebrationTimer;
+
+  function clearCelebration() {
+    clearTimeout(celebrationTimer);
+    celebration.hidden = true;
+    celebration.replaceChildren();
+  }
+
+  function celebrateStep(completed) {
+    clearCelebration();
+    const finale = completed && steps.every((_, index) => isComplete(index));
+    celebration.classList.toggle("is-finale", finale);
+
+    const card = document.createElement("div");
+    card.className = "celebration-card";
+    const icon = document.createElement("span");
+    icon.className = "celebration-icon";
+    icon.textContent = finale ? "★" : "✓";
+    const copy = document.createElement("div");
+    const title = document.createElement("strong");
+    const detail = document.createElement("small");
+    if (finale) {
+      title.textContent = "Pyramid complete!";
+      detail.textContent = "You finished all " + steps.length + " steps.";
+    } else if (completed) {
+      title.textContent = "Step " + (current + 1) + " complete!";
+      detail.textContent = steps[current].tab;
+    } else {
+      title.textContent = steps[current].mistake ? "Spacing test ran" : "Drawing ready";
+      detail.textContent = "Answer the question to finish this step.";
+    }
+    copy.append(title, detail);
+    card.append(icon, copy);
+
+    if (completed && !reduceMotion.matches) {
+      const particles = document.createElement("div");
+      particles.className = "celebration-particles";
+      const palette = ["#176b73", "#49a794", "#e2a340", "#d98764", "#647fbb"];
+      const spread = Math.min(innerWidth * .44, finale ? 430 : 145);
+      const count = finale ? 54 : 16;
+      for (let index = 0; index < count; index++) {
+        const piece = document.createElement("span");
+        const x = (index / (count - 1) * 2 - 1) * spread;
+        const lift = -(finale ? 105 : 34) - Math.random() * (finale ? 105 : 55);
+        piece.style.setProperty("--color", palette[index % palette.length]);
+        piece.style.setProperty("--size", (5 + index % 6) + "px");
+        piece.style.setProperty("--x", x + "px");
+        piece.style.setProperty("--lift", lift + "px");
+        piece.style.setProperty("--fall", (lift + (finale ? 195 : 54)) + "px");
+        piece.style.setProperty("--spin", (index % 2 ? -1 : 1) * (130 + index * 13) + "deg");
+        piece.style.setProperty("--delay", index % 7 * 24 + "ms");
+        piece.style.setProperty("--time", (finale ? 1260 : 630) + index % 5 * 35 + "ms");
+        particles.append(piece);
+      }
+      card.append(particles);
+      tabRows[current].row.animate([
+        {boxShadow: "inset 0 0 0 0 #f3ca74"},
+        {boxShadow: "inset 0 0 0 3px #f3ca74", offset: .28},
+        {boxShadow: "inset 0 0 0 0 #f3ca74"}
+      ], {duration: 720});
+    }
+    celebration.replaceChildren(card);
+    celebration.hidden = false;
+    celebrationTimer = setTimeout(clearCelebration, finale ? 3250 : 2050);
   }
 
   function renderMarks() {
@@ -972,6 +1086,7 @@ a{color:inherit}
 
   function openStep(index) {
     if (!steps[index] || index > unlocked) return;
+    clearCelebration();
     current = index;
     render();
     save();
@@ -1002,12 +1117,14 @@ a{color:inherit}
       planInputs[wrong].focus();
       return;
     }
+    const firstCompletion = !isComplete(0);
     marks[0] = true;
     passed[0] = true;
     showPlanFeedback(steps[0].feedback, true);
     renderMarks();
     drawWorld();
     save();
+    if (firstCompletion) celebrateStep(true);
   });
 
   $("questionForm").addEventListener("submit", event => {
@@ -1026,6 +1143,7 @@ a{color:inherit}
     $("reflection").hidden = current !== steps.length - 1;
     renderMarks();
     save();
+    celebrateStep(true);
   });
 
   $("prevStep").addEventListener("click", () => openStep(current - 1));
@@ -1126,6 +1244,7 @@ a{color:inherit}
       editorStatus = "Your code ran. Compare it with the highlighted lines for this step.";
       setFeedback(editorStatus, false);
     } else {
+      const firstRun = !passed[current];
       passed[current] = true;
       editorStatus = isComplete(current) ? "✓ " + steps[current].feedback : "Your code ran. Answer the question in the guide.";
       setFeedback(isComplete(current) ? steps[current].feedback : "", isComplete(current));
@@ -1134,6 +1253,7 @@ a{color:inherit}
       renderMarks();
       drawWorld();
       save();
+      if (firstRun) celebrateStep(isComplete(current));
     }
     syncEditor();
   });
