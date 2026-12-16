@@ -968,6 +968,17 @@ body.letters-embed #output{font-size:12px!important;line-height:1.35!important;m
 <link rel="stylesheet" href="files.css?v=3">
 <link rel="stylesheet" href="/turtle/course-embed-unit1.css?v=20-cursor">
 <link rel="stylesheet" href="/turtle/preview-embed.css?v=1">
+<style>
+/* Shared classroom grips; keep the maze and its collision runtime intact. */
+body.course-embed:not(.home-embed) .editor-divider{background:#eef1ed;border-radius:5px}
+body.course-embed:not(.home-embed) .editor-divider:before{background:#97a7a0;width:4px;height:62px}
+body.course-embed:not(.home-embed) .editor-divider:hover:before,body.course-embed:not(.home-embed) .editor-divider:focus-visible:before,body.course-embed:not(.home-embed) .editor-divider.dragging:before{background:#176b73}
+body.course-embed:not(.home-embed) .output-resize-handle{background:#eef1ed}
+body.course-embed:not(.home-embed) .output-resize-handle:after{background:#97a7a0}
+body.course-embed:not(.home-embed) .world-panel .panel-head{height:auto;min-height:43px}
+@media(min-width:841px){body.course-embed:not(.unit1-embed):not(.letters-embed):not(.home-embed) .workspace{grid-template-columns:minmax(240px,var(--code-fr)) 12px minmax(270px,var(--world-fr))!important}}
+@media(min-width:600px){body.course-embed.tunneling-embed .app{display:grid!important;height:100dvh!important;grid-template-rows:46px minmax(0,1fr)!important;overflow:hidden!important}body.course-embed.tunneling-embed{overflow:hidden!important}body.course-embed.tunneling-embed .appbar{position:static;min-height:46px;padding:4px 8px}body.course-embed.tunneling-embed .workspace{display:grid!important;grid-template-columns:minmax(210px,var(--code-fr)) 12px minmax(240px,var(--world-fr))!important;grid-template-rows:minmax(0,1fr);height:100%!important;min-height:0;overflow:hidden;gap:3px;padding:6px}body.course-embed.tunneling-embed .editor-divider{display:block!important;grid-column:2;grid-row:1}body.course-embed.tunneling-embed .code-panel{grid-column:1;grid-row:1;height:100%!important}body.course-embed.tunneling-embed .world-panel{grid-column:3;grid-row:1;height:100%!important;grid-template-rows:auto minmax(100px,1fr) auto 12px var(--output-height,150px)!important}body.course-embed.tunneling-embed .world-info{display:flex;flex-wrap:wrap;gap:4px;padding:5px 7px}body.course-embed.tunneling-embed .world-copy{display:none}body.course-embed.tunneling-embed .world-controls{flex-wrap:wrap}body.course-embed.tunneling-embed .world-stage{overflow:hidden;padding:8px}body.course-embed.tunneling-embed .world-head-actions{gap:4px}body.course-embed.tunneling-embed .world-panel .panel-mini{display:none}}
+</style>
 <link rel="stylesheet" href="/learn/student-nav.css?v=2">
 <script defer src="/learn/student-nav.js?v=2"></script>
 <style>
@@ -1204,7 +1215,7 @@ body.home-embed .motion-status{font-size:9px}
 <script src="/assets/vendor/codemirror/closebrackets.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
-<script src="/turtle/neon.js?v=20261201-glow9"></script>
+<script src="/turtle/neon.js?v=20261216-shared"></script>
 <script src="/turtlecourse/readonly-preview.js?v=5-overlay"></script>
 <script defer src="/turtlecourse/language.js?v=4-shared"></script>
 
@@ -1368,6 +1379,7 @@ function mazeBackground(c,grid){
   if(LETTERS_EMBED) document.body.classList.add("letters-embed");
   if(HOME_EMBED) document.body.classList.add("home-embed");
   if(UNIT1_EMBED) document.body.classList.add("unit1-embed");
+  if(TUNNELING_EMBED) document.body.classList.add("tunneling-embed");
   if(PREVIEW_EMBED)document.body.classList.add("preview-embed");
   var DEFAULT_CODE = [
     "# Turtle starts at (0, 0), facing right.",
@@ -1629,7 +1641,7 @@ function mazeBackground(c,grid){
   function enableDivider(divider,field,min,max,compute){
     var dragging=false;
     divider.addEventListener("pointerdown",function(e){
-      if(e.button!==0||window.innerWidth<=(LETTERS_EMBED?610:840)||(field==="library"&&window.innerWidth<=1350))return;
+      if(e.button!==0||window.innerWidth<=(LETTERS_EMBED?610:(UNIT1_EMBED||TUNNELING_EMBED)?599:840)||(field==="library"&&window.innerWidth<=1350))return;
       dragging=true;
       divider.setPointerCapture(e.pointerId);
       divider.classList.add("dragging");
@@ -1646,6 +1658,7 @@ function mazeBackground(c,grid){
       divider.classList.remove("dragging");
       document.body.classList.remove("is-resizing");
     }
+    divider.addEventListener("dblclick",function(){layoutState[field]=layoutDefaults[field];applyLayout(true);});
     divider.addEventListener("pointerup",stopDrag);
     divider.addEventListener("pointercancel",stopDrag);
     divider.addEventListener("lostpointercapture",stopDrag);
@@ -1690,6 +1703,8 @@ function mazeBackground(c,grid){
       layoutState.output=clamp(startOutput+(startY-e.clientY),100,OUTPUT_MAX());
       applyLayout(true);
     });
+    outputDivider.addEventListener("dblclick",function(){layoutState.output=layoutDefaults.output;applyLayout(true);});
+    outputDivider.addEventListener("lostpointercapture",finish);
     outputDivider.addEventListener("pointerup",finish);
     outputDivider.addEventListener("pointercancel",finish);
     outputDivider.addEventListener("keydown",function(e){
@@ -4033,25 +4048,6 @@ function mazeBackground(c,grid){
     }, 1200);
   }
 
-  // Unit 1 course: one-click neon glow (idea by Shawn Gardner). Off → Soft → Bright.
-  if(UNIT1_EMBED){
-    (function(){
-      var btn=document.getElementById("unit1NeonBtn");if(!btn||!window.TurtleNeon)return;
-      var KEY="dsteckler-turtlecourse-neon",order=["off","soft","bright"],labels={off:"✨ Neon",soft:"✨ Soft",bright:"✨ Bright"};
-      function apply(level){
-        window.TurtleNeon.setLevel(level);
-        btn.textContent=labels[level];btn.setAttribute("aria-pressed",String(level!=="off"));
-        btn.dataset.level=level;
-        btn.title="Neon glow: "+level+". Click to change. Bright colors on a dark background glow best. (Idea by Shawn Gardner)";
-        document.body.classList.toggle("unit1-neon-on",level!=="off");
-        try{localStorage.setItem(KEY,level)}catch(e){}
-      }
-      var saved="off";try{saved=localStorage.getItem(KEY)||"off"}catch(e){}
-      apply(order.indexOf(saved)>-1?saved:"off");
-      btn.hidden=false;
-      btn.addEventListener("click",function(){apply(order[(order.indexOf(btn.dataset.level)+1)%order.length])});
-    })();
-  }
   // In course lessons only, overlay the finished example over the student's
   // drawing at exactly the same 400 × 400 coordinates. No code is executed or
   // changed when the reference is shown.
