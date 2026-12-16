@@ -588,6 +588,10 @@ a{color:inherit}
       title.textContent = steps[current].mistake ? "Spacing test ran" : "Drawing ready";
       detail.textContent = "Answer the question to finish this step.";
     }
+    if (completed) {
+      editorStatus = "✓ " + title.textContent;
+      setEditorMessage(editorStatus);
+    }
     copy.append(title, detail);
     card.append(icon, copy);
 
@@ -1010,7 +1014,7 @@ a{color:inherit}
     });
     if (!progress) {
       $("editorScrollStep").disabled = true;
-      setEditorMessage("Plan your starting point in the guide.");
+      setEditorMessage(isComplete(current) ? "✓ Step 1 complete!" : "Plan your starting point in the guide.");
       return;
     }
     $("editorScrollStep").disabled = false;
