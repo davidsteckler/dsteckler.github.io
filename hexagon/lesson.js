@@ -15,7 +15,7 @@
       task: 'Type these three lines and run them. Try the 90° turn on purpose.',
       code: [side, 'left(90)', side],
       caption: 'A 90° turn sends the second side straight up.',
-      question: 'Where does the second side go? Compare it with the slanted side in the goal.',
+      question: ['Where does the second side go after the 90° turn?', ['Straight up', 'Slants up and to the right', 'Straight to the right'], 0],
       hint: '90° is a quarter turn. Imagine the corner of a square.',
       success: 'The second side went straight up. The hexagon needs a smaller turn.'
     },
@@ -25,7 +25,7 @@
       task: 'Divide the full rotation by the number of turns. Enter your answer, then edit the turning command and run it.',
       code: [side, turn, side],
       caption: 'The dashed ray shows where Tracy faced before the turn. The arrow shows where Tracy faces after it.',
-      question: 'Which number controls the length of each side? Which number changes Tracy’s direction?',
+      question: ['What do 50 and 60 control in your two commands?', ['50° of turn and 60 pixels of travel', '50 pixels of travel and 60° of turn', '50 sides and 60 repeats'], 1],
       hint: 'What number multiplied by 6 gives 360? Start with 36 ÷ 6, then multiply your answer by 10.',
       success: 'The second side now slants up at 60°. The forward distance is still 50 pixels.'
     },
@@ -35,7 +35,7 @@
       task: 'Keep your first three lines. Finish the second turn, then add four more move-and-turn pairs. Run the full 12-line version.',
       code: byHand,
       note: 'The sixth forward command closes the shape. The sixth turn points Tracy right again.',
-      question: 'How many times did you type the same two lines?',
+      question: ['How many times did you type the same move-and-turn pair?', ['2 times', '12 times', '6 times'], 2],
       hint: 'Count six forward commands and six left turns. The pairs should alternate.',
       success: 'Six move-and-turn pairs made a closed hexagon in 12 lines.'
     },
@@ -46,7 +46,7 @@
       code: loop(5),
       note: 'Press Tab or use four spaces at the start of each command inside the loop.',
       caption: 'The dashed segment shows the gap after five moves.',
-      question: 'Count the forward moves. Which side is missing?',
+      question: ['After five repeats, what is missing from the hexagon?', ['The last side back to the start', 'The first horizontal side', 'The top horizontal side'], 0],
       hint: 'Each repeat draws one side. The number inside range() tells Python how many repeats to run.',
       success: 'Five repeats draw five sides. Tracy needs one more move to reach the start.'
     },
@@ -56,7 +56,7 @@
       task: 'Change only the repeat count from 5 to 6, then run again.',
       code: loop(6),
       note: 'You drew the same hexagon with 3 lines instead of 12. Both versions make six moves and six turns.',
-      question: 'If you wanted 70-pixel sides, how many places would you edit in the loop version?',
+      question: ['To make every side 70 pixels, what would you change in the loop?', ['Change range(6) to range(70).', 'Change forward(50) to forward(70) once.', 'Change left(60) to left(70).'], 1],
       hint: 'Leave the 50-pixel move and the 60° turn inside the loop.',
       success: 'The sixth side closes the hexagon. Tracy is back at the start, facing right.'
     },
@@ -64,7 +64,7 @@
       tab: 'Explore shapes', title: 'Try other turn angles',
       description: 'For a regular polygon, divide 360° by the number of sides to find Tracy’s turn.',
       task: 'Pick a shape, predict the turn, and reveal it. Try at least two shapes. Your hexagon code stays in the editor.',
-      question: 'As the number of sides grows, what happens to each turn?',
+      question: ['As the number of sides grows, what happens to each turn?', ['It gets larger.', 'It stays the same.', 'It gets smaller.'], 2],
       hint: 'Compare the triangle’s three turns with the octagon’s eight turns.',
       success: 'More sides share the same 360°, so each turn gets smaller.'
     },
@@ -73,7 +73,7 @@
       description: 'Your final program should draw six 50-pixel sides with one loop and end where Tracy started.',
       task: 'Run your three-line hexagon program one last time. Then use your finished code in CodeHS exercise 2.4.6.',
       code: loop(6),
-      question: 'Explain it aloud. “I used 60° because …”',
+      question: ['Why does Tracy turn 60° for a hexagon?', ['Six equal turns add up to 360°.', 'Each side is 60 pixels long.', 'Tracy turns a full 360° after each side.'], 0],
       hint: 'Think about how many times Tracy turns and how many degrees make a full rotation.',
       success: 'Your hexagon is ready for CodeHS. Six 50-pixel sides, six 60° turns, one loop.'
     }
@@ -82,7 +82,10 @@
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
   let current = Number.isInteger(saved.current) && steps[saved.current] ? saved.current : 0;
-  const done = new Set(Array.isArray(saved.done) ? saved.done.filter((index) => steps[index]) : []);
+  const previousRuns = Array.isArray(saved.done) ? saved.done : [];
+  const attempted = new Set(Array.isArray(saved.attempted) ? saved.attempted : previousRuns);
+  const done = new Set((Array.isArray(saved.answered) ? saved.answered : []).filter((index) => steps[index] && attempted.has(index)));
+  let unlocked = Math.max(current, Number.isInteger(saved.unlocked) ? saved.unlocked : 0);
   let angleSolved = saved.angleSolved === true;
   const explored = new Set(Array.isArray(saved.explored) ? saved.explored : []);
   const polygons = [[3, 'Triangle'], [4, 'Square'], [5, 'Pentagon'], [8, 'Octagon']];
@@ -93,7 +96,7 @@
   let requestNumber = 0;
 
   function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify({current, done: [...done], angleSolved, explored: [...explored]})); } catch {}
+    try { localStorage.setItem(storageKey, JSON.stringify({current, unlocked, attempted: [...attempted], answered: [...done], angleSolved, explored: [...explored]})); } catch {}
   }
 
   function feedback(message, kind = '') {
@@ -117,6 +120,7 @@
   function updateNav() {
     tabs.forEach((tab, index) => {
       tab.firstChild.textContent = done.has(index) ? '✓' : String(index + 1).padStart(2, '0');
+      tab.disabled = index > unlocked;
       tab.setAttribute('aria-current', index === current ? 'step' : 'false');
       tab.setAttribute('aria-label', `${index + 1}. ${steps[index].tab}${done.has(index) ? ', complete' : ''}`);
     });
@@ -124,14 +128,32 @@
     $('progress').value = done.size;
     $('prev').disabled = current === 0;
     $('next').hidden = current === steps.length - 1;
+    $('next').disabled = !done.has(current);
     $('run').disabled = !editor || Boolean(pending);
+    updateReturnLink();
+  }
+
+  function updateReturnLink() {
+    const waiting = attempted.has(current) && !done.has(current);
+    $('returnToGuide').href = waiting ? '#questionForm' : '#stepTitle';
+    $('returnToGuide').textContent = waiting ? 'Answer the question ↑' : 'Back to step ↑';
   }
 
   function complete() {
     done.add(current);
+    unlocked = Math.max(unlocked, Math.min(current + 1, steps.length - 1));
     save();
     updateNav();
     feedback(steps[current].success, 'good');
+    drawDiagram(steps[current]);
+  }
+
+  function finishActivity() {
+    attempted.add(current);
+    save();
+    renderQuestion();
+    updateReturnLink();
+    feedback(done.has(current) ? steps[current].success : 'Answer the question above to complete this step.', done.has(current) ? 'good' : '');
   }
 
   function pointsFor(angle, sides) {
@@ -192,7 +214,8 @@
 
   function drawDiagram(step) {
     const canvas = $('drawing');
-    const visible = Boolean(step.caption) && (current !== 1 || angleSolved);
+    const visible = Boolean(step.caption) && (current !== 1 || angleSolved) &&
+      (![0, 3].includes(current) || done.has(current));
     $('diagram').hidden = !visible;
     if (!visible) return;
     $('diagramCaption').textContent = step.caption;
@@ -320,6 +343,25 @@
     updateHighlight();
   }
 
+  function renderQuestion() {
+    $('questionForm').hidden = !attempted.has(current);
+    if (!attempted.has(current)) return;
+    const [prompt, choices, correct] = steps[current].question;
+    $('question').textContent = prompt;
+    $('questionFields').disabled = done.has(current);
+    $('questionChoices').replaceChildren(...choices.map((choice, index) => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'choice';
+      input.value = index;
+      input.required = true;
+      input.checked = done.has(current) && index === correct;
+      label.append(input, choice);
+      return label;
+    }));
+  }
+
   function render() {
     const step = steps[current];
     $('stepTitle').textContent = step.title;
@@ -327,19 +369,19 @@
     $('task').textContent = step.task;
     $('angleForm').hidden = current !== 1 || angleSolved;
     $('shapeLab').hidden = current !== 5;
-    $('question').textContent = step.question;
     $('hint').textContent = step.hint;
     $('help').open = false;
     document.querySelector('.lesson').scrollTop = 0;
     feedback(done.has(current) ? step.success : '', done.has(current) ? 'good' : '');
     displayCode();
+    renderQuestion();
     drawDiagram(step);
     if (current === 5) drawShape();
     updateNav();
   }
 
   function go(index, focusTitle = true) {
-    if (!steps[index] || index === current) return;
+    if (!steps[index] || index === current || index > unlocked) return;
     current = index;
     save();
     render();
@@ -390,7 +432,7 @@
     } else if (!pattern) {
       feedback(current < 2 ? 'Run two forward moves with one left turn between them.' : `Draw ${step.sides} sides, with one left turn right after each move.`, 'bad');
     } else {
-      complete();
+      finishActivity();
     }
   }
 
@@ -463,11 +505,23 @@
     $('codeHead').focus();
   });
 
+  $('questionForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!attempted.has(current) || done.has(current)) return;
+    const selected = new FormData(event.currentTarget).get('choice');
+    if (selected === null || Number(selected) !== steps[current].question[2]) {
+      feedback('Look at your drawing or commands, then try another answer.', 'bad');
+      return;
+    }
+    $('questionFields').disabled = true;
+    complete();
+  });
+
   $('revealShape').addEventListener('click', () => {
     explored.add(polygon[0]);
     drawShape();
     save();
-    if (explored.size >= 2) complete();
+    if (explored.size >= 2) finishActivity();
     else feedback('Pick another shape and try its turn angle.');
   });
   $('grid').addEventListener('change', drawGoal);

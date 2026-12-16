@@ -174,6 +174,13 @@ a{color:inherit}
 .plan-fields input[aria-invalid="true"]{border-color:#a3512b}
 .plan-form .btn{justify-self:start;min-height:44px}
 .plan-form .run-feedback{margin:0;font-size:12px}
+.question-form{margin-top:8px}
+.question-form fieldset{min-width:0;margin:0;padding:0;border:0}
+.question-form legend{padding:0;font-size:12px;font-weight:750}
+.question-form label{display:flex;align-items:start;gap:5px;margin:5px 0;font-size:12px}
+.question-form input{accent-color:var(--teal)}
+.question-form .btn{margin:5px 0}
+.step-item:has(button:disabled){opacity:.65}
 .help{margin:9px 0 0}
 .actions{margin-top:auto;padding-top:12px}
 .work-panel{display:flex;flex-direction:column;min-height:0}
@@ -304,6 +311,13 @@ a{color:inherit}
      <h3 id="checkTitle">Check your work</h3>
      <p id="tryText"></p>
      <div class="run-actions"><button class="btn run-button" id="runStep" type="button" disabled>▶ Run code</button><a class="btn editor-link" href="#workspace">Go to editor ↓</a></div>
+     <form class="question-form" id="questionForm" hidden>
+      <fieldset id="questionFields">
+       <legend id="questionText"></legend>
+       <div id="questionChoices"></div>
+       <button class="btn run-button" type="submit">Check answer</button>
+      </fieldset>
+     </form>
      <p id="runFeedback" class="run-feedback" role="status" hidden></p>
      <label class="reflection" id="reflection" hidden>Explain your reasoning<textarea id="reflectionText" rows="3" placeholder="I moved Tracy 100 pixels between circles because..."></textarea></label>
     </div>
@@ -316,7 +330,7 @@ a{color:inherit}
   </section>
   <div class="studio-divider" id="studioDivider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the guide and Turtle workspace"></div>
   <section class="work-panel" id="workspace" aria-label="Live Python Turtle editor">
-   <div class="work-head"><div><h2>Your Turtle workspace</h2><p>Type your code, press Run, and compare your drawing.</p></div><span class="live">PYTHON 3 · AUTO-SAVED</span><a class="btn back-link" href="#lesson">↑ Step instructions</a></div>
+   <div class="work-head"><div><h2>Your Turtle workspace</h2><p>Type your code, press Run, and compare your drawing.</p></div><span class="live">PYTHON 3 · AUTO-SAVED</span><a class="btn back-link" id="returnToGuide" href="#lesson">↑ Step instructions</a></div>
    <div class="editor-guide-bar"><span id="editorGuideMessage" aria-live="polite">Loading the Turtle editor…</span><div class="editor-guide-actions"><button type="button" id="editorScrollTop" disabled>↑ Top</button><button type="button" id="editorScrollStep" disabled>↳ This step</button></div></div>
    <iframe id="turtleFrame" class="editor-frame" title="Python Turtle code editor and drawing world" allow="clipboard-write" loading="eager"></iframe>
   </section>
@@ -364,7 +378,7 @@ a{color:inherit}
       description: "Use the point you planned, (−100, −200). Tracy’s starting point is at the bottom of the circle she will draw, so the circle rests right on the floor.",
       task: "Lift the pen and move Tracy to (−100, −200) using setposition(x, y).",
       code: bottomStart,
-      prompt: "After running, look for Tracy on the bottom edge, one circle-width left of the center line. The canvas should still be empty.",
+      question: ["Why is the Turtle World still blank after Tracy moves?", ["The pen is up.", "Tracy started outside the world.", "setposition() erased the world."], 0],
       hint: "Make penup() the first command. setposition() keeps Tracy facing right.",
       feedback: "Tracy is on the bottom edge with the pen up, ready to start the first circle.",
       caption: "First start point: (−100, −200)."
@@ -375,7 +389,7 @@ a{color:inherit}
       task: "Put the pen down, then add a loop that repeats three times. Inside the loop, draw, lift the pen, move forward 50, and put the pen down again.",
       code: [...bottomStart, penDown, ...loop(3, 50)], from: bottomStart.length,
       note: "Indent all four commands under the loop header with Tab or four spaces.",
-      prompt: "Run the trial. Do the circles overlap, touch edge to edge, or leave gaps?",
+      question: ["What happened when Tracy moved 50 pixels between circles?", ["They touched edge to edge.", "They overlapped.", "They left gaps."], 1],
       hint: "A circle is 100 pixels wide. How much of that width does forward(50) cover?",
       feedback: "The circles overlap because each new start is only 50 pixels from the previous one. A full circle-width is 100 pixels.",
       mistake: true
@@ -386,7 +400,7 @@ a{color:inherit}
       task: "Change the indented forward(50) to forward(100). Leave circle(50) and range(3) in place.",
       code: bottomRow, from: bottomStart.length,
       note: "After the third circle, the loop still moves once more with the pen up. The next step uses setposition() to start a new row.",
-      prompt: "Run it. Can you count three touching circles on the bottom edge? Look for a clean row with no connecting lines.",
+      question: ["Which two numbers produce a row of touching circles?", ["Radius 100 and forward 50", "Radius 50 and forward 50", "Radius 50 and forward 100"], 2],
       hint: "If you see a horizontal line, check that penup() comes before forward(100) in the loop.",
       feedback: "Three radius-50 circles touch side by side. The pen stays up while Tracy travels between circles.",
       caption: "Three circles, spaced one diameter apart."
@@ -397,7 +411,7 @@ a{color:inherit}
       task: "Work out the new x and y. After the loop, return to the left margin and lift the pen before moving to the new point.",
       code: middleStart, from: bottomRow.length,
       note: "Use Shift+Tab or Backspace to remove the indent from both new lines. They happen once, after the bottom row is drawn.",
-      prompt: "Run it. Tracy should be at (−50, −100), and the bottom row should have no line leading out of it.",
+      question: ["How did the start point change from the first row to the second?", ["50 right and 100 up", "100 right and 50 up", "50 left and 100 up"], 0],
       hint: "Add 50 to −100 for x. Add 100 to −200 for y.",
       feedback: "You moved Tracy to (−50, −100), halfway between the first two circles below.",
       caption: "Middle-row start: (−50, −100)."
@@ -407,7 +421,7 @@ a{color:inherit}
       description: "The middle row uses the same radius, spacing, and pen commands. It has two circles, so the loop repeats twice.",
       task: "Put the pen down. Add a second for loop at the left margin with range(2). Indent the same four commands under its header.",
       code: middleRow, from: middleStart.length,
-      prompt: "Run the code. Look for two middle circles beginning at x = −50 and x = 50.",
+      question: ["Which part of the loop sets the number of circles in the row?", ["circle(50)", "range(2)", "forward(100)"], 1],
       hint: "Compare the two loop headers. Only the number inside range() changes.",
       feedback: "You reused the loop to draw two circles centered across the middle of the pyramid.",
       caption: "Two circles in the middle, centered over the bottom row."
@@ -418,7 +432,7 @@ a{color:inherit}
       task: "At the left margin, lift the pen, move to (0, 0), put the pen down, and draw the last circle.",
       code: solution, from: middleRow.length,
       note: "Run and check your drawing here, then submit your program in CodeHS Exercise 2.4.8.",
-      prompt: "Check for a centered 3–2–1 pyramid with radius-50 circles and a bottom row resting on the canvas edge.",
+      question: ["Where does Tracy need to start drawing the top circle?", ["(0, 50)", "(−50, −100)", "(0, 0)"], 2],
       hint: "Give each of the last four lines the same left margin as your for-loop headers.",
       feedback: "Your pyramid has six circles. The bottom and middle rows use loops, and the top circle uses one circle(50) command.",
       caption: "Goal: a centered 3–2–1 pyramid resting on the bottom edge."
@@ -430,6 +444,8 @@ a{color:inherit}
   let current = Number.isInteger(saved.current) ? Math.max(0, Math.min(steps.length - 1, saved.current)) : 0;
   const marks = saved.marks || {};
   const passed = saved.passed || {};
+  const answered = saved.answered || {};
+  let unlocked = Math.max(current, Number.isInteger(saved.unlocked) ? saved.unlocked : 0);
   const frame = $("turtleFrame");
   const grid = $("gridToggle");
   const goal = $("goalToggle");
@@ -456,7 +472,7 @@ a{color:inherit}
   function save() {
     try {
       localStorage.setItem(storageKey, JSON.stringify({
-        current, marks, passed, plan: planInputs.map(input => input.value), grid: grid.checked, goal: goal.checked, reflection: reflection.value
+        current, marks, passed, answered, unlocked, plan: planInputs.map(input => input.value), grid: grid.checked, goal: goal.checked, reflection: reflection.value
       }));
     } catch {}
   }
@@ -489,11 +505,18 @@ a{color:inherit}
     return {row, tab, check};
   });
 
+  function isComplete(index) {
+    return passed[index] === true && (!steps[index].question || answered[index] === true);
+  }
+
   function renderMarks() {
+    if (isComplete(current)) unlocked = Math.max(unlocked, Math.min(current + 1, steps.length - 1));
     let count = 0;
     tabRows.forEach(({row, tab, check}, index) => {
       const active = index === current;
-      check.checked = marks[index] === true;
+      tab.disabled = index > unlocked;
+      check.disabled = !isComplete(index);
+      check.checked = !check.disabled && marks[index] === true;
       count += Number(check.checked);
       row.classList.toggle("is-done", check.checked);
       row.classList.toggle("is-active", active);
@@ -503,6 +526,7 @@ a{color:inherit}
     $("progress").setAttribute("aria-valuemax", String(steps.length));
     $("progress").setAttribute("aria-valuenow", String(count));
     $("progressBar").style.width = (100 * count / steps.length) + "%";
+    $("nextStep").disabled = !isComplete(current) || current === steps.length - 1;
   }
 
   const canvas = $("guideCanvas");
@@ -722,7 +746,7 @@ a{color:inherit}
         diagramDot(start, 4, trialInk, true);
         diagramArrow(start, end, trialInk);
         diagramLabel("50 px", [214, 202], trialInk);
-        return tried ? "A 50 px move makes the circles overlap." : "Try a 50 px move. Where will the next circle start?";
+        return tried ? "Compare the three circles from the 50 px trial." : "Predict the result of taking a half-diameter step between circles.";
       }
       case 3:
         showDiagramCircles(bottomCircles, world, ink);
@@ -793,7 +817,7 @@ a{color:inherit}
     const caption = showingGoal
       ? "Goal: three circles on the bottom, two in the middle, and one on top."
       : trial
-        ? "Orange shows the 50 px trial. The circles overlap."
+        ? "Orange shows the circles drawn with 50 px moves."
         : step.caption;
     $("visualTitle").textContent = showingGoal ? "Result World" : trial ? "Trial result" : "Your drawing so far";
     goal.closest("label").hidden = showingGoal || current === steps.length - 1;
@@ -891,6 +915,29 @@ a{color:inherit}
     feedback.classList.toggle("is-success", success);
   }
 
+  function renderQuestion() {
+    const question = steps[current].question;
+    const waiting = question && passed[current] && !answered[current];
+    $("returnToGuide").href = waiting ? "#questionForm" : "#lesson";
+    $("returnToGuide").textContent = waiting ? "↑ Answer the question" : "↑ Step instructions";
+    $("questionForm").hidden = !question || !passed[current];
+    if (!question || !passed[current]) return;
+    const [prompt, options, correct] = question;
+    $("questionText").textContent = prompt;
+    $("questionFields").disabled = answered[current] === true;
+    $("questionChoices").replaceChildren(...options.map((choice, index) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "choice";
+      input.value = index;
+      input.required = true;
+      input.checked = answered[current] === true && index === correct;
+      label.append(input, choice);
+      return label;
+    }));
+  }
+
   function render() {
     const step = steps[current];
     $("stepCount").textContent = String(current + 1).padStart(2, "0") + " / " + String(steps.length).padStart(2, "0");
@@ -906,16 +953,16 @@ a{color:inherit}
     if (step.planning && passed[current]) showPlanFeedback(step.feedback, true);
     $("codeNote").textContent = step.note || "";
     $("codeNote").hidden = !step.note;
-    $("checkTitle").textContent = step.mistake ? "Predict, then run" : "Check your work";
-    $("tryText").textContent = step.prompt || "";
+    $("checkTitle").textContent = "Run and answer";
+    $("tryText").textContent = passed[current] ? "" : "Run your code to open the question.";
     $("hintText").textContent = step.hint;
     $("helpBox").open = false;
     $("prevStep").disabled = current === 0;
-    $("nextStep").disabled = current === steps.length - 1;
     $("nextStep").hidden = current === steps.length - 1;
-    $("reflection").hidden = current !== steps.length - 1 || !passed[current];
+    $("reflection").hidden = current !== steps.length - 1 || !isComplete(current);
     editorStatus = "";
-    setFeedback(passed[current] ? step.feedback : "", Boolean(passed[current]));
+    setFeedback(isComplete(current) && !step.planning ? step.feedback : "", isComplete(current));
+    renderQuestion();
     renderMarks();
     drawWorld();
     if (editor) syncEditor();
@@ -924,6 +971,7 @@ a{color:inherit}
   }
 
   function openStep(index) {
+    if (!steps[index] || index > unlocked) return;
     current = index;
     render();
     save();
@@ -959,6 +1007,24 @@ a{color:inherit}
     showPlanFeedback(steps[0].feedback, true);
     renderMarks();
     drawWorld();
+    save();
+  });
+
+  $("questionForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const step = steps[current];
+    if (!step.question || !passed[current] || answered[current]) return;
+    const selected = new FormData(event.currentTarget).get("choice");
+    if (selected === null || Number(selected) !== step.question[2]) {
+      setFeedback("Look at Tracy’s drawing and the code for this step, then try again.", false);
+      return;
+    }
+    answered[current] = true;
+    marks[current] = true;
+    renderQuestion();
+    setFeedback(step.feedback, true);
+    $("reflection").hidden = current !== steps.length - 1;
+    renderMarks();
     save();
   });
 
@@ -1060,11 +1126,11 @@ a{color:inherit}
       editorStatus = "Your code ran. Compare it with the highlighted lines for this step.";
       setFeedback(editorStatus, false);
     } else {
-      marks[current] = true;
       passed[current] = true;
-      editorStatus = "✓ " + steps[current].feedback;
-      setFeedback(steps[current].feedback, true);
-      if (current === steps.length - 1) $("reflection").hidden = false;
+      editorStatus = isComplete(current) ? "✓ " + steps[current].feedback : "Your code ran. Answer the question in the guide.";
+      setFeedback(isComplete(current) ? steps[current].feedback : "", isComplete(current));
+      $("tryText").textContent = "";
+      renderQuestion();
       renderMarks();
       drawWorld();
       save();
