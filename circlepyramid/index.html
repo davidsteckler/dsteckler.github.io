@@ -173,8 +173,11 @@ a{color:inherit}
 .plan-form .instruction-visual figcaption{margin:4px 6px;color:#294b4a;font-size:13px;line-height:1.35}
 .plan-count{margin:0;color:var(--teal-dark);font-size:12px;font-weight:750}
 .plan-prompt,.question-form legend{margin:0;color:#183536;font-size:clamp(18px,1.6vw,22px);font-weight:800;line-height:1.22}
+.plan-direction{margin:0;font-size:14px;line-height:1.45}
 .plan-answer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.plan-answer input{width:8ch;min-height:44px;border:1px solid #597a76;border-radius:7px;padding:6px 9px;background:#fff;color:var(--ink);font-size:16px}
+.plan-answer label{display:flex;align-items:center;gap:7px;font-weight:750}
+.plan-answer input{appearance:textfield;width:7ch;min-height:44px;border:1px solid #597a76;border-radius:7px;padding:6px 9px;background:#fff;color:var(--ink);font-size:16px}
+.plan-answer input::-webkit-inner-spin-button,.plan-answer input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .plan-answer input[aria-invalid="true"]{border:2px solid #a3512b}
 .plan-form .btn,.question-form .btn{min-height:44px;font-size:13px}
 .plan-form .btn{justify-self:start}
@@ -352,8 +355,9 @@ a{color:inherit}
     <form id="planForm" class="plan-form" aria-labelledby="planPrompt" hidden>
      <p class="plan-count" id="planCount"></p>
      <h3 class="plan-prompt" id="planPrompt" tabindex="-1"></h3>
+     <p class="plan-direction" id="planDirection"></p>
      <div class="plan-answer" id="planAnswer">
-      <input type="number" id="planInput" aria-labelledby="planPrompt" aria-describedby="substepCaption planFeedback" required>
+      <label><span id="planAnswerLabel"></span><input type="number" id="planInput" aria-describedby="planDirection substepCaption planFeedback" required></label>
       <button class="btn primary" type="submit">Check answer</button>
      </div>
      <p class="run-feedback" id="planFeedback" role="status" hidden></p>
@@ -423,8 +427,8 @@ a{color:inherit}
   const steps = [
     {
       tab: "Plan the positions", title: "Plan the bottom row",
-      description: "Build a pyramid with three circles on the bottom, two in the middle, and one on top. Tracy starts at (0, 0), facing right, and draws each circle from its bottom point.",
-      feedback: "Each circle is 100 pixels wide. Tracy starts the first circle at (−100, −200).",
+      description: "Use the width of one circle to find where Tracy should start drawing the bottom-left circle of the pyramid.",
+      feedback: "One circle width left and two circle widths down from (0, 0) puts Tracy at (−100, −200), at the bottom of the first circle.",
       planning: true
     },
     {
@@ -506,9 +510,27 @@ a{color:inherit}
   const codeLines = $("codeLines");
   const reflection = $("reflectionText");
   const planQuestions = [
-    {prompt: "How wide is one circle in pixels?", answer: 100, hint: "Add the two radii: 50 + 50."},
-    {prompt: "What is the starting x-coordinate?", answer: -100, hint: "Start at x = 0 and subtract one circle width."},
-    {prompt: "What is the starting y-coordinate?", answer: -200, hint: "Start at y = 0 and subtract two circle widths."}
+    {
+      prompt: "How wide is one circle?",
+      direction: "Each radius is 50 pixels. Use both halves to find the full width.",
+      label: "Width",
+      answer: 100,
+      hint: "Add both halves: 50 + 50."
+    },
+    {
+      prompt: "What x-coordinate does Tracy reach?",
+      direction: "Start at (0, 0) and move left one circle width (100 pixels).",
+      label: "x =",
+      answer: -100,
+      hint: "Start at x = 0 and subtract 100. Moving left makes x smaller."
+    },
+    {
+      prompt: "What y-coordinate does Tracy reach?",
+      direction: "From the end of the left move, go down two circle widths. Each width is 100 pixels.",
+      label: "y =",
+      answer: -200,
+      hint: "Start at y = 0 and subtract 100 twice. Moving down makes y smaller."
+    }
   ];
   const planForm = $("planForm");
   const planInput = $("planInput");
@@ -846,26 +868,42 @@ a{color:inherit}
       return "The diameter goes all the way across the circle.";
     }
 
-    const world = worldDiagram({x0: 300, y0: 42, scale: .75});
-    const start = world.point(0, 0);
-    const turn = world.point(-100, 0);
-    const end = world.point(-100, -200);
-    const solvingX = planIndex === 1 && !passed[0];
-    diagramDot(start, 4, ink, true);
-    diagramLabel("(0, 0)", [349, 42], ink, 24);
-    diagramArrow(start, turn, solvingX ? trialInk : ink);
-    diagramLabel("1 width", [270, 76], solvingX ? trialInk : ink, 24);
-    if (solvingX) {
-      diagramLabel("x = ?", [173, 42], trialInk, 24);
-      return "From (0, 0), go left one circle width (100 pixels).";
+    if (planIndex === 1 && !passed[0]) {
+      const lineY = 112;
+      const start = [302, lineY];
+      const end = [142, lineY];
+      diagramLine([[53, lineY], [426, lineY]], "#82968e");
+      for (const x of [62, 142, 222, 302, 382]) {
+        diagramLine([[x, lineY - 7], [x, lineY + 7]], "#82968e");
+      }
+      diagramArrow(start, end, trialInk);
+      diagramDot(start, 5, ink, true);
+      diagramDot(end, 5, trialInk, true);
+      diagramLabel("1 width left", [222, 68], trialInk, 27);
+      diagramLabel("?", [142, 148], trialInk, 29);
+      diagramLabel("−50", [222, 148], ink, 24);
+      diagramLabel("0", [302, 148], ink, 24);
+      diagramLabel("50", [382, 148], ink, 24);
+      diagramLabel("x", [418, 148], ink, 22);
+      return "Left of 0 means a negative x-coordinate.";
     }
-    diagramLabel("x = −100", [155, 42], ink, 24);
-    diagramArrow(turn, end, trialInk);
-    diagramDot(end, 4, trialInk, true);
-    diagramLabel("2 widths", [292, 117], trialInk, 24);
-    diagramLabel(passed[0] ? "(−100, −200)" : "y = ?", [322, 191], trialInk, 24);
+
+    const start = [286, 32];
+    const turn = [198, 32];
+    const halfway = [198, 120];
+    const end = [198, 208];
+    diagramArrow(start, turn, ink);
+    diagramDot(start, 5, ink, true);
+    diagramLabel("(0, 0)", [344, 32], ink, 24);
+    diagramLabel("(−100, 0)", [119, 32], ink, 24);
+    diagramArrow(turn, halfway, trialInk);
+    diagramArrow(halfway, end, trialInk);
+    diagramDot(end, 5, trialInk, true);
+    diagramLabel("1 width", [265, 76], trialInk, 24);
+    diagramLabel("1 width", [265, 164], trialInk, 24);
+    diagramLabel(passed[0] ? "(−100, −200)" : "(−100, ?)", [313, 203], trialInk, 24);
     return passed[0] ? "The starting point is at the bottom of the first circle." :
-      "From y = 0, go down two circle widths. Each width is 100 pixels.";
+      "Below 0 means a negative y-coordinate.";
   }
 
   const bottomCircles = target.circles.slice(0, 3);
@@ -1091,10 +1129,13 @@ a{color:inherit}
 
   function renderPlan() {
     const complete = passed[0] === true;
-    const {prompt, hint} = planQuestions[planIndex];
+    const {prompt, direction, label, hint} = planQuestions[planIndex];
     $("planCount").hidden = complete;
     $("planCount").textContent = "Question " + (planIndex + 1) + " of " + planQuestions.length;
     $("planPrompt").textContent = complete ? "Your plan is ready" : prompt;
+    $("planDirection").hidden = complete;
+    $("planDirection").textContent = direction;
+    $("planAnswerLabel").textContent = label;
     $("planAnswer").hidden = complete;
     $("startCoding").hidden = !complete;
     helpBox.hidden = complete;
