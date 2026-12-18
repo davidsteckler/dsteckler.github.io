@@ -353,7 +353,7 @@
       body.trace-embed .code-panel,body.trace-embed .world-panel{height:100%!important;min-width:0!important;min-height:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
       body.trace-embed .code-panel{grid-column:1!important;grid-row:1!important;grid-template-rows:39px minmax(0,1fr)!important}
       body.trace-embed .editor-divider{grid-column:2!important;grid-row:1!important}
-      body.trace-embed .world-panel{grid-column:3!important;grid-row:1!important;grid-template-rows:39px minmax(190px,1fr) auto 9px 75px!important;background:#fafbf5}
+      body.trace-embed .world-panel{grid-column:3!important;grid-row:1!important;grid-template-rows:39px minmax(190px,1fr) auto 9px 88px!important;background:#fafbf5}
       body.pumpkin-embed .code-panel>.panel-head,body.pumpkin-embed .world-panel>.panel-head{display:flex!important}
       body.pumpkin-embed .world-info{display:grid!important}
       body.pumpkin-embed .code-panel>.CodeMirror{grid-row:2!important;min-height:0!important}
@@ -374,7 +374,7 @@
       @media(max-width:640px){
         body.trace-embed .workspace{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:340px minmax(400px,1fr)!important;overflow:auto!important}
         body.trace-embed .code-panel{grid-column:1!important;grid-row:1!important;height:340px!important}
-        body.trace-embed .world-panel{grid-column:1!important;grid-row:2!important;height:100%!important;grid-template-rows:39px minmax(220px,1fr) auto 9px 65px!important}
+        body.trace-embed .world-panel{grid-column:1!important;grid-row:2!important;height:100%!important;grid-template-rows:39px minmax(220px,1fr) auto 9px 88px!important}
         body.trace-embed .editor-divider{display:none!important}.world-stage{height:auto!important}
       }`;
     frameDoc.head.append(style);

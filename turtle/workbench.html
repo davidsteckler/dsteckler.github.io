@@ -1015,6 +1015,7 @@ body.home-embed .error-explanation{font-size:10px}
 body.home-embed .motion-status{font-size:9px}
 @media(max-width:440px){body.home-embed .workspace{grid-template-columns:minmax(0,1fr)!important;grid-template-rows: minmax(145px,.8fr) minmax(0,1.2fr)!important}body.home-embed .code-panel{grid-column:1;grid-row:1}body.home-embed .world-panel{grid-column:1;grid-row:2}body.home-embed .CodeMirror{font-size:12px!important}}
 </style>
+<link rel="stylesheet" href="/turtle/hide-turtle.css">
 </head>
 
 <body data-student-area="create" data-student-layout="runtime">
@@ -1160,6 +1161,7 @@ body.home-embed .motion-status{font-size:9px}
           <button class="console-clear" id="clearConsole" type="button">clear</button>
         </div>
         <div id="output"><span class="muted">print() output will appear here.</span></div>
+        <label class="hide-turtle-control" id="hideTurtleControl" hidden><input type="checkbox" id="hideTurtleToggle"> Hide turtle</label>
       </div>
     </section>
 
@@ -1381,6 +1383,10 @@ function mazeBackground(c,grid){
   if(UNIT1_EMBED) document.body.classList.add("unit1-embed");
   if(TUNNELING_EMBED) document.body.classList.add("tunneling-embed");
   if(PREVIEW_EMBED)document.body.classList.add("preview-embed");
+  var hideTurtleToggle = document.getElementById("hideTurtleToggle");
+  if((COURSE_EMBED && !HOME_EMBED) || (REFERENCE_EMBED && QUERY_PARAMS.has("pumpkin"))){
+    document.getElementById("hideTurtleControl").hidden = false;
+  }
   var DEFAULT_CODE = [
     "# Turtle starts at (0, 0), facing right.",
     "# Try changing the distance or the number of repeats.",
@@ -2836,7 +2842,7 @@ function mazeBackground(c,grid){
         }
         g.restore();
       }
-      if(t<.48){
+      if(t<.48 && !hideTurtleToggle.checked){
         var recoil=reduced?0:Math.sin(Math.min(1,t/.48)*Math.PI)*24;
         var ox=state.x,oy=state.y,oh=state.heading,ov=state.visible;
         state.x=x-200-crash.dx*recoil;state.y=200-y+crash.dy*recoil;state.heading=crash.heading+(reduced?0:Math.sin(t*28)*16);state.visible=true;
