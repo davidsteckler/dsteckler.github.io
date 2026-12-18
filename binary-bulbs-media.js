@@ -112,12 +112,14 @@
   renderAudio();
   function changeMode(){
     const mode=['color','audio'].includes(location.hash.slice(1))?location.hash.slice(1):'numbers';
-    document.body.dataset.bulbMode=mode;
     for(const name of ['numbers','color','audio'])document.getElementById(name+'Panel').hidden=name!==mode;
     document.querySelectorAll('.bulb-modes a').forEach(a=>{if(a.hash==='#'+mode)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
     if(mode!=='audio')stop();
     const title={numbers:'Binary Bulbs',color:'Binary Bulbs (24) · Color',audio:'Binary Bulbs · Audio'}[mode];
-    window.LEARNING_ACTIVITY={id:'binary-bulbs-'+mode,title,url:'/binary1.html#'+mode};
+    const baseLink=[...document.querySelectorAll('.base-links a')].find(a=>a.hash!=='#numbers' && a.hash===location.hash);
+    window.LEARNING_ACTIVITY=baseLink
+      ?{id:'/'+baseLink.hash.slice(1)+'.html'+location.search,title:baseLink.textContent,url:'/binary1.html'+baseLink.hash}
+      :{id:'binary-bulbs-'+mode,title,url:'/binary1.html#'+mode};
     window.dispatchEvent(new CustomEvent('learning-activity',{detail:window.LEARNING_ACTIVITY}));
   }
   window.addEventListener('hashchange',changeMode);changeMode();

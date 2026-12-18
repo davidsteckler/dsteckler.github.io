@@ -203,9 +203,10 @@ main{padding:22px 0 70px}
   letter-spacing:-.05em;
 }
 .target{
-  min-height:20px;margin:7px 0 0;
-  color:var(--teal);font-size:.78rem;font-weight:600;
+  min-height:26px;margin:7px 0 0;
+  color:var(--teal);font-size:.94rem;font-weight:600;
 }
+.target strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
 
 /* controls */
 .toolbar{
@@ -221,7 +222,11 @@ main{padding:22px 0 70px}
   flex-direction:column;
   align-items:center;
   gap:8px;
+  justify-self:center;
+  min-width:90px;min-height:48px;
+  padding:4px 8px;border:0;border-radius:8px;background:transparent;cursor:pointer;
 }
+.control:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .control-name{
   font-size:.78rem;
   font-weight:500;
@@ -243,14 +248,14 @@ main{padding:22px 0 70px}
 .segment button.selected{background:var(--teal-soft);color:var(--teal)}
 .toggle{
   width:38px;height:21px;border:1px solid var(--line2);border-radius:999px;
-  background:#ded9d1;position:relative;cursor:pointer;padding:0;
+  background:#ded9d1;position:relative;
 }
 .toggle::after{
   content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:white;
   box-shadow:0 1px 3px rgba(0,0,0,.08);transition:transform .15s ease;
 }
-.toggle.on{background:#6f9ca3}
-.toggle.on::after{transform:translateX(17px)}
+.control[aria-pressed="true"] .toggle{background:#6f9ca3}
+.control[aria-pressed="true"] .toggle::after{transform:translateX(17px)}
 .secondary-controls{
   display:flex;
   justify-content:center;
@@ -349,7 +354,8 @@ footer{
 }
 </style>
 <link rel="stylesheet" href="learning-path.css">
-<link rel="stylesheet" href="binary-bulbs-media.css?v=2">
+<link rel="stylesheet" href="binary-bulbs-media.css?v=3">
+<link rel="stylesheet" href="number-bases.css?v=2">
 <link rel="stylesheet" href="shared-site-header.css?v=1"><link rel="stylesheet" href="/learn/student-nav.css?v=2">
 <script defer src="/learn/student-nav.js?v=2"></script>
 </head>
@@ -397,8 +403,9 @@ footer{
     <a href="#color">Binary Bulbs (24) · Color</a>
     <a href="#audio">Binary Bulbs · Audio</a>
   </nav>
-  <div class="base-links" role="navigation" aria-label="Number bases"><a href="/binary1.html#numbers" aria-current="page">Binary · Base 2</a><a href="/base8.html">Octal · Base 8</a><a href="/base10.html">Decimal · Base 10</a><a href="/base16.html">Hexadecimal · Base 16</a></div>
+  <div class="base-links" role="navigation" aria-label="Number bases"><a href="#numbers" aria-current="page">Binary · Base 2</a><a href="#base8">Octal · Base 8</a><a href="#base10">Decimal · Base 10</a><a href="#base16">Hexadecimal · Base 16</a></div>
   <div id="numbersPanel">
+  <div id="binaryPanel">
   <section class="playground" aria-label="Binary bulbs activity">
     <div id="bulbs"></div>
 
@@ -407,24 +414,24 @@ footer{
       <span class="decimal-label">Decimal</span>
       <div id="numberDisplay">0</div>
       <button class="arrow" id="numberDown" aria-label="Decrease number">▽</button>
-      <div class="target" id="targetText"></div>
+      <div class="target" role="status"><span id="targetPrompt" hidden>Target: <strong id="targetText"></strong></span></div>
     </div>
 
     <div class="toolbar">
-      <div class="control">
+      <button type="button" class="control" id="bulbsToggle" aria-pressed="true">
         <span class="control-name">Bulbs</span>
-        <button class="toggle on" id="bulbsToggle" aria-pressed="true" aria-label="Toggle bulb view"></button>
-      </div>
+        <span class="toggle" aria-hidden="true"></span>
+      </button>
 
-      <div class="control">
+      <button type="button" class="control" id="gameToggle" aria-pressed="false">
         <span class="control-name">Game Mode</span>
-        <button class="toggle" id="gameToggle" aria-pressed="false" aria-label="Toggle game mode"></button>
-      </div>
+        <span class="toggle" aria-hidden="true"></span>
+      </button>
 
-      <div class="control">
+      <button type="button" class="control" id="labelsToggle" aria-pressed="true">
         <span class="control-name">Labels</span>
-        <button class="toggle on" id="labelsToggle" aria-pressed="true" aria-label="Toggle labels"></button>
-      </div>
+        <span class="toggle" aria-hidden="true"></span>
+      </button>
     </div>
 
     <div class="secondary-controls">
@@ -440,7 +447,7 @@ footer{
       </div>
     </div>
 
-    <div class="game-message" id="gameMessage"></div>
+    <div class="game-message" id="gameMessage" role="status"></div>
   </section>
 
   <section class="explainer">
@@ -458,8 +465,28 @@ footer{
     </div>
   </section>
   </div>
+  <section id="basePanel" class="base-page" aria-label="Number base workbench" hidden>
+    <header class="base-hero" data-base-copy="8" hidden><h2>Octal · Base 8</h2><p><strong>Eight choices in every place.</strong><br>The digits are 0 through 7. Each step to the left is worth eight times as much.</p></header>
+    <header class="base-hero" data-base-copy="10" hidden><h2>Decimal · Base 10</h2><p><strong>The number system you already use.</strong><br>The digits are 0 through 9. Each step to the left is worth ten times as much.</p></header>
+    <header class="base-hero" data-base-copy="16" hidden><h2>Hexadecimal · Base 16</h2><p><strong>Sixteen choices in every place.</strong><br>The digits are 0 through 9, then A, B, C, D, E, and F. Each step to the left is worth sixteen times as much.</p></header>
+    <div class="base-counter"><div id="baseReadout"></div><p id="workbenchRange"></p><div class="base-value-controls"><button type="button" id="decreaseValue">Subtract 1</button><label for="decimalInput">Decimal value <input id="decimalInput" type="number" min="0" step="1" value="45" inputmode="numeric"></label><button type="button" id="increaseValue">Add 1</button></div><input id="valueSlider" type="range" min="0" step="1" value="45" aria-label="Decimal value slider"></div>
+    <div class="places" id="places" aria-label="Four place values from greatest to smallest"></div><div class="base-expansion" id="baseExpansion"></div><div class="base-presets" id="basePresets"><span>Try a boundary:</span></div><div class="base-presets"><button type="button" id="randomValue">Random number</button></div>
+    <section class="base-explanation">
+      <h2>Same number, different bases</h2>
+      <p>Each row below represents the same quantity. The digits and place values depend on the base.</p>
+      <table class="base-table"><thead><tr><th scope="col">Number system</th><th scope="col">Written number</th></tr></thead><tbody><tr><th scope="row">Binary · Base 2</th><td id="convert2"></td></tr><tr><th scope="row">Octal · Base 8</th><td id="convert8"></td></tr><tr><th scope="row">Decimal · Base 10</th><td id="convert10"></td></tr><tr><th scope="row">Hexadecimal · Base 16</th><td id="convert16"></td></tr></tbody></table>
+      <h2>Why the powers start at zero</h2>
+      <div data-base-copy="8" hidden><p>The rightmost place is 8<sup>0</sup> = 1. Moving one place left multiplies its value by 8. The next places are 8<sup>1</sup>, 8<sup>2</sup>, and 8<sup>3</sup>. Change a digit above to see how much it contributes.</p><p>Octal groups binary bits in threes. Three bits have 2³ = 8 possible patterns, so one octal digit can stand for three binary bits.</p><p>For example, octal 17 means 1 × 8 + 7 × 1 = 15 in decimal.</p></div>
+      <div data-base-copy="10" hidden><p>The rightmost place is 10<sup>0</sup> = 1. Moving one place left multiplies its value by 10. The next places are 10<sup>1</sup>, 10<sup>2</sup>, and 10<sup>3</sup>. Change a digit above to see how much it contributes.</p><p>The ones, tens, hundreds, and thousands places are powers of ten. The same place-value rule also works in binary, octal, and hexadecimal.</p><p>For example, decimal 203 means 2 × 100 + 0 × 10 + 3 × 1.</p></div>
+      <div data-base-copy="16" hidden><p>The rightmost place is 16<sup>0</sup> = 1. Moving one place left multiplies its value by 16. The next places are 16<sup>1</sup>, 16<sup>2</sup>, and 16<sup>3</sup>. Change a digit above to see how much it contributes.</p><p>The extra digits mean A = 10, B = 11, C = 12, D = 13, E = 14, and F = 15. Four binary bits have 2⁴ = 16 patterns, so one hexadecimal digit can stand for four bits.</p><p>In a hex color such as #FF8040, the six digits form three bytes: FF for red, 80 for green, and 40 for blue. FF = 255, 80 = 128, and 40 = 64 in decimal.</p></div>
+      <h2>Watch a digit carry</h2>
+      <p id="carryExample"></p>
+      <p class="base-tip">Choose the last one-digit number with the boundary buttons, then press <strong>Add 1</strong>. Watch it become 0010. The small base label beneath a number tells you which place values to use.</p>
+    </section>
+  </section>
+  </div>
   <section id="colorPanel" class="media-panel" aria-labelledby="colorTitle" hidden>
-    <div class="media-intro"><h1 id="colorTitle">True Color · 24 Binary Bulbs</h1><p>You are choosing one of 16,777,216 colors. Each slider changes a whole byte of bulbs. Each bulb changes one bit.</p></div>
+    <div class="media-intro"><h2 id="colorTitle">True Color · 24 Binary Bulbs</h2><p>You are choosing one of 16,777,216 colors. Each slider changes a whole byte of bulbs. Each bulb changes one bit.</p></div>
     <div class="color-result">
       <div id="rgbSwatch" role="img" aria-label="Mixed color"></div>
       <div class="result-copy"><div class="rgb-number-line"><strong id="rgbCode"></strong><label for="rgbColorNumber">Color number <input id="rgbColorNumber" type="number" min="0" max="16777215" step="1" value="16744512" inputmode="numeric"></label></div><strong id="rgbHex"></strong><span>One of 16,777,216 colors · numbered 0 through 16,777,215</span></div>
@@ -486,7 +513,7 @@ footer{
     </section>
   </section>
   <section id="audioPanel" class="media-panel" aria-labelledby="audioTitle" hidden>
-    <div class="media-intro"><h1 id="audioTitle">Binary Bulbs · Audio</h1><p>A sound wave can be stored as a sequence of numbers called samples. Choose a sample below, then change its eight bulbs and listen to what happens.</p></div>
+    <div class="media-intro"><h2 id="audioTitle">Binary Bulbs · Audio</h2><p>A sound wave can be stored as a sequence of numbers called samples. Choose a sample below, then change its eight bulbs and listen to what happens.</p></div>
     <div class="channel-row">
       <div class="channel-control"><label for="audioSample"><span id="audioSampleLabel">Sample 1</span><output id="audioSampleValue" for="audioSample">128</output></label><input type="range" id="audioSample" min="0" max="255" step="1" value="128"><code class="channel-byte" id="audioSampleByte">10000000</code></div>
       <div class="media-bulbs" id="audioBulbs" aria-label="Eight audio sample bulbs"></div>
@@ -514,7 +541,7 @@ footer{
       <li>Each place is worth 1, 2, 4, 8, 16, 32, 64, or 128.</li>
       <li>Click a bulb or bit to switch it between 0 and 1.</li>
       <li>The decimal number updates as you change the bits.</li>
-      <li>Turn on Game mode to match a target number.</li>
+      <li>Turn on Game Mode to match a target number. Use New Target to play another round.</li>
     </ol>
   </div>
 </div>
@@ -529,12 +556,14 @@ let bits = Array(8).fill(0);
 let view = 'bulbs';
 let labelsOn = true;
 let gameOn = false;
-let target = null;
+let target = 0;
 
 const bulbs = document.getElementById('bulbs');
 const numberDisplay = document.getElementById('numberDisplay');
 const targetText = document.getElementById('targetText');
+const targetPrompt = document.getElementById('targetPrompt');
 const gameMessage = document.getElementById('gameMessage');
+const randomButton = document.getElementById('randomButton');
 
 function values(){
   return [128,64,32,16,8,4,2,1].slice(-bits.length);
@@ -583,21 +612,15 @@ function render(){
   document.querySelectorAll('#bitCount button').forEach(b=>{
     b.classList.toggle('selected',Number(b.dataset.bits)===bits.length);
   });
-  const bulbsToggle=document.getElementById('bulbsToggle');
-  bulbsToggle.classList.toggle('on',view==='bulbs');
-  bulbsToggle.setAttribute('aria-pressed',String(view==='bulbs'));
-
-  if(gameOn && target!==null){
-    targetText.textContent='Target: '+target;
-    if(n===target){
-      gameMessage.textContent='You got it.';
-    }else{
-      gameMessage.textContent='';
-    }
-  }else{
-    targetText.textContent='';
-    gameMessage.textContent='';
-  }
+  document.getElementById('bulbsToggle').setAttribute('aria-pressed',String(view==='bulbs'));
+  document.getElementById('labelsToggle').setAttribute('aria-pressed',String(labelsOn));
+  document.getElementById('gameToggle').setAttribute('aria-pressed',String(gameOn));
+  targetPrompt.hidden=!gameOn;
+  const targetValue=gameOn?String(target):'';
+  if(targetText.textContent!==targetValue)targetText.textContent=targetValue;
+  const message=gameOn && n===target?'You got it.':'';
+  if(gameMessage.textContent!==message)gameMessage.textContent=message;
+  randomButton.textContent=gameOn?'New Target':'Randomize';
 }
 function setNumber(n){
   const max=Math.pow(2,bits.length)-1;
@@ -606,21 +629,15 @@ function setNumber(n){
   render();
 }
 function newTarget(){
-  target=Math.floor(Math.random()*Math.pow(2,bits.length));
-  bits=Array(bits.length).fill(0);
-  render();
+  const max=2**bits.length-1;
+  const previous=target<=max?target:0;
+  target=1+Math.floor(Math.random()*(max-(previous?1:0)));
+  if(previous && target>=previous)target++;
+  setNumber(0);
 }
 function setGame(on){
   gameOn=on;
-  document.getElementById('gameToggle').classList.toggle('on',on);
-  document.getElementById('gameToggle').setAttribute('aria-pressed',String(on));
-  if(on)newTarget(); else {target=null;render();}
-}
-function setLabels(on){
-  labelsOn=on;
-  document.getElementById('labelsToggle').classList.toggle('on',on);
-  document.getElementById('labelsToggle').setAttribute('aria-pressed',String(on));
-  render();
+  if(on)newTarget(); else render();
 }
 
 document.getElementById('bulbsToggle').onclick=()=>{
@@ -628,11 +645,17 @@ document.getElementById('bulbsToggle').onclick=()=>{
   render();
 };
 document.getElementById('gameToggle').onclick=()=>setGame(!gameOn);
-document.getElementById('labelsToggle').onclick=()=>setLabels(!labelsOn);
+document.getElementById('labelsToggle').onclick=()=>{
+  labelsOn=!labelsOn;
+  render();
+};
 document.getElementById('numberUp').onclick=()=>setNumber(numberValue()+1);
 document.getElementById('numberDown').onclick=()=>setNumber(numberValue()-1);
 document.getElementById('resetButton').onclick=()=>{bits=Array(bits.length).fill(0);render()};
-document.getElementById('randomButton').onclick=()=>{bits=bits.map(()=>Math.random()>.5?1:0);render()};
+randomButton.onclick=()=>{
+  if(gameOn){newTarget();return;}
+  setNumber(Math.floor(Math.random()*2**bits.length));
+};
 
 document.querySelectorAll('#bitCount button').forEach(button=>{
   button.onclick=()=>{
@@ -651,6 +674,7 @@ document.getElementById('menuButton').onclick=()=>document.getElementById('siteN
 
 render();
 </script>
-<script src="binary-bulbs-media.js?v=2"></script>
+<script src="number-bases.js?v=2"></script>
+<script src="binary-bulbs-media.js?v=3"></script>
 </body>
 </html>
