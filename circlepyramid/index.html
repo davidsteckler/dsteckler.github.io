@@ -775,10 +775,8 @@ a{color:inherit}
   const diagramWidth = substepCanvas.width;
   const diagramHeight = substepCanvas.height;
   const diagramScale = Math.min(window.devicePixelRatio || 1, 2);
-  substepCanvas.width = diagramWidth * diagramScale;
   substepCanvas.height = diagramHeight * diagramScale;
   const diagram = substepCanvas.getContext("2d");
-  diagram.scale(substepCanvas.width / diagramWidth, substepCanvas.height / diagramHeight);
   const ink = "#176b73";
   const trialInk = "#a3512b";
   const previousInk = "#81968f";
@@ -854,56 +852,52 @@ a{color:inherit}
   }
 
   function drawPlanningDiagram() {
+    // Use the same circle positions as the result world, with each arrow scaled to a diameter.
+    const world = worldDiagram({left: 42, right: 416, x0: 258, y0: 79, scale: .65});
+    const {point} = world;
+    const start = point(0, 0);
+    const turn = point(-100, 0);
+    const halfway = point(-100, -100);
+    const end = point(-100, -200);
+    diagramDot(point(-100, -150), 50 * world.scale, "#e6f1ee", true);
+    showDiagramCircles(target.circles.slice(1), world, "#6b8d8c");
+    showDiagramCircles(target.circles.slice(0, 1), world, ink);
+
     if (planIndex === 0 && !passed[0]) {
-      const left = [158, 99];
-      const middle = [240, 99];
-      const right = [322, 99];
-      diagramDot(middle, 82, ink);
+      const left = point(-150, -150);
+      const middle = point(-100, -150);
+      const right = point(-50, -150);
       diagramLine([left, middle], ink, 3);
       diagramLine([middle, right], trialInk, 3);
-      [left, middle, right].forEach(point => diagramDot(point, 4, ink, true));
-      diagramLabel("50", [199, 75], ink, 27);
-      diagramLabel("50", [281, 75], trialInk, 27);
-      diagramLabel("? px across", [240, 203], ink, 25);
-      return "The diameter goes all the way across the circle.";
+      diagramDot(left, 3, ink, true);
+      diagramDot(middle, 3, ink, true);
+      diagramDot(right, 3, trialInk, true);
+      diagramLabel("50", [middle[0] - 17, middle[1] - 14], ink, 20);
+      diagramLabel("50", [middle[0] + 17, middle[1] - 14], trialInk, 20);
+      return "The two radii form a line across the bottom-left circle.";
     }
 
-    if (planIndex === 1 && !passed[0]) {
-      const lineY = 112;
-      const start = [302, lineY];
-      const end = [142, lineY];
-      diagramLine([[53, lineY], [426, lineY]], "#82968e");
-      for (const x of [62, 142, 222, 302, 382]) {
-        diagramLine([[x, lineY - 7], [x, lineY + 7]], "#82968e");
-      }
-      diagramArrow(start, end, trialInk);
-      diagramDot(start, 5, ink, true);
-      diagramDot(end, 5, trialInk, true);
-      diagramLabel("1 width left", [222, 68], trialInk, 27);
-      diagramLabel("?", [142, 148], trialInk, 29);
-      diagramLabel("−50", [222, 148], ink, 24);
-      diagramLabel("0", [302, 148], ink, 24);
-      diagramLabel("50", [382, 148], ink, 24);
-      diagramLabel("x", [418, 148], ink, 22);
-      return "Left of 0 means a negative x-coordinate.";
+    const solvingX = planIndex === 1 && !passed[0];
+    const horizontalInk = solvingX ? trialInk : ink;
+    diagramArrow(start, turn, horizontalInk);
+    diagramDot(start, 4, ink, true);
+    diagramLabel("(0, 0)", [321, 63], ink, 23);
+    diagramLabel("1 width", [223, 57], horizontalInk, 22);
+    if (solvingX) {
+      diagramLine([turn, end], "#577b79", 2, [6, 5]);
+      diagramDot(end, 4, ink, true);
+      diagramLabel("x = ?", [144, 79], trialInk, 24);
+      return "The dashed line lines up with the bottom-left circle. Left of 0 means a negative x-coordinate.";
     }
 
-    const start = [286, 32];
-    const turn = [198, 32];
-    const halfway = [198, 120];
-    const end = [198, 208];
-    diagramArrow(start, turn, ink);
-    diagramDot(start, 5, ink, true);
-    diagramLabel("(0, 0)", [344, 32], ink, 24);
-    diagramLabel("(−100, 0)", [119, 32], ink, 24);
     diagramArrow(turn, halfway, trialInk);
     diagramArrow(halfway, end, trialInk);
     diagramDot(end, 5, trialInk, true);
-    diagramLabel("1 width", [265, 76], trialInk, 24);
-    diagramLabel("1 width", [265, 164], trialInk, 24);
-    diagramLabel(passed[0] ? "(−100, −200)" : "(−100, ?)", [313, 203], trialInk, 24);
-    return passed[0] ? "The starting point is at the bottom of the first circle." :
-      "Below 0 means a negative y-coordinate.";
+    diagramLabel("1 width", [145, 111.5], trialInk, 22);
+    diagramLabel("1 width", [111, 176.5], trialInk, 22);
+    diagramLabel(passed[0] ? "(−100, −200)" : "(−100, ?)", [102, 208], trialInk, 23);
+    return passed[0] ? "The dot marks where Tracy starts drawing the bottom-left circle." :
+      "The arrows end at the bottom of the first circle. Below 0 means a negative y-coordinate.";
   }
 
   const bottomCircles = target.circles.slice(0, 3);
@@ -965,9 +959,16 @@ a{color:inherit}
   }
 
   function drawInstructionDiagram() {
+    const planning = current === 0;
+    const viewWidth = planning ? 400 : diagramWidth;
+    const viewLeft = planning ? 24 : 0;
+    const pixelWidth = Math.round(viewWidth * diagramScale);
+    if (substepCanvas.width !== pixelWidth) substepCanvas.width = pixelWidth;
+    diagram.setTransform(pixelWidth / viewWidth, 0, 0, substepCanvas.height / diagramHeight,
+      -viewLeft * pixelWidth / viewWidth, 0);
     diagram.fillStyle = "#fffdfa";
     diagram.fillRect(0, 0, diagramWidth, diagramHeight);
-    const caption = current === 0 ? drawPlanningDiagram() : drawRowDiagram();
+    const caption = planning ? drawPlanningDiagram() : drawRowDiagram();
     $("substepCaption").textContent = caption;
   }
 
