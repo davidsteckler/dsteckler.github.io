@@ -173,6 +173,7 @@
     }).join('');
   }
   function render(focus=false) {
+  guideCheck?.refresh();
     const step=steps[current];
     $('steps').replaceChildren(...steps.map((s,i)=>{
       const b=document.createElement('button');b.type='button';b.className='step-button';b.title=s.nav;
@@ -383,4 +384,6 @@
   document.body.dataset.lessonReady='true';
   // Always display the completed artwork, including when the tutorial opens at step 1.
   ensurePreviewFrame();
+
+  var guideCheck = window.TurtleGuideCheck?.install(frame, final => final ? project.code : steps[current].code);
 })();

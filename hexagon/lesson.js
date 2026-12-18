@@ -363,6 +363,7 @@
   }
 
   function render() {
+  guideCheck?.refresh();
     const step = steps[current];
     $('stepTitle').textContent = step.title;
     $('description').textContent = step.description;
@@ -530,4 +531,6 @@
   $('frame').src = `/turtle/?embed=course&ui=letters-compact-v1&lesson=${lessonId}&code=`;
   drawGoal();
   render();
+
+  var guideCheck = window.TurtleGuideCheck?.install($("frame"), final => final ? loop(6) : steps[current].code);
 })();

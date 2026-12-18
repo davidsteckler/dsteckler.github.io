@@ -407,6 +407,7 @@ body.cat-resizing,body.cat-resizing *{cursor:col-resize!important;user-select:no
 
 <div class="foot-resources"><span>Tip: Every time you add a shape, run your entire program to see what changes.</span><span>More help: <a href="/gridworld/">Grid World</a> · <a href="/turtle/">Turtle Reference</a> · <a href="/turtle/">Full Sandbox</a></span></div>
 </div>
+<script src="/turtlecourse/guide-check.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -539,6 +540,7 @@ function advance(d){
  current=d>0?(current+1)%steps.length:Math.max(0,current-1);render();
 }
 function render(){
+  guideCheck?.refresh();
  var stage=steps[current],part=partInfo(),parts=stage.phases||[],p=partIndex();
  $("stepCount").textContent=String(current+1).padStart(2,"0")+" / "+steps.length;
  $("progressBar").style.width=(steps.filter(function(_,i){return stepMarks[i]===true}).length/steps.length*100)+"%";
@@ -819,6 +821,8 @@ render();refreshColor();
 
 /* Successful student runs automatically mark the current completed step. Manual changes stay until another successful run. */
 window.addEventListener("message",function(e){if(e.origin!==location.origin||e.source!==$("turtleFrame").contentWindow)return;var d=e.data||{};if(d.type!=="pythoncourse-run-complete"||d.lesson!==lessonId||!d.run||!d.run.ok||!catEditor||String(d.code)!==catEditor.getValue())return;if(!((steps[current].phases||[]).length===0||partInfo().code===steps[current].code||((phaseMap[current]||0)>=(steps[current].phases||[]).length-1)))return;var p=readCatProgress(catEditor);if(!p.complete)return;stepMarks[current]=true;save();refreshStepMarks();var msg=$("editorGuideMessage");if(msg)msg.textContent="✓ Step complete! You can manually uncheck it in the guide.";});
+
+  var guideCheck = window.TurtleGuideCheck?.install($("turtleFrame"), final => final ? teacherFullCode() : [...steps.slice(0, current).map(s => s.code), partInfo().code].join("\n"));
 })();
 </script>
 <script defer src="/turtlecourse/language.js?v=4-shared"></script>

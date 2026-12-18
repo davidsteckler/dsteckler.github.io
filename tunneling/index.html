@@ -471,6 +471,7 @@ body.etch-resizing,body.etch-resizing *{cursor:col-resize!important;user-select:
  </dialog>
  <div class="foot-resources"><span>Each square is 50 pixels.</span><span>More help: <a href="/gridworld/">Grid World</a> · <a href="/turtle/">Turtle Reference</a> · <a href="/turtle/">Full Sandbox</a></span></div>
 </div>
+<script src="/turtlecourse/guide-check.js?v=1"></script>
 <script>
 
 (function(){
@@ -595,6 +596,7 @@ function drawInstructionPreview(){
  $("substepCaption").textContent="Teal = current move · gold outline = destination";
 }
 function render(){
+  guideCheck?.refresh();
  var base=steps[current],s=activePhase(),phaseIndex=activePhaseIndex(),stages=base.phases||[];
  $("stepCount").textContent=String(current+1).padStart(2,"0")+" / "+steps.length;
  $("progressBar").style.width=(steps.filter(function(_,i){return stepMarks[i]===true}).length/steps.length*100)+"%";
@@ -894,6 +896,8 @@ render();
 
 /* Successful student runs automatically mark the current completed step. Manual changes stay until another successful run. */
 window.addEventListener("message",function(e){if(e.origin!==location.origin||e.source!==$("turtleFrame").contentWindow)return;var d=e.data||{};if(d.type!=="pythoncourse-run-complete"||d.lesson!==lessonId||!d.run||!d.run.ok||!etchEditor||String(d.code)!==etchEditor.getValue())return;if(!(activePhaseIndex()>=(steps[current].phases||[]).length-1))return;if(current===0){var all=(steps[0].phases||[]).every(function(_,i){return headingRuns[i]===true});if(!all)return;}else{var p=etchProgress(etchEditor);if(!p.complete)return;}stepMarks[current]=true;save();refreshStepChecks();var msg=$("editorGuideMessage");if(msg)msg.textContent="✓ Step complete! You can manually uncheck it in the guide.";});
+
+  var guideCheck = window.TurtleGuideCheck?.install($("turtleFrame"), final => final ? fullProgram : [...steps.slice(1, current).map(s => s.code), activeCode()].join("\n"));
 })();
 
 </script>

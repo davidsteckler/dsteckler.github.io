@@ -381,6 +381,7 @@ body.letter-resizing iframe{pointer-events:none}
 </div></div></section>
 <div id="studioDivider" class="splitter" role="separator" tabindex="0" aria-label="Resize lesson and Turtle workspace" aria-orientation="vertical" title="Drag to resize lesson and workspace"></div><section class="panel workspace" aria-label="Live Python Turtle editor"><div class="workhead"><div><strong>Your Turtle workspace</strong><p>Type your code and press Run. Your work is saved automatically.</p></div><span class="pill">PYTHON 3 (SKULPT) · LIVE</span></div><div class="editor-guide-bar"><span id="editorGuideMessage" aria-live="polite">Type the highlighted command.</span><button id="editorScrollTop" type="button">↑ Top</button><button id="editorScrollStep" type="button">↳ This step</button></div><iframe id="turtle" title="Editable Python Turtle editor, Run button, and drawing world" allow="clipboard-write" loading="eager"></iframe><div class="workfoot"><span>Your code stays saved when you switch letters.</span><a href="/turtle/" target="_blank" rel="noopener">Command help ↗</a></div></section>
 </div></main><dialog id="designDialog" aria-labelledby="designTitle"><form id="designForm"><div class="row"><h2 id="designTitle">Personalize your letter</h2><button type="button" class="tiny" id="closeDesign" aria-label="Close">✕</button></div><p class="design-note">Choose colors before typing, or edit the matching color commands in your existing code. A border is optional.</p><div class="design-grid"><label>Letter / outline <select id="inkChoice"></select></label><label id="centerField">Inner color <select id="centerChoice"></select></label><label id="shadowField">Shadow color <select id="shadowChoice"></select></label><label>Border color <select id="accentChoice"></select></label></div><div class="design-extra"><label><input id="borderChoice" type="checkbox"> Add a rectangular border</label><small>Draw the border using movement and turns.</small></div><div class="row"><button type="button" class="btn" id="defaultDesign">Default design</button><button class="btn primary" type="submit">Apply design</button></div></form></dialog><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/turtlecourse/guide-check.js?v=1"></script>
 <script>
 
 (function(){
@@ -634,6 +635,7 @@ function markLetters(){
  Array.from($("az").children).forEach(function(btn){btn.setAttribute("aria-current",btn.textContent===letter?"true":"false")})
 }
 function render(){
+  guideCheck?.refresh();
  makeLesson();
  $("learnMode").setAttribute("aria-pressed",String(!practice));$("challengeMode").setAttribute("aria-pressed",String(practice));$("letterPicker").hidden=practice;$("initialPicker").hidden=!practice;
  $("dependencyNotice").hidden=true;$("codeSample").classList.remove("blocked");$("runStage").disabled=false;
@@ -840,6 +842,8 @@ try{
  if(c){initials=c[1];challengeLevel=c[2]}
 }catch(err){}
 if(!readHash()){$("challengeInitials").value=initials;loadWorkspace();markLetters();render()}
+
+  var guideCheck = window.TurtleGuideCheck?.install($("turtle"), final => final ? whole : steps.slice(0, step + 1).map(s => s.code).join("\n"));
 })();
 
 </script><script defer src="/turtlecourse/language.js?v=4-shared"></script>
