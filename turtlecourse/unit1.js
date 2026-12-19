@@ -8,7 +8,14 @@ var LESSONS=[
   {id:"1.1.4",name:"Stretched Slinky",short:"Stretched Slinky",kind:"Assignment",type:"assignment",subtitle:"Write the commands yourself and compare your output with the instructions.",editor:true},
   {id:"1.1.5",name:"Sequencing with Trace Tables",short:"Trace tables",kind:"Assignment · Trace table",type:"assignment",subtitle:"Read a program one instruction at a time and record the order.",editor:false},
   {id:"1.1.6",name:"Slinky Coil Challenge",short:"Slinky Coil Challenge",kind:"Project · Challenge",type:"project",subtitle:"Practice writing a longer sequence of circle and forward commands.",editor:true},
-  {id:"1.1.7",name:"Color & Background Color",short:"Color & background",kind:"Assignment",type:"assignment",subtitle:"Give the drawing a new background and use different pen colors.",editor:true}
+  {id:"1.1.7",name:"Color & Background Color",short:"Color & background",kind:"Assignment",type:"assignment",subtitle:"Give the drawing a new background and use different pen colors.",editor:true},
+  {"id":"1.2.1","name":"Programming Languages","short":"Programming Languages","kind":"Video","type":"video","subtitle":"Compare high- and low-level languages, and compiled and interpreted execution.","editor":false},
+  {"id":"1.2.2","name":"Programming Languages","short":"Programming Languages","kind":"Quiz","type":"quiz","subtitle":"Check your understanding of programming languages.","editor":false},
+  {"id":"1.2.3","name":"Programming Language Hierarchy","short":"Language Hierarchy","kind":"Interactive notes","type":"notes","subtitle":"Arrange programming languages by their level of abstraction.","editor":false},
+  {"id":"1.2.4","name":"Popularity of Programming Languages","short":"Language Popularity","kind":"Free response","type":"assignment","subtitle":"Use the live TIOBE Index to investigate Python's popularity.","editor":false},
+  {"id":"1.2.5","name":"A Timeline of Programming Languages","short":"Language Timeline","kind":"Article","type":"article","subtitle":"Explore how programming languages evolved.","editor":false},
+  {"id":"1.2.6","name":"A Timeline of Programming Languages: Response","short":"Timeline Response","kind":"Free response","type":"assignment","subtitle":"Find evidence in the timeline and answer six questions.","editor":false},
+  {"id":"1.2.7","name":"Create a Timeline of Programming Languages","short":"Create a Timeline","kind":"Demo","type":"demo","subtitle":"Build a timeline of five languages from your research.","editor":false}
 ];
 /* Activity types: icon + label shown in the lesson list and the title bar. */
 var TYPE_INFO={
@@ -18,6 +25,9 @@ var TYPE_INFO={
   assignment:{label:"Assignment",icon:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.8 3.5 16.5 7.2 8 15.7l-4.3.6.6-4.3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m11.2 5.1 3.7 3.7" stroke="currentColor" stroke-width="1.7"/></svg>'},
   project:{label:"Project",icon:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'}
 };
+TYPE_INFO.notes={label:"Interactive notes",icon:TYPE_INFO.example.icon};
+TYPE_INFO.article={label:"Article",icon:TYPE_INFO.example.icon};
+TYPE_INFO.demo={label:"Demo",icon:TYPE_INFO.project.icon};
 var SLINKY=[
   "circle(35)",
   "forward(20)",
@@ -48,6 +58,53 @@ var QUIZ=[
    yay:"Yep! Facing right, I start at the bottom and curve up. 🐢",
    feedback:["Run circle(50) in the Sandbox and watch me. When I'm done, is the circle above me or below me?","","I'm facing right, so my first step goes right, not up or down. Where does that put me on the circle?","I draw the outline of the circle, so I'm standing on its edge, never in the middle."]}
 ];
+var QUIZ_11=QUIZ,QUIZ_12=[
+  {
+    "q": "A low-level programming language:",
+    "options": [
+      "is friendlier to humans than a high-level language",
+      "requires less execution time than a high-level language",
+      "can be run on any platform"
+    ],
+    "correct": 1,
+    "yay": "Correct! Low-level languages work closer to machine instructions and can have less overhead. Actual speed also depends on the program and implementation.",
+    "feedback": [
+      "Think about which level is closer to the way people express instructions.",
+      "",
+      "Machine instructions depend on the processor they target. Think about the cost of translating higher-level instructions."
+    ]
+  },
+  {
+    "q": "True or False: Most of the widely used computer programs of today are high-level languages.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct": 0,
+    "yay": "Correct! Most widely used programs are written in high-level languages.",
+    "feedback": [
+      "",
+      "Think about which languages help developers write and maintain large programs."
+    ]
+  },
+  {
+    "q": "Which of the following is a difference between a compiled and an interpreted language?",
+    "options": [
+      "A compiled language is considered low-level while an interpreted language is considered high-level.",
+      "Programs written in a compiled language are run directly by the computer while programs that use an interpreted language need additional software to run.",
+      "Programs written in an interpreted language can be partially run before an error is found while a program written in a compiled language will not begin to run if any errors exist in the code."
+    ],
+    "correct": 1,
+    "yay": "Correct! In the introductory model, a compiler translates a program into executable machine code before execution; an interpreter is software that executes the program. Real implementations can combine both approaches.",
+    "feedback": [
+      "Level of abstraction and execution method are different concepts.",
+      "",
+      "A compiled program can still encounter an error while it is running. Look for the difference in how the program is executed."
+    ]
+  }
+];
+function activeId(){return LESSONS[currentIndex].id}
+function isQuiz(){return LESSONS[currentIndex].type==="quiz"}
 var KEY="dsteckler-turtlecourse-unit1-v1";
 /* One-time renumbering (Nov 2026): the 1.1.6 video was removed, so
    1.1.7 → 1.1.6 and 1.1.8 → 1.1.7. Moves progress, answers and saved editor code. */
@@ -105,6 +162,7 @@ function updateProgress(){
   el("progressText").textContent=total+" / "+LESSONS.length;
   el("progressFill").style.width=(total/LESSONS.length*100)+"%";
   el("progressTrack").setAttribute("aria-valuenow",total);
+  el("progressTrack").setAttribute("aria-valuemax",LESSONS.length);
 }
 function setStatus(text){saveState.textContent=text||"Answers are saved on this device"}
 function markDone(){state.done[LESSONS[currentIndex].id]=true;persist();updateProgress();renderMenu()}
@@ -118,7 +176,7 @@ function makeFeedback(good,title,details){
 function renderMenu(){
   menu.innerHTML=LESSONS.map(function(l,i){
     var active=i===currentIndex&&!finishView,complete=!!state.done[l.id];
-    return '<button type="button" class="lesson-nav'+(active?' active':'')+(complete?' done':'')+'" data-index="'+i+'" title="'+escapeHtml(l.id+' '+l.short+' · '+l.kind)+'" '+(active?'aria-current="step"':'')+'><span class="lesson-num type-'+l.type+'" aria-label="'+TYPE_INFO[l.type].label+'">'+TYPE_INFO[l.type].icon+'</span><span class="lesson-text"><span class="lesson-name">'+escapeHtml(l.short)+'</span><span class="lesson-type">'+escapeHtml(l.kind)+'</span></span><span class="lesson-tick" aria-label="'+(complete?'Completed':'Not complete')+'">'+(complete?'✓':'')+'</span></button>';
+    return (i===0?'<div class="lesson-group">1.1 · Intro to Python</div>':i===7?'<div class="lesson-group">1.2 · Programming with the Turtle</div>':"")+'<button type="button" class="lesson-nav'+(active?' active':'')+(complete?' done':'')+'" data-index="'+i+'" title="'+escapeHtml(l.id+' '+l.short+' · '+l.kind)+'" '+(active?'aria-current="step"':'')+'><span class="lesson-num type-'+l.type+'" aria-label="'+TYPE_INFO[l.type].label+'">'+TYPE_INFO[l.type].icon+'</span><span class="lesson-text"><span class="lesson-name">'+escapeHtml(l.id+" "+l.short)+'</span><span class="lesson-type">'+escapeHtml(l.kind)+'</span></span><span class="lesson-tick" aria-label="'+(complete?'Completed':'Not complete')+'">'+(complete?'✓':'')+'</span></button>';
   }).join("");
 }
 function field(key,title,hint,rows){
@@ -133,7 +191,8 @@ var VIDEO_CHAPTERS={
   "1.1.1":[[0,"Meet the turtle: forward()"],[48,"Starting spot (0, 0)"],[63,"The circle() command"],[88,"Building the Slinky"],[145,"Errors & missing parentheses"],[263,"Keyboard tips & finishing up"]]
 };
 var VIDEO_PROMPTS={
-  "1.1.1":["What is the turtle, and where does it start?","What does the number inside circle() or forward() change?","What happens when a command is typed incorrectly?"]
+  "1.1.1":["What is the turtle, and where does it start?","What does the number inside circle() or forward() change?","What happens when a command is typed incorrectly?"],
+  "1.2.1":["What makes a language high-level or low-level?","What does a compiler do?","How does an interpreted program run?"]
 };
 function videoContent(videoId,intro){
   var id=LESSONS[currentIndex].id,prompts=VIDEO_PROMPTS[id]||[];
@@ -205,26 +264,28 @@ function quizContent(){
   var looksLikeCode=function(o){return /^[a-z_]+\s*\(.*\)$|^[a-z_]+ \d+$/i.test(o.trim())};
   var fmtQ=function(t){return escapeHtml(t).replace(/([a-z_]+\(\))/g,"<code>$1</code>")};
   return '<div class="tq">'+
-    '<div class="tq-title"><div class="tq-title-head"><h2>Quiz</h2><span class="tq-completed" id="tqCompleted" aria-live="polite">0 of '+QUIZ.length+' completed</span></div>'+
+    '<div class="tq-title"><div class="tq-title-head"><h2>'+(activeId()==="1.2.2"?"Programming Languages Quiz":"Quiz")+'</h2><span class="tq-completed" id="tqCompleted" aria-live="polite">0 of '+QUIZ.length+' completed</span></div>'+
       '<p>Help the turtle finish its path! Pick an answer and press <b>Check</b>. Wrong? The turtle gives you a hint, never the answer.</p></div>'+
     '<div class="tq-trail" id="quizProgress" aria-hidden="true"><div class="tq-line"></div><div class="tq-ink" id="tqInk"></div>'+
       QUIZ.map(function(_,i){var x=QUIZ.length>1?i/(QUIZ.length-1)*100:0;return '<span class="tq-stop" data-dot="'+i+'" style="left:'+x+'%">'+HEX+'<b>'+(i+1)+'</b></span>'}).join("")+
       '<span class="tq-walker" id="tqWalker">'+TURTLE_TOP+'</span><span class="tq-flag">🏁</span></div>'+
   QUIZ.map(function(q,i){
     return '<section class="quiz-block" id="quizBlock'+i+'" aria-labelledby="quizQ'+i+'">'+
-      '<div class="qz-head"><span class="tq-hex">'+HEX+'<b>'+(i+1)+'</b></span><div><div class="quiz-title" id="quizQ'+i+'">'+fmtQ(q.q)+'</div><div class="quiz-count"><span class="quiz-tries" id="quizTries'+i+'"></span></div></div></div>'+
+      '<div class="qz-head"><span class="tq-hex">'+HEX+'<b>'+(i+1)+'</b></span><div><div class="quiz-title" id="quizQ'+i+'">'+fmtQ(q.q)+'</div><div class="quiz-count">'+(activeId()==="1.2.2"?"Question "+(i+1)+" of "+QUIZ.length+" · ":"")+'<span class="quiz-tries" id="quizTries'+i+'"></span></div></div></div>'+
       '<div class="radio-options" role="radiogroup" aria-labelledby="quizQ'+i+'">'+q.options.map(function(o,j){
         return '<label class="radio-option" data-opt="'+j+'"><input type="radio" name="quiz-'+i+'" data-answer="q'+i+'" value="'+j+'"><span class="tq-dot" aria-hidden="true"></span><span class="opt-text">'+(looksLikeCode(o)?'<code>'+escapeHtml(o)+'</code>':escapeHtml(o))+'</span><span class="opt-tag"></span></label>';
       }).join("")+'</div>'+
       '<div class="tq-say" id="quizSay'+i+'" hidden>'+TURTLE_TOP+'<div class="tq-bubble quiz-result" id="quizResult'+i+'" aria-live="polite"></div></div>'+
-      '<div class="tq-actions"><button type="button" class="btn qz-check" data-qcheck="'+i+'">Check</button></div></section>';
+      '<div class="tq-actions"><button type="button" class="btn qz-check" data-qcheck="'+i+'">Check</button>'+(activeId()==="1.2.2"&&i<QUIZ.length-1?'<button type="button" class="btn primary" data-qnext="'+i+'" hidden>Next question →</button>':"")+'</div></section>';
   }).join("")+'</div>';
 }
 function quizPaint(){
   var z=quizData(),d=answers();
+  if(activeId()==="1.2.2"&&!Number.isInteger(z.page)){var first=z.solved.indexOf(false);z.page=first<0?QUIZ.length-1:first}
   QUIZ.forEach(function(q,i){
     var block=el("quizBlock"+i);if(!block)return;
     block.classList.toggle("solved",z.solved[i]);
+    if(activeId()==="1.2.2"){block.hidden=i!==z.page;var next=block.querySelector("[data-qnext]");if(next)next.hidden=!z.solved[i]}
     var pick=d["q"+i]===undefined?null:Number(d["q"+i]);
     var showWrong=!z.solved[i]&&z.lastWrong[i]!==null&&pick===z.lastWrong[i];
     block.classList.toggle("has-wrong",!z.solved[i]&&z.lastWrong[i]!==null);
@@ -302,17 +363,18 @@ function checkQuestion(i,quiet){
 }
 function quizFinishIfDone(){
   var z=quizData(),d=answers();
-  if(!z.solved.every(Boolean)){state.checks["1.1.3"]=false;persist();refreshAction();return false}
-  if(state.checks["1.1.3"])return true;
+  if(!z.solved.every(Boolean)){state.checks[activeId()]=false;persist();refreshAction();return false}
+  if(state.checks[activeId()])return true;
   var firstRight=z.first.filter(function(x){return x===true}).length;
   d.best=Math.max(Number(d.best)||0,firstRight);
-  state.checks["1.1.3"]=true;persist();refreshAction();setHeadScore(true);
+  state.checks[activeId()]=true;persist();refreshAction();setHeadScore(true);
   makeFeedback(true,"All "+QUIZ.length+" correct! First-try score: "+firstRight+"/"+QUIZ.length+". Click Save & Next to continue.",[]);
   celebrate(firstRight===QUIZ.length?"Perfect score!":"All correct!");
   return true;
 }
 /* Footer button: check every answered question that isn't solved yet. */
 function quizCheck(){
+  if(activeId()==="1.2.2"){var qz=quizData();if(qz.solved[qz.page]&&qz.page<QUIZ.length-1){qz.page++;persist();quizPaint();refreshAction();body.scrollTop=0;return}checkQuestion(qz.page);return}
   var z=quizData(),d=answers(),open=QUIZ.map(function(_,i){return i}).filter(function(i){return !z.solved[i]});
   var ready=open.filter(function(i){return d["q"+i]!==undefined&&!quizWait[i]});
   if(!ready.length){
@@ -330,7 +392,7 @@ function quizRetake(){
   QUIZ.forEach(function(_,i){delete d["q"+i]});delete d.qz;
   clearInterval(quizCooldown);quizCooldown=null;action.disabled=false;
   Object.keys(quizWait).forEach(function(k){clearInterval(quizWait[k])});quizWait={};
-  state.checks["1.1.3"]=false;persist();
+  state.checks[activeId()]=false;persist();
   body.innerHTML=quizContent();quizPaint();
   el("activityFeedback").hidden=true;refreshAction();body.scrollTop=0;
   setStatus("New attempt · choose your answers");
@@ -401,8 +463,8 @@ function celebrate(message){
   setTimeout(function(){party.classList.add("out")},2600);
   setTimeout(function(){layer.remove();party.remove()},3600);
 }
-body.addEventListener("click",function(e){if(e.target.closest("#quizRetake"))quizRetake();var qc=e.target.closest("[data-qcheck]");if(qc)checkQuestion(Number(qc.dataset.qcheck))});
-body.addEventListener("change",function(e){if(LESSONS[currentIndex].id==="1.1.3"&&e.target.name&&e.target.name.indexOf("quiz-")===0)setTimeout(quizPaint,0)});
+body.addEventListener("click",function(e){if(e.target.closest("#quizRetake"))quizRetake();var qc=e.target.closest("[data-qcheck]");if(qc&&isQuiz())checkQuestion(Number(qc.dataset.qcheck));var qn=e.target.closest("[data-qnext]");if(qn&&activeId()==="1.2.2"){var z=quizData(),i=Number(qn.dataset.qnext);if(z.solved[i]&&i<QUIZ.length-1){z.page=i+1;persist();quizPaint();refreshAction();body.scrollTop=0}}});
+body.addEventListener("change",function(e){if(isQuiz()&&e.target.name&&e.target.name.indexOf("quiz-")===0)setTimeout(quizPaint,0)});
 el("headRetake").addEventListener("click",quizRetake);
 // Both the small reference and the overlay use the exact same example commands.
 var EXAMPLE_PROGRAMS={
@@ -480,6 +542,96 @@ function colorsContent(){
   '<div class="mini-note">The second <code>color()</code> should come before the second <code>circle(50)</code>. Keep the two circles and their forward movements in your program.</div>'+
   '<div class="resource-links"><a href="/hex/" target="_blank" rel="noopener">Hex color picker ↗</a><a href="/turtle/" target="_blank" rel="noopener">Command reference ↗</a></div>';
 }
+
+/* Section 1.2 · student activities, using the shared course state. */
+var HIERARCHY=["Python","C++","Assembly","Machine Code"];
+var HIERARCHY_BANK=["Assembly","Machine Code","Python","C++"];
+var hierarchySelection="";
+var POP_QUESTIONS=[
+  ["pop1","According to the data in the table, which language is currently in the top position?","Use the current ranking, not a screenshot."],
+  ["pop2","Scroll down to the TIOBE Programming Community Index graph. In the bottom key, hover over Python. What does this graph tell us about the popularity of the Python programming language over the last 20 years?","On a touch screen, tap Python in the legend or examine its line."],
+  ["pop3","How many years did Python earn the Language of the Year designation?","Open Python’s page from the ranking table and count the listed years."],
+  ["pop4","Considering all this information, do you feel that Python is a programming language worth learning? Explain why using information you explored in this activity.","Support your opinion with evidence from the ranking or graph."]
+];
+var HISTORY_QUESTIONS=[
+  ["hist1","Who was the first person to create a machine algorithm (aka computer program)? In what year?"],
+  ["hist2","Who created what is known as the first programming language for computers? What was the program called?"],
+  ["hist3","What did the creation of Assembly Language do?"],
+  ["hist4","What is the oldest programming language that is said to still be in use today? When was it created?"],
+  ["hist5","When was Python invented? Name one company that uses this language."],
+  ["hist6","Name one programming language developed in the 21st Century and the year it was invented."]
+];
+function hierarchyContent(){
+  return '<h2>Build the programming language hierarchy</h2><p>Arrange the four languages from the highest level (closest to human-readable instructions) to the lowest level (closest to the processor). Drag a language into a level, or select a language and then click a level.</p>'+
+  '<div class="language-hierarchy"><div class="language-bank" role="group" aria-label="Programming languages"><h3>Languages</h3>'+HIERARCHY_BANK.map(function(n){return '<button class="lang-chip" type="button" draggable="true" aria-pressed="false" data-lang="'+escapeHtml(n)+'">'+escapeHtml(n)+'</button>'}).join("")+'<button type="button" class="btn" id="hierarchyReset">Reset</button></div>'+
+  '<div class="hierarchy-pyramid"><div class="hierarchy-label">High-level · closer to people</div>'+HIERARCHY.map(function(_,i){return '<button type="button" class="hierarchy-slot" data-level="'+i+'" aria-label="Level '+(i+1)+'" style="--level-width:'+(51+i*16.3)+'%"><span class="level-number">'+(i+1)+'</span><span class="level-name">Place a language here</span><span class="level-result"></span></button>'}).join("")+'<div class="hierarchy-label">Low-level · closer to hardware</div></div></div><p id="hierarchyStatus" role="status" class="mini-note">Place one language in each level, then check your work.</p>';
+}
+function paintHierarchy(checked){
+  var d=answers();
+  body.querySelectorAll("[data-lang]").forEach(function(btn){var n=btn.dataset.lang;btn.setAttribute("aria-pressed",String(n===hierarchySelection));btn.classList.toggle("selected",n===hierarchySelection);btn.classList.toggle("placed",HIERARCHY.some(function(_,i){return d["level"+i]===n}));});
+  body.querySelectorAll("[data-level]").forEach(function(btn){var i=Number(btn.dataset.level),val=d["level"+i]||"";btn.querySelector(".level-name").textContent=val||"Place a language here";btn.setAttribute("aria-label","Level "+(i+1)+": "+(val||"empty"));btn.classList.toggle("filled",!!val);btn.classList.toggle("right",!!checked&&val===HIERARCHY[i]);btn.classList.toggle("wrong",!!checked&&!!val&&val!==HIERARCHY[i]);btn.querySelector(".level-result").textContent=checked&&val===HIERARCHY[i]?"✓":"";});
+}
+function placeLanguage(name,i){
+  if(HIERARCHY.indexOf(name)<0||i<0||i>3)return;
+  var d=answers(),old=HIERARCHY.findIndex(function(_,j){return d["level"+j]===name}),replaced=d["level"+i]||"";
+  if(old>=0&&old!==i)d["level"+old]=replaced;d["level"+i]=name;
+  hierarchySelection="";state.checks["1.2.3"]=false;persist();refreshAction();paintHierarchy(false);
+  el("hierarchyStatus").textContent=name+" placed in level "+(i+1)+".";
+}
+function hierarchyCheck(){
+  var d=answers(),count=HIERARCHY.filter(function(n,i){return d["level"+i]===n}).length;
+  paintHierarchy(true);state.checks["1.2.3"]=count===4;persist();refreshAction();
+  if(count===4){makeFeedback(true,"All four languages are in the correct levels. Save and continue.",[]);celebrate("Hierarchy complete!")}
+  else makeFeedback(false,count+" of 4 levels correct.",["Review how close each language is to the computer's machine instructions."]);
+}
+body.addEventListener("click",function(e){
+  if(LESSONS[currentIndex].id!=="1.2.3")return;
+  var token=e.target.closest("[data-lang]"),slot=e.target.closest("[data-level]");
+  if(token){hierarchySelection=token.dataset.lang;paintHierarchy(false);el("hierarchyStatus").textContent="Selected "+hierarchySelection+". Choose a level.";return}
+  if(slot){if(hierarchySelection)placeLanguage(hierarchySelection,Number(slot.dataset.level));else if(answers()["level"+slot.dataset.level]){hierarchySelection=answers()["level"+slot.dataset.level];paintHierarchy(false);el("hierarchyStatus").textContent="Selected "+hierarchySelection+". Choose another level."}else el("hierarchyStatus").textContent="Select a programming language first.";return}
+  if(e.target.closest("#hierarchyReset")){HIERARCHY.forEach(function(_,i){delete answers()["level"+i]});hierarchySelection="";state.checks["1.2.3"]=false;persist();refreshAction();paintHierarchy(false);el("activityFeedback").hidden=true;el("hierarchyStatus").textContent="Place one language in each level."}
+});
+body.addEventListener("dragstart",function(e){var token=e.target.closest("[data-lang]");if(token&&e.dataTransfer){e.dataTransfer.setData("text/plain",token.dataset.lang);e.dataTransfer.effectAllowed="move"}});
+body.addEventListener("dragover",function(e){if(e.target.closest("[data-level]")){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move"}});
+body.addEventListener("drop",function(e){var slot=e.target.closest("[data-level]");if(slot&&e.dataTransfer&&LESSONS[currentIndex].id==="1.2.3"){e.preventDefault();placeLanguage(e.dataTransfer.getData("text/plain"),Number(slot.dataset.level))}});
+function researchContent(title,intro,questions,links){
+  return '<h2>'+escapeHtml(title)+'</h2><p>'+intro+'</p><div class="resource-links section12-links">'+links+'</div><div class="research-questions">'+questions.map(function(q,i){return '<section class="research-question"><span class="research-number">Question '+(i+1)+' of '+questions.length+'</span>'+field(q[0],escapeHtml(q[1]),q[2]?escapeHtml(q[2]):"",3)+'</section>'}).join("")+'</div>';
+}
+function popularityContent(){
+  return researchContent("Popularity of Programming Languages","Use the live TIOBE Index to investigate current programming language popularity. Record your findings below.",POP_QUESTIONS,'<a href="https://www.tiobe.com/tiobe-index/" target="_blank" rel="noopener noreferrer">Open the live TIOBE Index ↗</a><a href="/TIOBE.html" target="_blank" rel="noopener">Explore the ranking explained ↗</a>');
+}
+function timelineArticleContent(){
+  return '<h2>A Timeline of Programming Languages</h2><p>Explore the interactive story of programming languages. Notice who developed each language, when it appeared, and what problem it was designed to solve.</p><div class="reading-card"><h3>Programming language history</h3><p>From Ada Lovelace’s early algorithm to modern programming languages, explore the milestones and their interactive examples.</p><div class="resource-links"><a href="/timeline/" target="_blank" rel="noopener">Read the timeline article ↗</a></div></div><div class="mini-note">As you read, look for early machine algorithms, Plankalkül, Assembly, Fortran, Python, and languages developed after 2000. For the company example, use the <a href="https://www.python.org/success-stories/" target="_blank" rel="noopener noreferrer">Python success stories ↗</a>. For the continued use of early scientific languages, see <a href="https://www.ibm.com/history/fortran" target="_blank" rel="noopener noreferrer">IBM’s Fortran history ↗</a>. Return here when you finish reading.</div>'+field("readingNote","What surprised you about how languages changed over time? (Optional)","One observation from the article.",2);
+}
+function historyResponseContent(){
+  return researchContent("A Timeline of Programming Languages: Response","Answer the six questions using the programming language timeline and its related resources.",HISTORY_QUESTIONS,'<a href="/timeline/" target="_blank" rel="noopener">Reopen the timeline ↗</a><a href="https://www.python.org/success-stories/" target="_blank" rel="noopener noreferrer">Python success stories ↗</a><a href="https://www.ibm.com/history/fortran" target="_blank" rel="noopener noreferrer">IBM’s Fortran history ↗</a>');
+}
+function researchCheck(questions){
+  var d=answers(),missing=questions.map(function(q,i){return String(d[q[0]]||"").trim()?null:i+1}).filter(Boolean);
+  if(missing.length){makeFeedback(false,"Complete every response before continuing.",missing.map(function(i){return "Question "+i+" is blank."}));return}
+  completeAndNext();
+}
+function timelineBuilderContent(){
+  return '<h2>Create a Timeline of Programming Languages</h2><p>Use the article to enter five different languages and the years they were invented, from earliest to latest. Your timeline updates as you type.</p><div class="resource-links section12-links"><a href="/timeline/" target="_blank" rel="noopener">Use the timeline article ↗</a></div><div class="timeline-builder"><div class="timeline-inputs"><h3>Your five languages</h3>'+Array.from({length:5},function(_,i){return '<div class="timeline-input-row"><span class="timeline-index">'+(i+1)+'</span><label>Language<input type="text" maxlength="45" data-answer="lang'+i+'" aria-label="Language '+(i+1)+'" autocomplete="off"></label><label>Year<input type="text" inputmode="numeric" maxlength="4" data-answer="year'+i+'" aria-label="Year '+(i+1)+'" autocomplete="off"></label></div>'}).join("")+'</div><div class="timeline-output"><h3>Programming languages timeline</h3><div id="timelinePreview" class="timeline-preview" role="img" aria-label="Timeline preview"></div><p class="timeline-note">Earliest to latest · spacing not to scale</p><p id="timelineCount" role="status" class="timeline-status"></p></div></div><div class="mini-note">This is an input-and-output activity. The program draws the timeline using your entries. You do not need to write Python code yet.</div>';
+}
+function timelineEntries(){
+  var d=answers();return Array.from({length:5},function(_,i){return {name:String(d["lang"+i]||"").trim(),year:String(d["year"+i]||"").trim()}})
+}
+function timelineYearValid(y){return /^\d{4}$/.test(y)&&Number(y)>=1800&&Number(y)<=new Date().getFullYear()}
+function paintTimeline(){
+  var entries=timelineEntries(),n=entries.filter(function(x){return x.name&&timelineYearValid(x.year)}).length,p=el("timelinePreview");if(!p)return;
+  p.innerHTML=entries.map(function(x,i){var valid=x.name&&timelineYearValid(x.year);return '<div class="timeline-event '+(valid?"populated":"empty")+'" style="--event-color:'+["#c14b3d","#a36a0b","#25845a","#2263a8","#8052a8"][i]+'"><div class="timeline-event-label"><b>'+escapeHtml(valid?x.year:"—")+'</b><span>'+escapeHtml(valid?x.name:"Language "+(i+1))+'</span></div><span class="timeline-pin"></span></div>'}).join("");
+  p.setAttribute("aria-label",entries.map(function(x,i){return (i+1)+": "+(x.name||"empty")+", "+(x.year||"no year")}).join("; "));
+  el("timelineCount").textContent=n+" of 5 entries filled";
+}
+function timelineCheck(){
+  var entries=timelineEntries(),errs=[],seen=new Set();
+  entries.forEach(function(e,i){if(!e.name)errs.push("Entry "+(i+1)+": enter a language.");else if(seen.has(e.name.toLowerCase()))errs.push("Entry "+(i+1)+": use a different language.");else seen.add(e.name.toLowerCase());if(!timelineYearValid(e.year))errs.push("Entry "+(i+1)+": enter a valid four-digit year.");if(i>0&&timelineYearValid(e.year)&&timelineYearValid(entries[i-1].year)&&Number(e.year)<Number(entries[i-1].year))errs.push("Entries "+i+" and "+(i+1)+": put the earlier year first.");});
+  state.checks["1.2.7"]=errs.length===0;persist();refreshAction();
+  if(errs.length)makeFeedback(false,"Check your timeline.",errs);
+  else{makeFeedback(true,"Your five distinct languages are in chronological order. Verify the dates with the article, then save.",[]);celebrate("Timeline created!")}
+}
+
 function contentFor(id){
   switch(id){
     case "1.1.1":return videoContent("rOL_hje-rio","Intro to Python with the Turtle");
@@ -489,6 +641,13 @@ function contentFor(id){
     case "1.1.5":return traceContent();
     case "1.1.6":return coilContent();
     case "1.1.7":return colorsContent();
+    case "1.2.1":return videoContent("Mqjp92qp1yU","Programming Languages");
+    case "1.2.2":return quizContent();
+    case "1.2.3":return hierarchyContent();
+    case "1.2.4":return popularityContent();
+    case "1.2.5":return timelineArticleContent();
+    case "1.2.6":return historyResponseContent();
+    case "1.2.7":return timelineBuilderContent();
     default:return "";
   }
 }
@@ -663,9 +822,9 @@ function setupVideo(){
   withYT(function(){
     if(!document.body.contains(frameEl))return;
     try{ytPlayer=new YT.Player(frameEl,{events:{
-      onReady:function(){clearTimeout(vpFallbackTimer);setTimeout(paintVolume,50);videoStatus("");vpDur=Math.floor(ytPlayer.getDuration()||0);paintVideo()},
-      onStateChange:function(){vpLastT=playerOk()?ytPlayer.getCurrentTime():null;videoTick()},
-      onError:function(){videoFallback("error")}
+      onReady:function(){if(!document.body.contains(frameEl)||!el("ytPlayer"))return;clearTimeout(vpFallbackTimer);setTimeout(paintVolume,50);videoStatus("");vpDur=Math.floor(ytPlayer.getDuration()||0);paintVideo()},
+      onStateChange:function(){if(!document.body.contains(frameEl)||!el("ytPlayer"))return;vpLastT=playerOk()?ytPlayer.getCurrentTime():null;videoTick()},
+      onError:function(){if(document.body.contains(frameEl)&&el("ytPlayer"))videoFallback("error")}
     }})}catch(e){ytPlayer=null}
   });
   if(ytApiState==="failed")videoFallback("blocked");
@@ -796,13 +955,18 @@ function refreshAction(){
   var l=LESSONS[currentIndex],checked=!!state.checks[l.id];
   if(l.type==="video"){var ok=videoUnlocked();action.textContent=ok?"Mark watched & Next →":"Watch the video to continue";action.classList.toggle("locked",!ok);return}
   action.classList.remove("locked");
-  if(["1.1.4","1.1.6","1.1.7"].indexOf(l.id)!==-1||l.id==="1.1.5"||l.id==="1.1.3"){
-    action.textContent=checked?"Save & Next →":("Check "+(l.id==="1.1.3"?"answers":"my work"));
+  if(l.type==="quiz"||["1.1.4","1.1.5","1.1.6","1.1.7","1.2.3","1.2.7"].indexOf(l.id)!==-1){
+    var pageDone=l.id==="1.2.2"&&!checked&&quizData().solved[quizData().page];
+    action.textContent=checked?"Save & Next →":(pageDone?"Next question →":(l.type==="quiz"?"Check answers":l.id==="1.2.7"?"Check timeline":"Check my work"));
   }else action.textContent="Save & Next →";
 }
 function render(){
   finishView=false;
-  var l=LESSONS[currentIndex];
+  document.querySelectorAll(".confetti,.party-pop").forEach(function(n){n.remove()});
+  clearInterval(vpTimer);clearTimeout(vpFallbackTimer);if(ytPlayer&&typeof ytPlayer.destroy==="function")try{ytPlayer.destroy()}catch(e){}ytPlayer=null;cpOpen=null;
+  Object.keys(quizWait).forEach(function(k){clearInterval(quizWait[k])});quizWait={};action.disabled=false;
+  var l=LESSONS[currentIndex];QUIZ=l.id==="1.2.2"?QUIZ_12:QUIZ_11;hierarchySelection="";
+  document.querySelector(".sidebar .kicker").textContent="Unit 1 · Lesson "+l.id.slice(0,3);
   el("breadcrumb").textContent="Unit 1 · Turtle's World · Activity "+(currentIndex+1)+" of "+LESSONS.length;
   el("lessonTitle").textContent=l.id+" "+l.name;
   el("lessonSubtitle").textContent=l.subtitle;
@@ -814,6 +978,8 @@ function render(){
   body.scrollTop=0;
   if(window.TurtleCourseExamples)window.TurtleCourseExamples.render(body);
   restoreDraft();
+  if(l.id==="1.2.3")paintHierarchy(!!state.checks[l.id]);
+  if(l.id==="1.2.7")paintTimeline();
   workspace.classList.toggle("video-mode",l.type==="video");
   if(l.type==="video")setupVideo();
   previous.disabled=currentIndex===0;
@@ -832,11 +998,12 @@ function render(){
     frame.removeAttribute("src");
   }
   renderMenu();refreshAction();updateProgress();
+  var activeNav=menu.querySelector(".lesson-nav.active");if(activeNav){var r=activeNav.getBoundingClientRect(),m=menu.getBoundingClientRect();if(r.left<m.left||r.right>m.right)menu.scrollLeft+=r.left-m.left-(m.width-r.width)/2;if(r.top<m.top||r.bottom>m.bottom)menu.scrollTop+=r.top-m.top-(m.height-r.height)/2;}
   setStatus(state.done[l.id]?"Previously completed · progress saved":"Answers save automatically on this device");
   el("headScore").hidden=true;el("headRetake").hidden=true;
-  if(l.id==="1.1.3")quizPaint();
-  if(state.checks[l.id]&&l.id!=="1.1.3"&&l.type!=="video") {
-    var message=l.id==="1.1.5"?"All six rows correct.":"Your program passed its last check.";
+  if(l.type==="quiz")quizPaint();
+  if(state.checks[l.id]&&l.type!=="quiz"&&l.type!=="video") {
+    var message=l.id==="1.1.5"?"All six rows correct.":l.id==="1.2.3"?"All four hierarchy levels correct.":l.id==="1.2.7"?"Timeline passed its last check.":"Your program passed its last check.";
     makeFeedback(true,message,[]);
   }
   history.replaceState(null,"","#"+l.id);
@@ -849,7 +1016,7 @@ function setFocusEditor(on){
 function completeAndNext(){
   markDone();
   setStatus("Saved · activity "+(currentIndex+1)+" completed");
-  if(currentIndex<LESSONS.length-1){gotoIndex(currentIndex+1)}else showFinish();
+  if(currentIndex<LESSONS.length-1){gotoIndex(currentIndex+1)}else if(doneCount()===LESSONS.length)showFinish();else{var remaining=LESSONS.findIndex(function(l){return !state.done[l.id]});gotoIndex(remaining);setStatus("Continue with your remaining activities")}
 }
 function showFinish(){
   finishView=true;el("headScore").hidden=true;el("headRetake").hidden=true;renderMenu();workspace.classList.add("no-editor");workspace.classList.remove("video-mode");editorCard.hidden=true;frame.removeAttribute("src");
@@ -858,7 +1025,7 @@ function showFinish(){
   el("lessonSubtitle").textContent="You have worked through all "+LESSONS.length+" activities in Turtle's World.";
   el("lessonBadge").textContent=LESSONS.length+" of "+LESSONS.length;
   el("activityCounter").textContent="Finished";el("activityFeedback").hidden=true;
-  body.innerHTML='<div class="unit-done"><h3>You have finished Unit 1.</h3><p>You have run programs, tested changes, written drawing commands, read trace tables, and used color.</p></div><div class="resource-links"><a href="/turtle/" target="_blank" rel="noopener">Keep experimenting in Turtle ↗</a><a href="/tracetable/" target="_blank" rel="noopener">Review trace tables ↗</a></div><p>Your completion record stays in this browser.</p>';
+  body.innerHTML='<div class="unit-done"><h3>You have finished Unit 1.</h3><p>You have run programs, tested changes, created Turtle drawings, and explored programming language history and execution.</p></div><div class="resource-links"><a href="/turtle/" target="_blank" rel="noopener">Keep experimenting in Turtle ↗</a><a href="/tracetable/" target="_blank" rel="noopener">Review trace tables ↗</a></div><p>Your completion record stays in this browser.</p>';
   previous.disabled=false;action.textContent="Review Unit 1 ↺";
   history.replaceState(null,"","#complete");
   updateProgress();setStatus("All "+LESSONS.length+" activities completed on this device");
@@ -947,7 +1114,12 @@ function handleAction(){
     if(!/^\s*(5|five)\s*$/i.test(String(d.count))){makeFeedback(false,"Take another look at Part 1.",["Count the circles in the original Slinky program."]);return}
     completeAndNext();return;
   }
-  if(id==="1.1.3"){if(state.checks[id])completeAndNext();else quizCheck();return}
+  if(l.type==="quiz"){if(state.checks[id])completeAndNext();else quizCheck();return}
+  if(id==="1.2.3"){if(state.checks[id])completeAndNext();else hierarchyCheck();return}
+  if(id==="1.2.4"){researchCheck(POP_QUESTIONS);return}
+  if(id==="1.2.5"){completeAndNext();return}
+  if(id==="1.2.6"){researchCheck(HISTORY_QUESTIONS);return}
+  if(id==="1.2.7"){if(state.checks[id])completeAndNext();else timelineCheck();return}
   if(id==="1.1.5"){if(state.checks[id])completeAndNext();else traceCheck();return}
   if(["1.1.4","1.1.6","1.1.7"].indexOf(id)>-1){if(state.checks[id])completeAndNext();else requestCodeCheck();return}
 }
@@ -956,14 +1128,16 @@ body.addEventListener("input",function(event){
   var target=event.target;if(!target.dataset.answer)return;
   if(target.type==="radio" && !target.checked)return;
   var id=LESSONS[currentIndex].id;answers()[target.dataset.answer]=target.value;
-  if(id==="1.1.3"||id==="1.1.5")state.checks[id]=false;
+  if(isQuiz()||id==="1.1.5"||id==="1.2.7")state.checks[id]=false;
+  if(id==="1.2.7"){paintTimeline();el("activityFeedback").hidden=true;}
   persist();refreshAction();setStatus("Draft saved on this device");
 });
 body.addEventListener("change",function(event){
   var target=event.target;if(!target.dataset.answer)return;
   answers()[target.dataset.answer]=target.value;
   var id=LESSONS[currentIndex].id;
-  if(id==="1.1.3"||id==="1.1.5")state.checks[id]=false;
+  if(isQuiz()||id==="1.1.5"||id==="1.2.7")state.checks[id]=false;
+  if(id==="1.2.7"){paintTimeline();el("activityFeedback").hidden=true;}
   persist();refreshAction();setStatus("Draft saved on this device");
 });
 if(expandEditorBtn)expandEditorBtn.addEventListener("click",function(){setFocusEditor(true);el("showInstructionsBtn").focus()});
