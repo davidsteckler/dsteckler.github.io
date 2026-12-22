@@ -84,7 +84,7 @@ nav a.active,nav a:hover{background:rgba(36,33,29,.06);color:var(--ink)}
 .lesson-path a.current{background:var(--teal-soft);color:var(--teal)}
 
 /* main */
-main{padding:22px 0 70px}
+main{padding:14px 0 70px}
 .hero{text-align:center;margin-bottom:10px}
 .hero h1{
   margin:0;
@@ -92,50 +92,51 @@ main{padding:22px 0 70px}
   letter-spacing:-.045em;
 }
 .hero p{margin:6px 0 0;color:var(--soft);font-size:.93rem}
+main > .bulb-modes{margin:10px auto 12px}
+main > .base-links{margin-bottom:12px}
 
 .playground{
-  width:min(calc(100% - 20px),1280px);
+  width:min(calc(100% - 24px),1600px);
   margin:0 auto;
-  padding:12px 0 24px;
+  padding:8px 0 16px;
   border-top:1px solid var(--line);
   border-bottom:1px solid var(--line);
 }
 
 #bulbs{
+  --columns:8;
+  --bulb-size:clamp(112px,min(10vw,23svh),192px);
   display:grid;
-  grid-template-columns:repeat(8,112px);
+  grid-template-columns:repeat(var(--columns),minmax(0,1fr));
   gap:6px;
   align-items:start;
-  justify-content:center;
-  max-width:100%;
-  min-height:188px;
+  width:min(100%,calc(var(--columns) * (var(--bulb-size) + 6px) - 6px));
   margin:0 auto;
 }
+#bulbs[data-bit-count="4"]{--columns:4}
+#bulbs[data-bit-count="6"]{--columns:6}
 .bit{
   display:flex;
   flex-direction:column;
   align-items:center;
   min-width:0;
-  height:188px;
 }
+.playground #bulbs .bit{height:auto}
 .bit-label{
-  margin-bottom:10px;
   color:#5e5850;
-  font-size:1rem;
   font-weight:600;
 }
+#bulbs .bit-label{margin-bottom:4px;font-size:clamp(.85rem,1.3vw,1.45rem)}
 .bit-button{
-  width:112px;
-  height:156px;
-  flex:0 0 156px;
   padding:0;
   border:0;
   background:transparent;
   cursor:pointer;
   transition:transform .12s ease;
 }
+#bulbs .bit-button{width:100%;aspect-ratio:5 / 7}
 .bit-button:hover{transform:translateY(-2px)}
-.bit-button:focus-visible{outline:3px solid rgba(45,105,114,.22);outline-offset:4px;border-radius:18px}
+.bit-button:focus-visible{outline:3px solid rgba(45,105,114,.22);outline-offset:1px;border-radius:18px}
 .bulb-svg{width:100%;height:100%;display:block}
 .glass{
   fill:rgba(255,255,255,.18);
@@ -163,47 +164,40 @@ main{padding:22px 0 70px}
   letter-spacing:-.06em;
   color:#aaa298;
 }
-#bulbs.bits-view .bit-button{
-  width:112px;
-  height:156px;
-  flex-basis:156px;
-}
 #bulbs.bits-view .bulb-svg{display:none}
 #bulbs.bits-view .raw-bit{display:flex}
 #bulbs.bits-view .bit-button.on .raw-bit{color:#2e2a26}
 
 /* decimal */
 .number-control{
-  margin:0 auto 10px;
-  display:flex;
-  flex-direction:column;
+  margin:2px auto 0;
+  display:grid;
+  grid-template-areas:"decrease label increase" "decrease value increase" "target target target";
+  grid-template-columns:minmax(44px,1fr) minmax(100px,max-content) minmax(44px,1fr);
+  justify-items:center;
   align-items:center;
 }
-.number-control::before{
-  content:"";
-  width:1px;
-  height:18px;
-  margin-bottom:4px;
-  background:linear-gradient(to bottom,rgba(36,33,29,.06),rgba(36,33,29,.20));
-}
+#numberDown{grid-area:decrease;justify-self:end}
+#numberUp{grid-area:increase;justify-self:start}
 .arrow{
-  border:0;background:transparent;color:#a39b91;
-  width:44px;height:28px;padding:0;cursor:pointer;
+  border:0;background:transparent;color:var(--mid);
+  width:44px;height:44px;padding:0;cursor:pointer;
   font-size:1.65rem;line-height:1;
 }
 .arrow:hover{color:var(--teal)}
 .arrow:disabled{opacity:.25;cursor:default}
 .decimal-label{
-  margin-top:1px;color:#aaa197;
-  font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  grid-area:label;color:var(--mid);
+  font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
 }
 #numberDisplay{
-  margin:-2px 0 0;
-  font:500 4.2rem/.95 'Fraunces',serif;
+  grid-area:value;
+  font:500 clamp(3rem,6vw,4.2rem)/.98 'Fraunces',serif;
   letter-spacing:-.05em;
 }
 .target{
-  min-height:26px;margin:7px 0 0;padding:0 8px;text-align:center;
+  grid-area:target;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;
+  margin:6px 0 0;padding:0 8px;text-align:center;
   color:var(--teal);font-size:clamp(1.1rem,2.5vw,1.4rem);font-weight:600;
 }
 .target strong{font-size:1.25em;font-variant-numeric:tabular-nums}
@@ -211,7 +205,7 @@ main{padding:22px 0 70px}
 /* controls */
 .toolbar{
   width:min(100%,760px);
-  margin:34px auto 0;
+  margin:8px auto 0;
   display:grid;
   grid-template-columns:repeat(3,1fr);
   align-items:start;
@@ -221,9 +215,9 @@ main{padding:22px 0 70px}
   display:flex;
   flex-direction:column;
   align-items:center;
-  gap:8px;
+  gap:5px;
   justify-self:center;
-  min-width:90px;min-height:48px;
+  min-width:90px;min-height:44px;
   padding:4px 8px;border:0;border-radius:8px;background:transparent;cursor:pointer;
 }
 .control:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
@@ -262,7 +256,7 @@ main{padding:22px 0 70px}
   align-items:center;
   flex-wrap:wrap;
   gap:10px;
-  margin-top:18px;
+  margin-top:8px;
 }
 .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:0}
 .actions button{
@@ -277,10 +271,10 @@ main{padding:22px 0 70px}
 }
 
 .game-message{
-  min-height:22px;margin:8px auto 0;text-align:center;
-  color:var(--teal);font-size:.76rem;font-weight:600;
+  border-radius:999px;background:var(--teal-soft);padding:4px 10px;
+  color:var(--teal);font-size:.88rem;font-weight:700;
 }
-
+.game-message:empty{display:none}
 
 /* visual explanation */
 .explainer{
@@ -319,8 +313,8 @@ main{padding:22px 0 70px}
 .modal h2{margin:0;font:600 1.5rem 'Fraunces',serif}
 .close{border:0;background:transparent;color:var(--soft);font-size:1.4rem;cursor:pointer}
 .modal ol{margin:16px 0 0;padding-left:1.25rem;color:var(--mid);font-size:.9rem;line-height:1.6}
-.target-dialog{max-width:calc(100% - 32px);color:var(--ink)}
-.target-dialog::backdrop{background:rgba(28,26,23,.30)}
+.target-dialog,.win-dialog{max-width:calc(100% - 32px);color:var(--ink)}
+.target-dialog::backdrop,.win-dialog::backdrop{background:rgba(28,26,23,.44)}
 .target-dialog h2{margin:0;font:600 1.5rem 'Fraunces',serif}
 .target-form{display:grid;gap:10px;margin-top:16px;color:var(--mid)}
 .target-form input{
@@ -329,6 +323,28 @@ main{padding:22px 0 70px}
 }
 .target-form-actions{display:flex;justify-content:flex-end;gap:8px}
 .target-form button[type="submit"]{background:var(--teal);color:white}
+.win-dialog{width:440px;padding:24px;text-align:center}
+.win-banner{position:relative;padding:24px 12px 18px;border-radius:12px;background:#faf0cc}
+.win-banner h2{margin:0;color:var(--teal);font:600 clamp(2.1rem,8vw,3.3rem)/1.1 'Fraunces',serif}
+.win-answer{margin:16px 0;color:var(--mid);font-size:1rem}
+.win-answer code{color:var(--ink);font:600 1.1rem 'JetBrains Mono',monospace}
+.win-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.win-actions button{
+  border:1px solid var(--line2);border-radius:8px;background:var(--paper);color:var(--teal);
+  min-height:44px;padding:8px 15px;font-weight:600;cursor:pointer;
+}
+.win-actions #tryAgain{background:var(--teal);color:white}
+.win-confetti{
+  position:absolute;top:var(--y);left:var(--x);width:7px;height:11px;border-radius:2px;
+  background:var(--color);transform:rotate(var(--turn));pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference){
+  .win-dialog[open] .win-confetti{animation:celebrate .7s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes celebrate{
+    from{top:45%;left:50%;opacity:0;transform:scale(.35)}
+    20%{opacity:1}
+  }
+}
 
 footer{
   width:min(calc(100% - 32px),var(--max));margin:54px auto 28px;padding-top:18px;border-top:1px solid var(--line);
@@ -336,29 +352,15 @@ footer{
 }
 
 @media(max-width:900px){
-  #bulbs{grid-template-columns:repeat(4,minmax(70px,1fr));max-width:620px;row-gap:24px}
+  #bulbs[data-bit-count]{--columns:4;--bulb-size:clamp(90px,17vw,130px);row-gap:8px}
+  #bulbs[data-bit-count="6"]{--columns:3}
 }
 @media(max-width:680px){
   nav{display:none;position:absolute;top:64px;left:12px;right:12px;flex-direction:column;align-items:stretch;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
   nav.open{display:flex}
   .menu{display:block}
   .hero h1{font-size:2.6rem}
-  #bulbs{
-    grid-template-columns:repeat(4,84px);
-    gap:8px;
-    min-height:290px;
-    row-gap:18px;
-  }
-  .bit{height:134px}
-  .bit-button,
-  #bulbs.bits-view .bit-button{
-    width:84px;
-    height:110px;
-    flex-basis:110px;
-  }
-  .bit-label{font-size:.82rem}
   .raw-bit{font-size:4rem}
-  .bit-label{font-size:.75rem}
   .toolbar{
     width:100%;
     grid-template-columns:repeat(3,1fr);
@@ -424,11 +426,14 @@ footer{
     <div id="bulbs"></div>
 
     <div class="number-control">
-      <button class="arrow" id="numberUp" aria-label="Increase number">△</button>
+      <button class="arrow" id="numberDown" aria-label="Decrease number">▽</button>
       <span class="decimal-label">Decimal</span>
       <div id="numberDisplay">0</div>
-      <button class="arrow" id="numberDown" aria-label="Decrease number">▽</button>
-      <div class="target" role="status" aria-atomic="true"><span id="targetPrompt" hidden>How do you represent <strong id="targetText"></strong> in binary?</span></div>
+      <button class="arrow" id="numberUp" aria-label="Increase number">△</button>
+      <div class="target">
+        <span role="status" aria-atomic="true"><span id="targetPrompt" hidden>How do you represent <strong id="targetText"></strong> in binary?</span></span>
+        <span class="game-message" id="gameMessage"></span>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -462,7 +467,6 @@ footer{
       </div>
     </div>
 
-    <div class="game-message" id="gameMessage" role="status"></div>
   </section>
 
   <section class="explainer">
@@ -573,6 +577,27 @@ footer{
   </form>
 </dialog>
 
+<dialog class="modal-card win-dialog" id="winDialog" aria-labelledby="winTitle" aria-describedby="winAnswer">
+  <div class="win-banner">
+    <div aria-hidden="true">
+      <span class="win-confetti" style="--x:9%;--y:22%;--turn:-29deg;--color:#2d6972"></span>
+      <span class="win-confetti" style="--x:16%;--y:55%;--turn:35deg;--color:#ba5e43"></span>
+      <span class="win-confetti" style="--x:23%;--y:14%;--turn:-43deg;--color:#d29a31"></span>
+      <span class="win-confetti" style="--x:6%;--y:71%;--turn:54deg;--color:#8572a5"></span>
+      <span class="win-confetti" style="--x:77%;--y:12%;--turn:32deg;--color:#8572a5"></span>
+      <span class="win-confetti" style="--x:88%;--y:30%;--turn:-36deg;--color:#ba5e43"></span>
+      <span class="win-confetti" style="--x:82%;--y:64%;--turn:56deg;--color:#d29a31"></span>
+      <span class="win-confetti" style="--x:93%;--y:70%;--turn:21deg;--color:#2d6972"></span>
+    </div>
+    <h2 id="winTitle">You win!</h2>
+  </div>
+  <p class="win-answer" id="winAnswer"><strong id="wonNumber"></strong> in binary is <code id="wonBinary"></code>.</p>
+  <div class="win-actions">
+    <button type="button" id="keepAnswer">Keep My Answer</button>
+    <button type="button" id="tryAgain" autofocus>Try Again</button>
+  </div>
+</dialog>
+
 <footer>
   <span>© 2026 David Steckler</span>
   <span>binary · information · representation</span>
@@ -584,6 +609,7 @@ let view = 'bulbs';
 let labelsOn = true;
 let gameOn = false;
 let target = 0;
+let roundCelebrated = false;
 
 const bulbs = document.getElementById('bulbs');
 const numberDisplay = document.getElementById('numberDisplay');
@@ -594,6 +620,7 @@ const randomButton = document.getElementById('randomButton');
 const chooseTarget = document.getElementById('chooseTarget');
 const targetDialog = document.getElementById('targetDialog');
 const targetInput = document.getElementById('targetInput');
+const winDialog = document.getElementById('winDialog');
 
 function maxNumber(){
   return 2**bits.length-1;
@@ -628,15 +655,20 @@ function makeBulb(value,index){
     </svg>
     <span class="raw-bit">${bits[index]}</span>
   `;
-  button.addEventListener('click',()=>{bits[index]=1-bits[index];render();});
+  button.addEventListener('click',()=>{
+    bits[index]=1-bits[index];
+    render(index);
+  });
 
   item.append(label,button);
   return item;
 }
-function render(){
+function render(focusedBit){
+  bulbs.dataset.bitCount=bits.length;
   bulbs.classList.toggle('bits-view',view==='bits');
   bulbs.innerHTML='';
   values().forEach((value,index)=>bulbs.appendChild(makeBulb(value,index)));
+  if(focusedBit!==undefined)bulbs.children[focusedBit].querySelector('button').focus({preventScroll:true});
 
   const n=numberValue();
   numberDisplay.textContent=n;
@@ -652,11 +684,18 @@ function render(){
   const targetValue=gameOn?String(target):'';
   if(targetText.textContent!==targetValue)targetText.textContent=targetValue;
   targetPrompt.hidden=!gameOn;
-  const message=gameOn && n===target?'You got it.':'';
+  const solved=gameOn && n===target;
+  const message=solved?'You got it.':'';
   if(gameMessage.textContent!==message)gameMessage.textContent=message;
   randomButton.textContent=gameOn?'Random Number':'Randomize';
   randomButton.classList.toggle('target-action',gameOn);
   chooseTarget.hidden=!gameOn;
+  if(solved && !roundCelebrated){
+    roundCelebrated=true;
+    document.getElementById('wonNumber').textContent=n;
+    document.getElementById('wonBinary').textContent=bits.join('');
+    winDialog.showModal();
+  }
 }
 function setNumber(n){
   n=Math.max(0,Math.min(maxNumber(),n));
@@ -665,6 +704,7 @@ function setNumber(n){
 }
 function startRound(nextTarget){
   target=nextTarget;
+  roundCelebrated=false;
   setNumber(0);
 }
 function newTarget(){
@@ -689,7 +729,7 @@ document.getElementById('labelsToggle').onclick=()=>{
 };
 document.getElementById('numberUp').onclick=()=>setNumber(numberValue()+1);
 document.getElementById('numberDown').onclick=()=>setNumber(numberValue()-1);
-document.getElementById('resetButton').onclick=()=>{bits=Array(bits.length).fill(0);render()};
+document.getElementById('resetButton').onclick=()=>startRound(target);
 randomButton.onclick=()=>{
   if(gameOn){newTarget();return;}
   setNumber(Math.floor(Math.random()*(maxNumber()+1)));
@@ -707,6 +747,12 @@ document.getElementById('targetForm').addEventListener('submit',event=>{
   startRound(targetInput.valueAsNumber);
   targetDialog.close();
 });
+document.getElementById('keepAnswer').onclick=()=>winDialog.close();
+document.getElementById('tryAgain').onclick=()=>{
+  winDialog.close();
+  newTarget();
+  bulbs.querySelector('button').focus({preventScroll:true});
+};
 
 document.querySelectorAll('#bitCount button').forEach(button=>{
   button.onclick=()=>{
