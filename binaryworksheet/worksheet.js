@@ -9,6 +9,7 @@ const readLanguage = () => new URLSearchParams(location.search).get('lang') === 
 let language = readLanguage();
 const t = (en, es) => language === 'es' ? es : en;
 const format = value => new Intl.NumberFormat(t('en-US', 'es-US')).format(value);
+const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 
 function add(parent, tag, text, className) {
   const element = document.createElement(tag);
@@ -16,6 +17,25 @@ function add(parent, tag, text, className) {
   if (className) element.className = className;
   parent.append(element);
   return element;
+}
+
+function reveal(element, delay = 0) {
+  if (!motion.matches) return;
+  element.animate([
+    {opacity:.35, transform:'translateY(7px) scale(.96)'},
+    {opacity:1, transform:'none'}
+  ], {duration:240, delay, easing:'cubic-bezier(.2,.75,.3,1)'});
+}
+
+function digits(parent, value) {
+  const row = add(parent, 'span', undefined, 'digit-strip');
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', [...value].join(' '));
+  for (const digit of value) {
+    const cell = add(row, 'span', digit);
+    if (digit === '1') cell.className = 'one';
+  }
+  return row;
 }
 
 function button(parent, text, action, className) {
@@ -64,19 +84,29 @@ function checkInput(parent, label, expected) {
 }
 
 function representation() {
-  add(activity, 'div', '01000001', 'number-line');
   const select = tabs(activity, [t('Number', 'Número'), t('ASCII text', 'Texto ASCII'), t('Red channel', 'Canal rojo')], index => {
     result.replaceChildren();
-    if (index === 0) result.textContent = t('65 as a number.', '65 como número.');
-    if (index === 1) result.textContent = t('A as an ASCII character.', 'A como carácter ASCII.');
+    if (index === 0) {
+      add(result, 'strong', '65', 'interpret-value');
+      add(result, 'span', t(' as a number.', ' como número.'));
+    }
+    if (index === 1) {
+      add(result, 'strong', 'A', 'interpret-value');
+      add(result, 'span', t(' as an ASCII character.', ' como carácter ASCII.'));
+    }
     if (index === 2) {
-      add(result, 'span', t('A pixel with red = 65 and green and blue = 0. ', 'Un píxel con rojo = 65 y verde y azul = 0. '));
       const swatch = add(result, 'span', undefined, 'pixel');
       swatch.style.backgroundColor = 'rgb(65, 0, 0)';
       swatch.setAttribute('aria-hidden', 'true');
+      add(result, 'span', t('Red = 65 · Green = 0 · Blue = 0', 'Rojo = 65 · Verde = 0 · Azul = 0'));
     }
+    reveal(result);
   });
-  const result = add(activity, 'output');
+  const stage = add(activity, 'div', undefined, 'interpret-stage');
+  digits(stage, '01000001');
+  const arrow = add(stage, 'span', '→', 'flow-arrow');
+  arrow.setAttribute('aria-hidden', 'true');
+  const result = add(stage, 'output', undefined, 'interpret-result');
   select(0);
 }
 
@@ -84,10 +114,15 @@ function unary() {
   const tokens = add(activity, 'div', undefined, 'tokens');
   tokens.setAttribute('aria-hidden', 'true');
   const result = add(activity, 'output', undefined, 'number-line');
+  const marks = Array.from({length:15}, () => add(tokens, 'span', '┃', 'token'));
   slider(activity, t('Number of marks', 'Cantidad de marcas'), 0, 15, 5, count => {
-    tokens.replaceChildren();
-    for (let index = 0; index < count; index++) add(tokens, 'span', '|', 'token');
+    marks.forEach((mark, index) => {
+      const active = index < count;
+      if (active && mark.dataset.active !== 'true') reveal(mark, Math.min(index, 10) * 12);
+      mark.dataset.active = String(active);
+    });
     result.textContent = t(count + ' marks = ' + count, count + ' marcas = ' + count);
+    reveal(result);
   });
 }
 
@@ -106,8 +141,10 @@ function board(parent, places, initial, onChange) {
   function update() {
     switches.forEach((item, index) => {
       const active = bits[index] === '1';
+      if (item.textContent && item.textContent !== bits[index]) reveal(item);
       item.textContent = bits[index];
       item.setAttribute('aria-pressed', String(active));
+      item.parentElement.dataset.on = String(active);
       item.setAttribute('aria-label', places.length === 1 ? t('Bit switch', 'Interruptor de bit') :
         t('Bit worth ' + places[index], 'Bit con valor ' + places[index]));
     });
@@ -121,22 +158,48 @@ function board(parent, places, initial, onChange) {
   };
 }
 
-function numberBoard({initial = 0, target, game = false, full = false} = {}) {
+function numberBoard({initial = 0, target, game = false, full = false, walkthrough = []} = {}) {
   const gameTitle = game ? add(activity, 'h3') : null;
-  const result = add(activity, 'output', undefined, 'equation');
+  const holder = add(activity, 'div');
+  const result = add(activity, 'output', undefined, 'equation board-result');
+  const pattern = add(result, 'code', undefined, 'bit-pattern');
+  add(result, 'span', ' → ', 'flow-arrow');
+  const sum = add(result, 'span', undefined, 'active-sum');
+  const totalValue = add(result, 'strong', undefined, 'number-total');
+  const feedback = add(result, 'span', undefined, 'match-status');
   function setTitle() {
     if (gameTitle) gameTitle.textContent = t('Build the target ' + target, 'Forma el número ' + target);
   }
-  const holder = add(activity, 'div');
-  activity.insertBefore(holder, result);
   const places = full ? weights : weights.slice(-4);
   const setNumber = board(holder, places, initial.toString(2).padStart(places.length, '0'), (bits, total, values) => {
-    const addition = values.length ? values.join(' + ') + ' = ' : '';
-    result.textContent = bits + ' → ' + addition + total + (total === target ? t('  ✓ Target matched!', '  ✓ ¡Número correcto!') : '');
+    const previous = [...sum.querySelectorAll('b')].map(chip => Number(chip.textContent));
+    pattern.textContent = bits;
+    sum.replaceChildren();
+    values.forEach((value, index) => {
+      if (index > 0) add(sum, 'span', ' + ');
+      const chip = add(sum, 'b', value, 'value-chip');
+      if (!previous.includes(value)) reveal(chip);
+    });
+    if (values.length) add(sum, 'span', ' = ');
+    if (totalValue.textContent !== String(total)) reveal(totalValue);
+    totalValue.textContent = total;
+    const message = total === target ? t('  ✓ Target matched!', '  ✓ ¡Número correcto!') : '';
+    if (message && !feedback.textContent) reveal(feedback);
+    feedback.textContent = message;
   });
   setTitle();
   const controls = add(activity, 'div', undefined, 'button-row');
-  button(controls, t('Clear bulbs', 'Apagar bombillas'), () => setNumber(0));
+  let step = 0;
+  const nextStep = walkthrough.length ? button(controls, t('Show next step', 'Ver el siguiente paso'), () => {
+    step = step === walkthrough.length ? 1 : step + 1;
+    setNumber(walkthrough.slice(0, step).reduce((total, value) => total + value, 0));
+    nextStep.textContent = step === walkthrough.length ? t('Replay steps', 'Repetir los pasos') : t('Show next step', 'Ver el siguiente paso');
+  }) : null;
+  button(controls, t('Clear bulbs', 'Apagar bombillas'), () => {
+    step = 0;
+    if (nextStep) nextStep.textContent = t('Show next step', 'Ver el siguiente paso');
+    setNumber(0);
+  });
   if (game) button(controls, t('New target', 'Nuevo número'), () => {
     const pick = 1 + Math.floor(Math.random() * 254);
     target = pick >= target ? pick + 1 : pick;
@@ -151,33 +214,53 @@ function bit() {
   activity.insertBefore(holder, result);
   board(holder, [1], '0', (_, value) => {
     result.textContent = value ? t('ON → 1', 'ENCENDIDO → 1') : t('OFF → 0', 'APAGADO → 0');
+    reveal(result);
   });
 }
 
 function byte() {
   const result = add(activity, 'output');
   const holder = add(activity, 'div');
+  holder.className = 'byte-bracket';
   activity.insertBefore(holder, result);
   board(holder, weights, '00000000', (bits, total) => {
     result.textContent = bits + t(' · 8 bits grouped as 1 byte · value ', ' · 8 bits agrupados en 1 byte · valor ') + total;
+    reveal(result);
   });
 }
 
 function decimal() {
   const row = add(activity, 'div', undefined, 'places');
   const places = [100, 10, 1];
-  const menus = places.map((place, index) => {
-    const label = add(row, 'label', String(place));
+  const cards = places.map((place, index) => {
+    const card = add(row, 'div', undefined, 'place-card');
+    const label = add(card, 'label', String(place));
     const menu = add(label, 'select');
     for (let digit = 0; digit <= 9; digit++) menu.add(new Option(digit, digit));
     menu.value = index + 1;
     menu.addEventListener('change', update);
-    return menu;
+    const tiles = add(card, 'div', undefined, 'place-tiles');
+    tiles.setAttribute('aria-hidden', 'true');
+    const blocks = Array.from({length:9}, () => add(tiles, 'span', undefined, 'block-' + place));
+    const product = add(card, 'p', undefined, 'place-product');
+    return {menu, blocks, product};
   });
   const result = add(activity, 'output', undefined, 'equation');
   function update() {
-    const values = places.map((place, index) => place * Number(menus[index].value));
+    const values = cards.map(({menu, blocks, product}, index) => {
+      const count = Number(menu.value);
+      const value = places[index] * count;
+      blocks.forEach((block, i) => {
+        if (i < count && block.hidden) {
+          block.hidden = false;
+          reveal(block, i * 14);
+        } else block.hidden = i >= count;
+      });
+      product.textContent = count + ' × ' + places[index] + ' = ' + value;
+      return value;
+    });
     result.textContent = values.join(' + ') + ' = ' + values.reduce((a, b) => a + b, 0);
+    reveal(result);
   }
   update();
 }
@@ -191,9 +274,12 @@ function lights(pattern) {
   [...pattern].forEach((digit, index) => {
     const cell = add(row, 'div', undefined, 'bulb-cell');
     const item = button(cell, '?', () => {
+      if (shown[index] === digit) return;
       item.textContent = digit;
       shown[index] = digit;
       result.textContent = shown.join('');
+      reveal(item);
+      reveal(result);
       item.setAttribute('aria-expanded', 'true');
     }, 'bulb');
     item.dataset.on = String(digit === '1');
@@ -217,21 +303,41 @@ function units() {
     base = index ? 1000 : 1024;
     update();
   });
+  const ladder = add(activity, 'div', undefined, 'unit-ladder');
+  const tiles = names.map(() => add(ladder, 'span', undefined, 'unit-tile'));
   const result = add(activity, 'output', undefined, 'equation');
   function update() {
-    const label = (base === 1024 ? binaryNames : names)[unit];
-    result.textContent = '1 ' + label + ' = ' + format(base ** unit) + ' bytes';
+    const labels = base === 1024 ? binaryNames : names;
+    tiles.forEach((tile, index) => {
+      const reached = index <= unit;
+      const label = labels[index];
+      if (reached && (tile.dataset.reached !== 'true' || !tile.textContent.endsWith(label))) reveal(tile, index * 36);
+      tile.dataset.reached = String(reached);
+      tile.replaceChildren();
+      if (index) add(tile, 'small', '×' + format(base));
+      add(tile, 'strong', label);
+    });
+    result.textContent = '1 ' + labels[unit] + ' = ' + format(base ** unit) + ' bytes';
+    reveal(result);
   }
   selectUnit(1);
   selectBase(0);
 }
 
 function ascii(capitalOnly = false) {
-  const label = add(activity, 'label', t('Character', 'Carácter'));
+  const controls = add(activity, 'div', undefined, 'code-row ascii-controls');
+  const label = add(controls, 'label', t('Character', 'Carácter'));
   const input = add(label, 'input');
   Object.assign(input, {type:'text', value:capitalOnly ? '' : 'A', maxLength:1, placeholder:'A'});
   input.autocomplete = 'off';
   input.autocapitalize = 'off';
+  const presets = add(controls, 'div', undefined, 'button-row');
+  for (const character of capitalOnly ? ['A', 'a'] : ['A', 'a', '7', '!']) {
+    button(presets, character, () => {
+      input.value = character;
+      update();
+    });
+  }
   const result = add(activity, 'output', undefined, 'ascii-pair');
   function update() {
     const char = input.value;
@@ -242,32 +348,47 @@ function ascii(capitalOnly = false) {
         'Escribe un carácter ASCII imprimible, como A, a, 7 o !.');
       return;
     }
-    add(result, 'span', char === ' ' ? t('Space', 'Espacio') : char);
-    add(result, 'span', 'Decimal ' + code);
-    add(result, 'span', t('Binary ', 'Binario ') + binary(code));
+    const glyph = add(result, 'span', char === ' ' ? t('Space', 'Espacio') : char, 'ascii-glyph');
+    const decimalCode = add(result, 'span', 'Decimal ' + code, 'ascii-decimal');
+    const bits = digits(result, binary(code));
+    [glyph, decimalCode, bits].forEach((part, index) => reveal(part, index * 55));
   }
   input.addEventListener('input', update);
   update();
 }
 
 function message() {
-  const row = add(activity, 'div', undefined, 'button-row');
+  const row = add(activity, 'div', undefined, 'decode-row');
   const decoded = [undefined, undefined, undefined];
   const result = add(activity, 'output', '· · ·', 'equation');
   ['01001000', '01001001', '00100001'].forEach((bits, index) => {
     const code = parseInt(bits, 2);
-    const action = button(row, bits, () => {
+    const card = add(row, 'div', undefined, 'decode-card');
+    const action = button(card, bits, () => {
+      if (decoded[index]) return;
       decoded[index] = String.fromCharCode(code);
-      action.textContent = bits + ' → ' + code + ' → ' + decoded[index];
+      decimalCode.textContent = code;
+      letter.textContent = decoded[index];
+      letter.dataset.decoded = 'true';
+      reveal(decimalCode);
+      reveal(letter, 65);
       result.textContent = Array.from(decoded, char => char || '·').join('');
+      reveal(result);
     });
+    action.setAttribute('aria-label', bits);
+    const decimalCode = add(card, 'span', '—', 'decode-decimal');
+    const letter = add(card, 'span', '·', 'decode-letter');
   });
   checkInput(activity, t('Decoded message', 'Mensaje decodificado'), 'HI!');
 }
 
 function symbols() {
+  const grid = add(activity, 'div', undefined, 'symbol-grid');
+  grid.setAttribute('aria-hidden', 'true');
+  const cells = Array.from({length:151}, () => add(grid, 'span'));
   const result = add(activity, 'output', undefined, 'equation');
   slider(activity, t('Highest number in the set', 'Número más grande del conjunto'), 9, 150, 25, max => {
+    cells.forEach((cell, index) => {cell.dataset.used = String(index <= max);});
     result.textContent = t('0–' + max + ' needs ' + (max + 1) + ' different symbols under that rule.',
       'Del 0 al ' + max + ' se necesitan ' + (max + 1) + ' símbolos distintos con esa regla.');
   });
@@ -275,11 +396,17 @@ function symbols() {
 
 function countBytes() {
   const groups = add(activity, 'div', undefined, 'byte-grid');
+  groups.setAttribute('aria-hidden', 'true');
   const result = add(activity, 'output', undefined, 'equation');
   slider(activity, t('Number of bytes', 'Cantidad de bytes'), 1, 8, 1, count => {
-    groups.replaceChildren();
-    for (let index = 0; index < count; index++) add(groups, 'span', '00000000');
+    while (groups.childElementCount > count) groups.lastElementChild.remove();
+    while (groups.childElementCount < count) {
+      const group = add(groups, 'div', undefined, 'byte-packet');
+      digits(group, '00000000');
+      reveal(group, (groups.childElementCount - 1) * 23);
+    }
     result.textContent = count + ' × 8 = ' + count * 8 + ' bits';
+    reveal(result);
   });
 }
 
@@ -288,6 +415,9 @@ function orderBytes() {
   const list = ['GB', 'byte', 'TB', 'KB', 'MB'];
   const chosen = [];
   const row = add(activity, 'div', undefined, 'button-row');
+  const slots = add(activity, 'div', undefined, 'order-slots');
+  slots.setAttribute('aria-hidden', 'true');
+  const positions = order.map(() => add(slots, 'span', '·'));
   const result = add(activity, 'output', undefined, 'bytes-order');
   const choices = list.map(unit => button(row, unit, () => {
     chosen.push(unit);
@@ -296,6 +426,12 @@ function orderBytes() {
   button(activity, t('Clear order', 'Borrar orden'), () => {chosen.length = 0; update();});
   function update() {
     choices.forEach((item, i) => {item.disabled = chosen.includes(list[i]);});
+    positions.forEach((position, index) => {
+      const filled = index < chosen.length;
+      if (filled && position.textContent !== chosen[index]) reveal(position);
+      position.textContent = chosen[index] || '·';
+      position.dataset.filled = String(filled);
+    });
     const ordered = chosen.every((unit, index) => unit === order[index]);
     result.textContent = chosen.length ? chosen.join(' → ') : t('Start with the smallest unit.', 'Comienza por la unidad más pequeña.');
     if (chosen.length === order.length) {
@@ -306,12 +442,28 @@ function orderBytes() {
 }
 
 function transistor() {
-  const select = tabs(activity, [t('Control signal off', 'Señal de control apagada'), t('Control signal on', 'Señal de control encendida')], index => {
-    result.textContent = index ? t('Signal on → switch conducts → 1', 'Señal encendida → el interruptor conduce → 1') :
-      t('Signal off → switch blocks current → 0', 'Señal apagada → el interruptor bloquea la corriente → 0');
+  let on = false;
+  const toggle = button(activity, '', () => {
+    on = !on;
+    update();
   });
+  const circuit = add(activity, 'div', undefined, 'circuit');
+  circuit.setAttribute('aria-hidden', 'true');
+  add(circuit, 'span', '+', 'power-source');
+  const wire = add(circuit, 'span', undefined, 'wire');
+  add(wire, 'span', undefined, 'switch-blade');
+  add(wire, 'span', undefined, 'current-pulse');
+  const lamp = add(circuit, 'span', '', 'circuit-lamp');
   const result = add(activity, 'output', undefined, 'equation');
-  select(0);
+  function update() {
+    toggle.textContent = on ? t('Turn signal off', 'Apagar la señal') : t('Turn signal on', 'Encender la señal');
+    circuit.dataset.on = String(on);
+    lamp.textContent = on ? '1' : '0';
+    result.textContent = on ? t('Signal on → switch conducts → 1', 'Señal encendida → el interruptor conduce → 1') :
+      t('Signal off → switch blocks current → 0', 'Señal apagada → el interruptor bloquea la corriente → 0');
+    reveal(result);
+  }
+  update();
 }
 
 const worksheet = [
@@ -404,14 +556,14 @@ const worksheet = [
   }
 ];
 
-function buildQuestion(target, terms) {
+function buildQuestion(target, terms, walkthrough) {
   return {
     topic:['Build ' + target, 'Forma el ' + target],
     prompt:['Write ' + target + ' in binary.', 'Escribe ' + target + ' en binario.'],
     instruction:['Turn on the places that add up to ' + target + '.', 'Enciende las posiciones que suman ' + target + '.'],
     answer:[target + ' = ' + binary(target) + ' in binary because ' + terms + ' = ' + target + '.',
       target + ' = ' + binary(target) + ' en binario porque ' + terms + ' = ' + target + '.'],
-    render:() => numberBoard({target, full:true})
+    render:() => numberBoard({target, full:true, walkthrough})
   };
 }
 
@@ -438,9 +590,9 @@ const practice = [
     instruction:['Check which places are lit in the worked example from Lesson 1.', 'Comprueba qué posiciones están encendidas en el ejemplo de la primera lección.'],
     answer:['19, because the bits worth 16, 2, and 1 are on. 16 + 2 + 1 = 19.',
       '19, porque están encendidas las posiciones que valen 16, 2 y 1. 16 + 2 + 1 = 19.'],
-    render:() => numberBoard({initial:19, full:true})
+    render:() => numberBoard({initial:19, full:true, walkthrough:[16, 2, 1]})
   },
-  buildQuestion(77, '64 + 8 + 4 + 1'),
+  buildQuestion(77, '64 + 8 + 4 + 1', [64, 8, 4, 1]),
   buildQuestion(25, '16 + 8 + 1'),
   buildQuestion(150, '128 + 16 + 4 + 2'),
   buildQuestion(37, '32 + 4 + 1'),
