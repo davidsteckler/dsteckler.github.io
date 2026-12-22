@@ -203,10 +203,10 @@ main{padding:22px 0 70px}
   letter-spacing:-.05em;
 }
 .target{
-  min-height:26px;margin:7px 0 0;
-  color:var(--teal);font-size:.94rem;font-weight:600;
+  min-height:26px;margin:7px 0 0;padding:0 8px;text-align:center;
+  color:var(--teal);font-size:clamp(1.1rem,2.5vw,1.4rem);font-weight:600;
 }
-.target strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.target strong{font-size:1.25em;font-variant-numeric:tabular-nums}
 
 /* controls */
 .toolbar{
@@ -264,13 +264,17 @@ main{padding:22px 0 70px}
   gap:10px;
   margin-top:18px;
 }
-.actions{display:flex;justify-content:center;gap:4px;margin-top:0}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:0}
 .actions button{
   border:0;background:transparent;color:#8a8278;
   padding:6px 9px;border-radius:8px;cursor:pointer;
   font-size:.69rem;font-weight:600;
 }
 .actions button:hover{background:rgba(255,255,255,.42);color:#514b44}
+.actions .target-action,.target-form button{
+  border:1px solid var(--line2);border-radius:8px;background:var(--teal-soft);
+  color:var(--teal);padding:7px 11px;font-size:.85rem;font-weight:600;cursor:pointer;
+}
 
 .game-message{
   min-height:22px;margin:8px auto 0;text-align:center;
@@ -315,6 +319,16 @@ main{padding:22px 0 70px}
 .modal h2{margin:0;font:600 1.5rem 'Fraunces',serif}
 .close{border:0;background:transparent;color:var(--soft);font-size:1.4rem;cursor:pointer}
 .modal ol{margin:16px 0 0;padding-left:1.25rem;color:var(--mid);font-size:.9rem;line-height:1.6}
+.target-dialog{max-width:calc(100% - 32px);color:var(--ink)}
+.target-dialog::backdrop{background:rgba(28,26,23,.30)}
+.target-dialog h2{margin:0;font:600 1.5rem 'Fraunces',serif}
+.target-form{display:grid;gap:10px;margin-top:16px;color:var(--mid)}
+.target-form input{
+  width:100%;border:1px solid var(--line2);border-radius:8px;
+  background:white;color:var(--ink);padding:8px 10px;
+}
+.target-form-actions{display:flex;justify-content:flex-end;gap:8px}
+.target-form button[type="submit"]{background:var(--teal);color:white}
 
 footer{
   width:min(calc(100% - 32px),var(--max));margin:54px auto 28px;padding-top:18px;border-top:1px solid var(--line);
@@ -414,7 +428,7 @@ footer{
       <span class="decimal-label">Decimal</span>
       <div id="numberDisplay">0</div>
       <button class="arrow" id="numberDown" aria-label="Decrease number">▽</button>
-      <div class="target" role="status"><span id="targetPrompt" hidden>Target: <strong id="targetText"></strong></span></div>
+      <div class="target" role="status" aria-atomic="true"><span id="targetPrompt" hidden>How do you represent <strong id="targetText"></strong> in binary?</span></div>
     </div>
 
     <div class="toolbar">
@@ -443,6 +457,7 @@ footer{
       <div class="actions">
         <button id="resetButton">Reset</button>
         <button id="randomButton">Randomize</button>
+        <button type="button" class="target-action" id="chooseTarget" aria-haspopup="dialog" hidden>Choose Number</button>
         <button id="helpButton">How to Play</button>
       </div>
     </div>
@@ -541,10 +556,22 @@ footer{
       <li>Each place is worth 1, 2, 4, 8, 16, 32, 64, or 128.</li>
       <li>Click a bulb or bit to switch it between 0 and 1.</li>
       <li>The decimal number updates as you change the bits.</li>
-      <li>Turn on Game Mode to match a target number. Use New Target to play another round.</li>
+      <li>Turn on Game Mode to match a target number. Use Random Number for a new target, or Choose Number to enter your own.</li>
     </ol>
   </div>
 </div>
+
+<dialog class="modal-card target-dialog" id="targetDialog" aria-labelledby="targetTitle">
+  <h2 id="targetTitle">Choose a target number</h2>
+  <form class="target-form" id="targetForm">
+    <label for="targetInput">Enter a whole number from 1 to <span id="targetLimit">255</span>.</label>
+    <input id="targetInput" type="number" inputmode="numeric" min="1" max="255" step="1" required autofocus>
+    <div class="target-form-actions">
+      <button type="button" id="cancelTarget">Cancel</button>
+      <button type="submit">Set Target</button>
+    </div>
+  </form>
+</dialog>
 
 <footer>
   <span>© 2026 David Steckler</span>
@@ -564,6 +591,13 @@ const targetText = document.getElementById('targetText');
 const targetPrompt = document.getElementById('targetPrompt');
 const gameMessage = document.getElementById('gameMessage');
 const randomButton = document.getElementById('randomButton');
+const chooseTarget = document.getElementById('chooseTarget');
+const targetDialog = document.getElementById('targetDialog');
+const targetInput = document.getElementById('targetInput');
+
+function maxNumber(){
+  return 2**bits.length-1;
+}
 
 function values(){
   return [128,64,32,16,8,4,2,1].slice(-bits.length);
@@ -607,7 +641,7 @@ function render(){
   const n=numberValue();
   numberDisplay.textContent=n;
   document.getElementById('numberDown').disabled=n===0;
-  document.getElementById('numberUp').disabled=n===Math.pow(2,bits.length)-1;
+  document.getElementById('numberUp').disabled=n===maxNumber();
 
   document.querySelectorAll('#bitCount button').forEach(b=>{
     b.classList.toggle('selected',Number(b.dataset.bits)===bits.length);
@@ -615,25 +649,29 @@ function render(){
   document.getElementById('bulbsToggle').setAttribute('aria-pressed',String(view==='bulbs'));
   document.getElementById('labelsToggle').setAttribute('aria-pressed',String(labelsOn));
   document.getElementById('gameToggle').setAttribute('aria-pressed',String(gameOn));
-  targetPrompt.hidden=!gameOn;
   const targetValue=gameOn?String(target):'';
   if(targetText.textContent!==targetValue)targetText.textContent=targetValue;
+  targetPrompt.hidden=!gameOn;
   const message=gameOn && n===target?'You got it.':'';
   if(gameMessage.textContent!==message)gameMessage.textContent=message;
-  randomButton.textContent=gameOn?'New Target':'Randomize';
+  randomButton.textContent=gameOn?'Random Number':'Randomize';
+  randomButton.classList.toggle('target-action',gameOn);
+  chooseTarget.hidden=!gameOn;
 }
 function setNumber(n){
-  const max=Math.pow(2,bits.length)-1;
-  n=Math.max(0,Math.min(max,n));
+  n=Math.max(0,Math.min(maxNumber(),n));
   bits=n.toString(2).padStart(bits.length,'0').split('').map(Number);
   render();
 }
-function newTarget(){
-  const max=2**bits.length-1;
-  const previous=target<=max?target:0;
-  target=1+Math.floor(Math.random()*(max-(previous?1:0)));
-  if(previous && target>=previous)target++;
+function startRound(nextTarget){
+  target=nextTarget;
   setNumber(0);
+}
+function newTarget(){
+  const max=maxNumber();
+  const previous=target<=max?target:0;
+  const pick=1+Math.floor(Math.random()*(max-(previous?1:0)));
+  startRound(previous && pick>=previous?pick+1:pick);
 }
 function setGame(on){
   gameOn=on;
@@ -654,8 +692,21 @@ document.getElementById('numberDown').onclick=()=>setNumber(numberValue()-1);
 document.getElementById('resetButton').onclick=()=>{bits=Array(bits.length).fill(0);render()};
 randomButton.onclick=()=>{
   if(gameOn){newTarget();return;}
-  setNumber(Math.floor(Math.random()*2**bits.length));
+  setNumber(Math.floor(Math.random()*(maxNumber()+1)));
 };
+chooseTarget.onclick=()=>{
+  const max=maxNumber();
+  targetInput.max=max;
+  document.getElementById('targetLimit').textContent=max;
+  targetInput.value='';
+  targetDialog.showModal();
+};
+document.getElementById('cancelTarget').onclick=()=>targetDialog.close();
+document.getElementById('targetForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  startRound(targetInput.valueAsNumber);
+  targetDialog.close();
+});
 
 document.querySelectorAll('#bitCount button').forEach(button=>{
   button.onclick=()=>{
