@@ -16,7 +16,7 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;overf
 .board{flex:1 1 0!important;min-width:0}.side{flex:0 0 clamp(390px,28vw,560px)!important;max-width:none}
 #toolhint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:1.25em}
 #warn:empty{display:none}#warn{position:absolute;left:14px;bottom:12px;max-width:55%;z-index:4;background:#fff4f4;border:1px solid #f0a9a9;border-radius:8px;padding:6px 10px;font-size:.85rem;box-shadow:0 2px 8px #0002}
-#sctlcard{flex:0 0 auto}#sctl{height:62px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px 6px;align-content:flex-start}#sctl .hint{flex:1 1 100%}#sctl .sc{margin-top:0;padding:3px 7px}
+#sctlcard{flex:0 0 auto}#sctl{height:104px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px 6px;align-content:flex-start}#sctl .hint{flex:1 1 100%}#sctl .sc{margin-top:0;padding:3px 7px}
 table.pins{table-layout:fixed;word-break:break-word}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.85rem}.toolbar .tools button{margin:0 2px;padding:4px 9px}.toolbar .sw{width:19px;height:19px;margin:1px}.toolbar select{padding:3px}
 .side{flex:0 0 410px;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
@@ -253,7 +253,7 @@ const holeDelta=(a,b)=>[COLS.indexOf(b[0])-COLS.indexOf(a[0]),+b.slice(1)-+a.sli
 const holeName=h=>h.startsWith('P:')?'Pi pin '+label(h):h.includes(':')?(h[1]==='+'?'+ rail':'− rail')+' '+h.split(':')[1]:h;
 // ---------- parts catalogue ----------
 // tpl = where each leg goes, as [columns right, rows down] from the hole the part is dropped on
-const M3=[[0,0],[0,1],[0,2]],M4=[[0,0],[0,1],[0,2],[0,3]];
+const M3=[[0,0],[0,1],[0,2]],M4=[[0,0],[0,1],[0,2],[0,3]],M5=[...M4,[0,4]];
 const pulseOn=p=>!!p.until&&performance.now()<p.until;
 const CAT={
  led:{tab:'Basics',name:'LED',sub:'+ long leg · − short leg',pins:['+ long','− short'],tpl:[[0,0],[0,1]]},
@@ -275,12 +275,18 @@ const CAT={
  water:{tab:'Sensors',name:'Water / rain',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,col:'#c62828',out:p=>p.on?1:0,ctl:['toggle','💧 Water on it']},
  tilt:{tab:'Sensors',name:'Tilt switch',sub:'2 legs, no + or −',pins:['leg 1','leg 2'],tpl:[[0,0],[0,2]],sw:p=>!p.on,ctl:['toggle','↪ Tilted over']},
  reed:{tab:'Sensors',name:'Magnet switch',sub:'reed switch, 2 legs',pins:['leg 1','leg 2'],tpl:[[0,0],[0,3]],sw:p=>!!p.on,ctl:['toggle','🧲 Magnet nearby']},
+ dht:{tab:'Sensors',name:'Temp + humidity',sub:'DHT11: VCC·DATA·GND',pins:['VCC','DATA','GND'],tpl:M3,mod:1,ctl:[['slider','Temperature',0,50,'°C','temp'],['slider','Humidity',20,90,'%','hum']]},
+ radar:{tab:'Sensors',name:'Motion (radar)',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,col:'#1f7a3a',out:p=>pulseOn(p)?1:0,ctl:['pulse','🚶 Walk past',2000]},
+ vib:{tab:'Sensors',name:'Vibration',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,out:p=>pulseOn(p)?1:0,ctl:['pulse','🫨 Shake',500]},
+ gas:{tab:'Sensors',name:'Gas / smoke',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,out:p=>p.on?1:0,ctl:['toggle','💨 Smoke nearby']},
+ soil:{tab:'Sensors',name:'Soil moisture',sub:'VCC · OUT · GND',pins:['VCC','OUT','GND'],tpl:M3,mod:1,out:p=>p.level>=40?1:0,ctl:['slider','Soil wetness',0,100,'%','level']},
+ knob:{tab:'Sensors',name:'Rotary knob',sub:'CLK·DT·SW·VCC·GND',pins:['CLK','DT','SW','VCC','GND'],tpl:M5,mod:1,col:'#222',drv:p=>[[2,p.down?0:1]],ctl:[['turn','Turn'],['hold','👇 Press (hold)']]},
 };
 const vccI=D=>D.pins.findIndex(n=>n==='VCC'||n==='V+');
 const outI=D=>D.pins.indexOf('OUT');
 const isSensor=t=>!!(CAT[t]&&CAT[t].ctl);
 const defLegs=(t,at)=>CAT[t].tpl.map(([dc,dr])=>shiftHole(at,dc,dr));
-function newPart(t,at){return {t,at,L:defLegs(t,at),c:document.getElementById('ledc').value,v:+document.getElementById('resv').value,level:70,dist:50,on:false,ang:0}}
+function newPart(t,at){return {t,at,L:defLegs(t,at),c:document.getElementById('ledc').value,v:+document.getElementById('resv').value,level:70,dist:50,temp:22,hum:50,turns:0,on:false,ang:0}}
 function legs(p){return p.t==='wire'?[p.a,p.b]:p.L}
 const used=id=>parts.some(p=>legs(p).includes(id));
 const usedBy=(id,ign)=>parts.some(q=>q!==ign&&legs(q).includes(id));
@@ -291,7 +297,7 @@ function shifted(p,dc,dr){const at=shiftHole(p.at,dc,dr),L=p.L.map(h=>shiftHole(
 const powered=(f,p)=>{const D=CAT[p.t],L=legs(p),vi=vccI(D),gi=D.pins.indexOf('GND');if(gi<0||!f(L[gi]).lo)return false;if(vi<0)return true;const V=f(L[vi]);return V.hi&&!V.lo};
 function solveAll(outs){
  const s1=solve(outs);const dr=[];
- for(const p of parts){const D=CAT[p.t];if(D&&D.out&&outI(D)>=0&&powered(s1.full,p))dr.push([p.L[outI(D)],D.out(p)])}
+ for(const p of parts){const D=CAT[p.t];if(!D||!(D.out||D.drv)||!powered(s1.full,p))continue;if(D.out&&outI(D)>=0)dr.push([p.L[outI(D)],D.out(p)]);if(D.drv)for(const [i,v] of D.drv(p))dr.push([p.L[i],v])}
  return dr.length?solve(outs,dr):s1;
 }
 function solve(outs,drives=[]){
@@ -458,7 +464,7 @@ function att(p,i,ax,ay){switch(p.t){
  case 'reed':return [ax,ay+12+i*42];
  default:return [ax,ay+i*22]}}   // modules: their header pins sit right in the holes
 // sizes of the module boards [width, height]
-const MSZ={pir:[100,86],ldr:[122,62],sonar:[82,142],sound:[124,62],touch:[66,60],line:[124,62],flame:[118,62],obstacle:[118,62],water:[146,58],traffic:[50,98],fan:[86,74],servo:[134,60]};
+const MSZ={pir:[100,86],ldr:[122,62],sonar:[82,142],sound:[124,62],touch:[66,60],line:[124,62],flame:[118,62],obstacle:[118,62],water:[146,58],dht:[92,62],radar:[128,62],vib:[118,62],gas:[146,66],soil:[96,62],knob:[104,116],traffic:[50,98],fan:[86,74],servo:[134,60]};
 // lit-LED gradients, made once per colour and kept in the hidden <defs>
 const hexOf=c=>c==='red'?'#ff2020':c;
 function mixc(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),ch=s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return '#'+[16,8,0].map(s=>ch(s).toString(16).padStart(2,'0')).join('')}
@@ -625,6 +631,41 @@ const MOD={
   if(p.on){R_(x0+46,pc-6,W-58,H/2+2,{rx:10,fill:'#3fa9ff',opacity:.3});
    for(const [dx,dy2,r] of[[62,4,4],[80,12,3],[96,2,5],[110,14,3.5],[72,18,2.5]]){C_(x0+dx,pc+dy2,r,{fill:'#7cc4ff',opacity:.75,stroke:'#2f8fe0','stroke-width':.6});C_(x0+dx-r*.35,pc+dy2-r*.35,r*.3,{fill:'#fff',opacity:.9})}}
   return p.on?'💧 wet':'dry'},
+ dht(o){const {R_,C_,x0,pc,p,pw}=o;const b=bits(o);   // DHT11: a pale blue plastic box with a grille of slots, on a little board
+  b.res(x0+22,pc-14);b.cap(x0+22,pc-5);b.sled(x0+22,pc+8,'#ff3030',pw,'PWR');
+  const x=x0+39,q=b.sh();el('rect',{x,y:pc-25,width:46,height:50,rx:3,fill:'#5fb4e6',stroke:'#2b7fb3'},q);R_(x+3,pc-22,40,44,{rx:2,fill:'#7cc5ef'});
+  for(let r=0;r<5;r++)for(let c=0;c<3;c++)R_(x+6+c*12,pc-18+r*8,9,4,{rx:1.6,fill:'#1d4f70'});
+  b.gloss(x+14,pc-17,13,5,.5);b.silk(x+11,pc+25,'DHT11',5.5,{fill:'#0b3a57'});
+  return '🌡️ '+p.temp+'°C  💧 '+p.hum+'%'},
+ radar(o){const {g,P_,C_,x0,W,top,H,pc,p}=o;const b=bits(o),on=pulseOn(p);   // RCWL-0516: no lens, just a chip and an S-shaped copper antenna
+  b.chip(x0+26,pc-17,'RCWL');b.res(x0+28,pc+2);b.res(x0+40,pc+2);b.cap(x0+28,pc+11);b.cap(x0+40,pc+11);
+  C_(x0+63,pc-8,5,{fill:'url(#gChip)'});
+  const ax2=x0+76;P_(`M${ax2},${pc+18} V${pc-18} h9 V${pc+18} h9 V${pc-18} h9 V${pc+18} h9 V${pc-18}`,{stroke:'#e2b85a','stroke-width':4,fill:'none','stroke-linejoin':'round'});
+  b.silk(x0+28,top+H-4,'RCWL-0516',5);
+  if(on)for(const r of[16,25,34])el('path',{d:arc(x0+W-6,pc,r),stroke:'#2a6bff','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);
+  return on?'🚶 movement!':'no movement'},
+ vib(o){const {g,R_,x0,W,pc,p}=o;const b=lm393(o,'SW-420'),on=pulseOn(p),x=x0+W-30;   // SW-420: a sealed black can with a tiny spring that rattles inside
+  const q=b.sh();el('rect',{x,y:pc-19,width:20,height:38,rx:5,fill:'url(#gBlack)',stroke:'#000'},q);R_(x+4,pc-14,3,26,{rx:1.5,fill:'#fff',opacity:.25});
+  if(on)for(const k of[6,12])el('path',{d:`M${x0+W+k},${pc-20} q5,5 0,10 q-5,5 0,10 q5,5 0,10 q-5,5 0,10`,stroke:'#f0a500','stroke-width':2.5,fill:'none',class:'wave','pointer-events':'none'},g);
+  return on?'🫨 shaking!':'still'},
+ gas(o){const {C_,x0,W,pc,p}=o;const b=lm393(o,'MQ-2 GAS'),cx=x0+W-32;   // MQ-2: a steel mesh dome over a small heated sensor
+  const q=b.sh();el('circle',{cx,cy:pc,r:28,fill:'url(#gCan)',stroke:'#6b7177'},q);C_(cx,pc,21,{fill:'#b9763f',stroke:'#6d4524'});C_(cx,pc,21,{fill:'url(#pMesh)',opacity:.65});C_(cx,pc,21,{fill:'url(#gSphere)'});b.gloss(cx-9,pc-11,9,5,.6);
+  if(p.on)el('text',{x:x0+W+4,y:pc+7,'font-size':19,'pointer-events':'none'},o.g).textContent='💨';
+  return p.on?'💨 smoke!':'clean air'},
+ soil(o){const {g,R_,P_,x0,W,pc,p}=o;const b=lm393(o,'SOIL'),x=x0+W+16,wet=p.level/100;   // soil probe: two metal prongs that you push into the earth
+  P_(`M${x0+W-6},${pc-5} C${x0+W+6},${pc-14} ${x-8},${pc+3} ${x+2},${pc-5}`,{stroke:'#d33','stroke-width':2,fill:'none'});P_(`M${x0+W-6},${pc+5} C${x0+W+6},${pc+14} ${x-8},${pc-3} ${x+2},${pc+5}`,{stroke:'#222','stroke-width':2,fill:'none'});
+  el('rect',{x:x+24,y:pc-28,width:50,height:56,rx:9,fill:mixc('#b98a5a','#4a2c14',wet),'pointer-events':'none'},g);
+  const q=b.sh();el('path',{d:`M${x},${pc-20} h20 l4,2 h38 l6,5 l-6,5 h-38 v16 h38 l6,5 l-6,5 h-38 l-4,2 h-20 z`,fill:'#1d1d1d',stroke:'#000'},q);
+  for(const y of[pc-13,pc+13])R_(x+22,y-3,40,6,{rx:2,fill:'url(#gTin)'});
+  return (p.level>=40?'💧 wet ':'🏜️ dry ')+p.level+'%'},
+ knob(o){const {C_,x0,W,top,H,pc,p}=o;const b=bits(o),cx=x0+62,on=!!p.down;   // KY-040 rotary encoder: turns forever, clicks at every step, and the shaft is a push button too
+  b.hole(x0+W-9,top+9);b.hole(x0+W-9,top+H-9);b.res(x0+30,top+8);b.res(x0+42,top+8);
+  const q=b.sh();el('rect',{x:cx-28,y:pc-28,width:56,height:56,rx:3,fill:'url(#gMetal)',stroke:'#7d8389'},q);
+  const k=el('g',{transform:`rotate(${(p.turns||0)*18} ${cx} ${pc})`},o.g);el('circle',{cx,cy:pc,r:on?22:24,fill:'url(#gBlack)',stroke:'#000'},k);
+  for(let i=0;i<20;i++)el('line',{x1:cx,y1:pc-23,x2:cx,y2:pc-19,stroke:'#666','stroke-width':1.5,transform:`rotate(${i*18} ${cx} ${pc})`},k);
+  el('rect',{x:cx-1.7,y:pc-18,width:3.4,height:12,rx:1.5,fill:'#fff'},k);C_(cx,pc,14,{fill:'url(#gSphere)',opacity:.35});
+  b.silk(x0+44,top+H-6,'KY-040',6);
+  const n=p.turns||0;return (on?'pressed · ':'')+(n?Math.abs(n)+' step'+(Math.abs(n)===1?'':'s')+(n>0?' ↻':' ↺'):'not turned')},
  traffic(o){const {C_,x0,pc,p,flow,lp,A}=o;const b=bits(o),on=trafOn[p.id]||[0,0,0];   // traffic-light module: three 8 mm LEDs, resistors built in
   ['#ff2a2a','#ffc400','#19d040'].forEach((c,i)=>{const y=pc-29+i*29,cx=x0+32,v=on[i]||0;
    if(v){C_(cx,y,30,{fill:lgrad('gl',c),opacity:v,'pointer-events':'none'});rays(cx,y,24,c,.5*v,o.g);flow(lp(i),A[i])}
@@ -766,6 +807,7 @@ function infoSVG(t){const T=PINFO_TXT,sm='font-size="10" fill="#555"',RED='fill=
  return null}
 const PINMEAN={VCC:'power in – wire to 3V3 (or 5V)','V+':'motor power – wire to 5V',GND:'ground – wire to GND (− rail)',OUT:'signal out – wire to a GP pin; the Pi reads it',
  TRIG:'trigger – GP pin; the Pi sends a short ping',ECHO:'echo – GP pin; the Pi times how long the echo takes',SIG:'control signal – GP pin',IN:'control – GP pin; ON makes the motor spin',
+ DATA:'data – GP pin; sends the readings as a stream of pulses',CLK:'turn signal A – GP pin',DT:'turn signal B – GP pin; which of A or B changes first tells the direction',SW:'push switch – GP pin; joined to GND while the knob is pressed',
  R:'GP pin – red light (resistor built in)',Y:'GP pin – yellow light',G:'GP pin – green light'};
 function pinfo(){const box=document.getElementById('pinfo');if(!box)return;
  const t=selected&&parts.includes(selected)&&selected.t!=='wire'?selected.t:tool==='place'&&placeType?placeType:hoverCard||(ptab==='Basics'?'led':null);
@@ -785,7 +827,7 @@ function conn(h){if(!curDirect)return '';const d=curDirect(h),f=curFull(h),out=[
 function pinCheck(n,h){if(!curFull)return '';const f=curFull(h),d=curDirect(h),gp=gpioOf(h);
  if(/^(VCC|V\+)$/.test(n))return d.hi&&!d.lo?'✔':'⚠ needs + / 3V3';
  if(/^(GND|−)/.test(n))return f.lo&&!f.hi?'✔':'⚠ needs − / GND';
- if(/^(\+|OUT|TRIG|ECHO|SIG|IN|R|Y|G|Red|Green|Blue)/.test(n))return gp!=null?'✔':f.hi&&!f.lo&&!/OUT|ECHO/.test(n)?'✔ always on':'⚠ wire to a GP pin';
+ if(/^(\+|OUT|DATA|CLK|DT|SW|TRIG|ECHO|SIG|IN|R|Y|G|Red|Green|Blue)/.test(n))return gp!=null?'✔':f.hi&&!f.lo&&!/OUT|ECHO|DATA|CLK|DT|SW/.test(n)?'✔ always on':'⚠ wire to a GP pin';
  return ''}
 let propsKey='';
 function props(){const box=document.getElementById('props'),p=selected;
@@ -829,6 +871,12 @@ const EX={
  water:g=>`from gpiozero import DigitalInputDevice\nfrom time import sleep\n\nrain = DigitalInputDevice(${g(1,4)})\n\nwhile True:\n    print("Raining!" if rain.is_active else "Dry")\n    sleep(1)\n`,
  tilt:g=>`from gpiozero import Button\nfrom time import sleep\n\n# one leg to the GPIO pin, the other to GND.\n# The ball inside joins the legs while it is upright.\ntilt = Button(${g([0,1],4)})\n\nwhile True:\n    if tilt.is_pressed:\n        print("Upright")\n    else:\n        print("Tilted!")\n    sleep(0.5)\n`,
  reed:g=>`from gpiozero import Button\nfrom signal import pause\n\n# one leg to the GPIO pin, the other to GND.\n# A magnet pulls the reeds together and closes the switch.\nreed = Button(${g([0,1],4)})\n\nreed.when_pressed = lambda: print("Magnet near")\nreed.when_released = lambda: print("Magnet gone")\npause()\n`,
+ dht:g=>`import board\nimport adafruit_dht\nfrom time import sleep\n\nsensor = adafruit_dht.DHT11(board.D${g(1,4)})\n\nwhile True:\n    try:\n        print(sensor.temperature, "C  ", sensor.humidity, "%")\n    except RuntimeError as error:\n        # a real DHT11 often misses a reading - just try again\n        print(error)\n    sleep(2)\n`,
+ radar:g=>`from gpiozero import MotionSensor\n\n# used just like the PIR sensor, but radar also sees through thin walls\nradar = MotionSensor(${g(1,4)})\n\nwhile True:\n    radar.wait_for_motion()\n    print("Something moved!")\n    radar.wait_for_no_motion()\n    print("Still again")\n`,
+ vib:g=>`from gpiozero import DigitalInputDevice\nfrom signal import pause\n\nshake = DigitalInputDevice(${g(1,4)})\n\nshake.when_activated = lambda: print("Who shook me?")\npause()\n`,
+ gas:g=>`from gpiozero import DigitalInputDevice\nfrom time import sleep\n\n# here OUT is HIGH when there is smoke.\n# Many real MQ-2 boards are the other way round: add active_state=False\ngas = DigitalInputDevice(${g(1,4)})\n\nwhile True:\n    print("Smoke!" if gas.is_active else "Air is clean")\n    sleep(1)\n`,
+ soil:g=>`from gpiozero import DigitalInputDevice\nfrom time import sleep\n\n# here OUT is HIGH when the soil is wet (40% or more).\n# Many real boards are the other way round: add active_state=False\nsoil = DigitalInputDevice(${g(1,4)})\n\nwhile True:\n    print("Soil is wet" if soil.is_active else "Water me!")\n    sleep(1)\n`,
+ knob:g=>`from gpiozero import RotaryEncoder, Button\nfrom signal import pause\n\nknob = RotaryEncoder(${g(0,17)}, ${g(1,27)}, max_steps=10)\nbutton = Button(${g(2,22)})\n\ndef turned():\n    print("Steps:", knob.steps)\n\ndef pressed():\n    knob.steps = 0\n    print("Back to 0")\n\nknob.when_rotated = turned\nbutton.when_pressed = pressed\npause()\n`,
  servo:g=>`from gpiozero import AngularServo\nfrom time import sleep\n\nservo = AngularServo(${g(2,17)}, min_angle=-90, max_angle=90)\n\nwhile True:\n    for angle in [-90, 0, 90, 0]:\n        servo.angle = angle\n        sleep(1)\n`,
  traffic:g=>`from gpiozero import TrafficLights\nfrom time import sleep\n\nlights = TrafficLights(${g(0,22)}, ${g(1,27)}, ${g(2,17)})\n\nwhile True:\n    lights.red.on();   sleep(2)\n    lights.amber.on(); sleep(1)\n    lights.red.off(); lights.amber.off()\n    lights.green.on(); sleep(2)\n    lights.green.off()\n    lights.amber.on(); sleep(1)\n    lights.amber.off()\n`,
  fan:g=>`from gpiozero import DigitalOutputDevice\nfrom time import sleep\n\nfan = DigitalOutputDevice(${g(1,17)})\n\nwhile True:\n    fan.on()\n    print("Fan on")\n    sleep(3)\n    fan.off()\n    print("Fan off")\n    sleep(2)\n`,
@@ -847,7 +895,7 @@ S.addEventListener('pointermove',e=>{if(!op)return;ptr=svgPt(e);
 S.addEventListener('pointerup',e=>{if(!op)return;const o=op;op=null;const id=holeAt(e);
  if(!o.moved){
   if(o.kind==='new'){tool='place';placeType=o.type;setTools();buildParts()}
-  else if(o.p){selected=o.p;if(o.p.t==='pir')pulse(o.p,3000);if(o.p.t==='sound')pulse(o.p,600)}}
+  else if(o.p){selected=o.p;const c=CAT[o.p.t]&&CAT[o.p.t].ctl;if(c&&c[0]==='pulse')pulse(o.p,c[2]);if(o.p.t==='knob')turnKnob(o.p,1)}}
  else if(o.kind==='new'){
   if(isHole(id)){const p=newPart(o.type,id);if(fits(p)){p.id=nid++;parts.push(p);selected=p}else msg('No room there – the holes are used or it goes off the board.')}
   else msg('Drop parts in the main area (a–j). Then you can drag any leg to a rail or a Pi pin.')}
@@ -881,6 +929,7 @@ function clickHole(id){
  tick();
 }
 function pulse(p,ms){p.until=performance.now()+ms;tick();setTimeout(tick,ms+50)}
+function turnKnob(p,d){p.turns=(p.turns||0)+d;tick()}
 let sctlKey='';
 function sensorPanel(){
  const list=parts.filter(p=>isSensor(p.t)),key=list.map(p=>p.id+p.t+p.at+(p.on?1:0)).join(),box=document.getElementById('sctl');
@@ -888,15 +937,18 @@ function sensorPanel(){
  box.insertAdjacentHTML('beforeend','<div class="hint"><b>Sensor controls</b> – '+(list.length?'change what the sensors "see":':'add a sensor to the board and its controls appear here.')+'</div>');
  for(const p of list)box.appendChild(ctlFor(p,true));
 }
-function ctlFor(p,where){const D=CAT[p.t],[kind,label_,a,b,unit,field]=D.ctl,d=document.createElement('div');d.className='sc';
- const nm=document.createElement('span');nm.textContent=(kind==='slider'?label_+' – ':'')+D.name+(where?' (row '+p.at.slice(1)+')':'');d.appendChild(nm);
- if(kind==='pulse'||kind==='hold'){const bt=document.createElement('button');bt.textContent=label_;
+function ctlFor(p,where){const D=CAT[p.t],d=document.createElement('div'),many=Array.isArray(D.ctl[0]);d.className='sc';
+ const nm=document.createElement('span');nm.textContent=(D.ctl[0]==='slider'?D.ctl[1]+' – ':'')+D.name+(where?' (row '+p.at.slice(1)+')':'');d.appendChild(nm);
+ for(const c of many?D.ctl:[D.ctl])addCtl(d,p,c,many);   // a part can have more than one control
+ return d}
+function addCtl(d,p,[kind,label_,a,b,unit,field],many){
+ if(kind==='turn'){for(const [t,n,ti] of [['↺',-1,'Turn left (anticlockwise)'],['↻',1,'Turn right (clockwise)']]){const bt=document.createElement('button');bt.textContent=t+' '+label_;bt.title=ti;bt.onclick=()=>turnKnob(p,n);d.appendChild(bt)}}
+ else if(kind==='pulse'||kind==='hold'){const bt=document.createElement('button');bt.textContent=label_;
   if(kind==='pulse')bt.onclick=()=>pulse(p,a);else bt.onpointerdown=e=>{e.preventDefault();p.down=true;tick()};d.appendChild(bt)}
  else if(kind==='toggle'){const lb=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!p.on;cb.onchange=()=>{p.on=cb.checked;tick()};lb.append(cb,' '+label_);d.appendChild(lb)}
- else{const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.value=p[field];r.dataset.sid=p.id;
-  const o=document.createElement('b');o.textContent=r.value+unit;o.dataset.sid=p.id;
-  r.oninput=()=>{p[field]=+r.value;document.querySelectorAll(`[data-sid="${p.id}"]`).forEach(e=>{if(e.tagName==='INPUT')e.value=r.value;else e.textContent=r.value+unit});tick()};d.append(r,o)}
- return d}
+ else{const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.value=p[field];r.setAttribute('aria-label',label_);const sid=r.dataset.sid=p.id+field;
+  const o=document.createElement('b');o.textContent=r.value+unit;o.dataset.sid=sid;
+  r.oninput=()=>{p[field]=+r.value;document.querySelectorAll(`[data-sid="${sid}"]`).forEach(e=>{if(e.tagName==='INPUT')e.value=r.value;else e.textContent=r.value+unit});tick()};if(many){const lb=document.createElement('small');lb.textContent=label_;d.append(lb)}d.append(r,o)}}
 function remove(p){parts=parts.filter(q=>q!==p);if(selected===p)selected=null;tick()}
 // clicking empty space (not a part, wire, hole, control or the parts panel) lets go of what is selected
 let hit=false;
@@ -1169,6 +1221,106 @@ def closed():
 door.when_released = opened
 door.when_pressed = closed
 pause()`},
+ {n:'17. Smart fan (temperature sensor)',d:'A DHT11 measures temperature and humidity: VCC to +, GND to −, DATA to GP4. Drag the Temperature slider up; above 28 °C the fan switches on.',
+  parts:[...pwr,SEN('dht','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),SEN('fan','c12'),W('a12','L+:12','#e33'),W('a14','L-:14','#111'),W(GP17,'a13','#2aa7df')],
+  code:`import board
+import adafruit_dht
+from gpiozero import DigitalOutputDevice
+from time import sleep
+
+sensor = adafruit_dht.DHT11(board.D4)
+fan = DigitalOutputDevice(17)
+
+while True:
+    try:
+        temp = sensor.temperature
+        print(temp, "C  ", sensor.humidity, "% humidity")
+        if temp > 28:
+            fan.on()
+        else:
+            fan.off()
+    except RuntimeError as error:
+        print(error)      # a real DHT11 sometimes misses a reading
+    sleep(2)`},
+ {n:'18. Smoke alarm (gas sensor)',d:'An MQ-2 gas sensor has a tiny heater inside, so it needs 5V. Tick 💨 Smoke nearby to set off the alarm. (On a real Pi its OUT pin can reach 5V, so add a voltage divider before GP4 – the simulator lets you skip that. This is a model, not a real safety alarm!)',
+  parts:[W('P:R0','L+:1','#e33'),W(GND,'L-:1','#111'),SEN('gas','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'red','#2aa7df'),W(GP27,'a17','#a4c'),SEN('buz','c17'),W('a19','L-:19','#111')],
+  code:`from gpiozero import DigitalInputDevice, LED, Buzzer
+from signal import pause
+
+gas = DigitalInputDevice(4)
+led = LED(17)
+buzzer = Buzzer(27)
+
+def alarm():
+    print("SMOKE! Get out!")
+    led.blink(0.2, 0.2)
+    buzzer.beep(0.2, 0.2)
+
+def all_clear():
+    print("Air is clean")
+    led.off()
+    buzzer.off()
+
+gas.when_activated = alarm
+gas.when_deactivated = all_clear
+pause()`},
+ {n:'19. Thirsty plant (soil sensor)',d:'Two metal prongs measure how wet the soil is. Drag Soil wetness below 40% and the red "water me" LED comes on.',
+  parts:[...pwr,SEN('soil','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'red','#2aa7df')],
+  code:`from gpiozero import DigitalInputDevice, LED
+from signal import pause
+
+soil = DigitalInputDevice(4)      # HIGH when the soil is wet
+led = LED(17)
+
+def dry():
+    print("I'm thirsty - water me!")
+    led.on()
+
+def wet():
+    print("Ahh, thank you!")
+    led.off()
+
+soil.when_deactivated = dry
+soil.when_activated = wet
+pause()`},
+ {n:'20. Dimmer (rotary knob)',d:'Turn the knob to change the brightness of the LED, press it to switch the light off. Click the knob (or press ↻ Turn) to turn it one step.',
+  parts:[...pwr,SEN('knob','c3'),W(GP27,'a3','#f90'),W(GP22,'a4','#7b3'),W('P:L3','a5','#a4c'),W('a6','L+:6','#e33'),W('a7','L-:7','#111'),...ledAt(GP17,14,'#ffd21a','#2aa7df')],
+  code:`from gpiozero import RotaryEncoder, Button, PWMLED
+from signal import pause
+
+knob = RotaryEncoder(27, 22, max_steps=10)
+button = Button(4)
+led = PWMLED(17)
+
+def turned():
+    if knob.steps < 0:
+        knob.steps = 0          # can't be darker than off
+    led.value = knob.steps / 10
+    print("Brightness:", knob.steps * 10, "%")
+
+def pressed():
+    knob.steps = 0
+    led.off()
+    print("Off")
+
+knob.when_rotated = turned
+button.when_pressed = pressed
+pause()`},
+ {n:'21. Earthquake detector (vibration)',d:'A vibration sensor sends a pulse when it is shaken. Press 🫨 Shake (or click the sensor); the code counts the shakes and flashes the LED.',
+  parts:[...pwr,SEN('vib','c3'),W('a3','L+:3','#e33'),W('a5','L-:5','#111'),W('P:L3','a4','#f90'),...ledAt(GP17,10,'red','#2aa7df')],
+  code:`from gpiozero import DigitalInputDevice, LED
+
+sensor = DigitalInputDevice(4)
+led = LED(17)
+shakes = 0
+
+while True:
+    sensor.wait_for_active()
+    shakes = shakes + 1
+    print("Earthquake! Shakes so far:", shakes)
+    led.on()
+    sensor.wait_for_inactive()
+    led.off()`},
 ];
 const ps=document.getElementById('proj');
 PROJ.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.n;ps.appendChild(o)});
@@ -1181,7 +1333,7 @@ editor.on('change',clearErr);editor.on('cursorActivity',cm=>{const c=cm.getCurso
 function showProj(){const p=PROJ[ps.value];document.getElementById('desc').textContent=p.d;editor.setValue(p.code);clearErr();stop()}
 document.getElementById('reset').onclick=()=>{editor.setValue(PROJ[ps.value].code)};
 ps.onchange=showProj;
-document.getElementById('load').onclick=()=>{parts=PROJ[ps.value].parts.map(p=>{const q={level:70,dist:50,v:220,on:false,ang:0,...p,id:nid++,c:p.c||'red'};if(q.t!=='wire')q.L=[...(p.L||defLegs(q.t,q.at))];return q});selected=null;stop();tick()};
+document.getElementById('load').onclick=()=>{parts=PROJ[ps.value].parts.map(p=>{const q={level:70,dist:50,temp:22,hum:50,turns:0,v:220,on:false,ang:0,...p,id:nid++,c:p.c||'red'};if(q.t!=='wire')q.L=[...(p.L||defLegs(q.t,q.at))];return q});selected=null;stop();tick()};
 document.getElementById('clear').onclick=()=>{parts=[];selected=null;stop();tick()};
 document.getElementById('run').onclick=runPython;
 document.getElementById('stop').onclick=()=>stop();
@@ -1197,6 +1349,9 @@ window.__bb={
  read(p,pull=1){if(state.outs[p]!==undefined)return state.outs[p];const n=solveAll(state.outs).full('N:'+p);return n.lo&&!n.hi?0:n.hi&&!n.lo?1:pull},
  light(p){const f=solveAll(state.outs).full;const s=parts.find(q=>q.t==='ldr'&&powered(f,q)&&f(legs(q)[1])===f('N:'+p));return s?s.level/100:0},
  distance(echo,trig){const f=solveAll(state.outs).full;const s=parts.find(q=>q.t==='sonar'&&powered(f,q)&&f(legs(q)[2])===f('N:'+echo)&&f(legs(q)[1])===f('N:'+trig));return s?s.dist/100:null},
+ dht(pin,what){const f=solveAll(state.outs).full;const s=parts.find(q=>q.t==='dht'&&powered(f,q)&&f(q.L[1])===f('N:'+pin));return s?s[what]:null},
+ // steps turned so far; swapping the CLK and DT wires makes it count backwards, like a real one
+ knob(a,b){const f=solveAll(state.outs).full,A=f('N:'+a),B=f('N:'+b);for(const q of parts)if(q.t==='knob'&&powered(f,q)){const c=f(q.L[0]),d=f(q.L[1]);if(c===A&&d===B)return q.turns||0;if(c===B&&d===A)return -(q.turns||0)}return null},
  blink(p,on,off,n){if(blinkers[p])clearInterval(blinkers[p]);delete state.pwm[p];let v=1,c=0;state.outs[p]=1;redraw();
   const step=()=>{v=1-v;state.outs[p]=v;redraw();if(v===1&&n&&++c>=n){state.outs[p]=0;redraw();return}blinkers[p]=setTimeout(step,v?on:off)};blinkers[p]=setTimeout(step,on)},
 };
@@ -1207,6 +1362,8 @@ const PYLIB={
  m.read=new Sk.builtin.func(function(p,pull){return new Sk.builtin.int_(__bb.read(J(p),pull===undefined?1:J(pull)))});
  m.light=new Sk.builtin.func(function(p){return new Sk.builtin.float_(__bb.light(J(p)))});
  m.distance=new Sk.builtin.func(function(e,t){var d=__bb.distance(J(e),J(t));return d===null?N:new Sk.builtin.float_(d)});
+ m.dht=new Sk.builtin.func(function(p,w){var d=__bb.dht(J(p),J(w));return d===null?N:new Sk.builtin.int_(d)});
+ m.knob=new Sk.builtin.func(function(a,b){var d=__bb.knob(J(a),J(b));return d===null?N:new Sk.builtin.int_(d)});
  m.pwm=new Sk.builtin.func(function(p,v){__bb.pwm(J(p),J(v));return N});
  m.servo=new Sk.builtin.func(function(p,v){__bb.servo(J(p),v===N?null:J(v));return N});
  m.blink=new Sk.builtin.func(function(p,a,b,n){__bb.blink(J(p),J(a),J(b),J(n));return N});
@@ -1237,6 +1394,27 @@ def monotonic():
 def pause():
     while True:
         sleep(1)
+`,
+// Adafruit's DHT library, as used on a real Pi
+'src/lib/board.py':Array.from({length:28},(_,i)=>`D${i} = ${i}`).join('\n')+'\n',
+'src/lib/adafruit_dht.py':`import _bb
+class DHT11:
+    def __init__(self, pin, use_pulseio=True):
+        self._pin = 'GP' + str(int(pin))
+        _bb.input(self._pin)
+    def _read(self, what):
+        v = _bb.dht(self._pin, what)
+        if v is None:
+            raise RuntimeError("DHT sensor not found, check wiring")
+        return v
+    temperature = property(lambda self: self._read('temp'))
+    humidity = property(lambda self: self._read('hum'))
+    def measure(self):
+        self._read('temp')
+    def exit(self):
+        pass
+class DHT22(DHT11):
+    pass
 `,
 'src/lib/gpiozero.py':`import _bb
 import _bbpoll
@@ -1531,6 +1709,58 @@ class LineSensor(DigitalInputDevice):
         self._wait(True)
     def wait_for_no_line(self, timeout=None):
         self._wait(False)
+class RotaryEncoder:
+    def __init__(self, a, b, bounce_time=None, max_steps=16, threshold_steps=(0, 0), wrap=False, pin_factory=None):
+        self._a = _pin(a)
+        self._b = _pin(b)
+        self.max_steps = max_steps
+        self.wrap = wrap
+        self._steps = 0
+        self._count = 0
+        self.when_rotated = None
+        self.when_rotated_clockwise = None
+        self.when_rotated_counter_clockwise = None
+        _bb.input(self._a)
+        _bb.input(self._b)
+        self._seen = _bb.knob(self._a, self._b)
+        if self._seen is None:
+            print("RotaryEncoder: no knob found on " + self._a + " and " + self._b + " - check the wiring and power")
+        _bbpoll.buttons.append(self)
+    def _check(self):
+        n = _bb.knob(self._a, self._b)
+        if n is None or self._seen is None:
+            self._seen = n
+            return
+        while self._seen != n:
+            d = 1 if n > self._seen else -1
+            self._seen += d
+            self._count += 1
+            s = self._steps + d
+            m = self.max_steps
+            if m and abs(s) > m:
+                s = -d * m if self.wrap else d * m
+            self._steps = s
+            _fire(self.when_rotated, self)
+            _fire(self.when_rotated_clockwise if d > 0 else self.when_rotated_counter_clockwise, self)
+    def _get_steps(self):
+        self._check()
+        return self._steps
+    def _set_steps(self, v):
+        m = self.max_steps
+        v = int(v)
+        self._steps = max(-m, min(m, v)) if m else v
+    steps = property(_get_steps, _set_steps)
+    def _get_value(self):
+        return self.steps / self.max_steps if self.max_steps else 0
+    def _set_value(self, v):
+        self.steps = int(v * self.max_steps)
+    value = property(_get_value, _set_value)
+    def wait_for_rotate(self, timeout=None):
+        c = self._count
+        while self._count == c:
+            sleep(0.02)
+    def close(self):
+        pass
 class TrafficLights:
     def __init__(self, red=None, amber=None, green=None, yellow=None, pwm=False):
         if amber is None:
@@ -1634,8 +1864,9 @@ const GPIO_PY=()=>PYLIB['src/lib/gpiozero.py'].replace('import _bbpoll\nfrom tim
 let pyLoad=null,pyRun=null;
 function getPyodide(){
  if(!pyLoad)pyLoad=loadPyodide().then(py=>{
-  py.registerJsModule('_bb',{write:(p,v)=>__bb.write(p,v),input:p=>__bb.input(p),read:(p,pull=1)=>__bb.read(p,pull),light:p=>__bb.light(p),distance:(e,t)=>__bb.distance(e,t),blink:(p,a,b,n)=>__bb.blink(p,a,b,n),pwm:(p,v)=>__bb.pwm(p,v),servo:(p,v)=>__bb.servo(p,v==null?null:v),stopped:()=>stopFlag});
-  py.FS.writeFile('/home/pyodide/_bbrt.py',BBRT_PY);py.FS.writeFile('/home/pyodide/gpiozero.py',GPIO_PY());
+  // ?? undefined: Pyodide turns undefined into None, but null into a separate JsNull
+  py.registerJsModule('_bb',{write:(p,v)=>__bb.write(p,v),input:p=>__bb.input(p),read:(p,pull=1)=>__bb.read(p,pull),light:p=>__bb.light(p),distance:(e,t)=>__bb.distance(e,t)??undefined,dht:(p,w)=>__bb.dht(p,w)??undefined,knob:(a,b)=>__bb.knob(a,b)??undefined,blink:(p,a,b,n)=>__bb.blink(p,a,b,n),pwm:(p,v)=>__bb.pwm(p,v),servo:(p,v)=>__bb.servo(p,v==null?null:v),stopped:()=>stopFlag});
+  py.FS.writeFile('/home/pyodide/_bbrt.py',BBRT_PY);py.FS.writeFile('/home/pyodide/gpiozero.py',GPIO_PY());for(const m of['board','adafruit_dht'])py.FS.writeFile('/home/pyodide/'+m+'.py',PYLIB['src/lib/'+m+'.py']);
   py.setStdout({batched:t=>msg(esc(t))});py.setStderr({batched:t=>msg('<span style="color:#f77">'+esc(t)+'</span>')});
   py.setStdin({stdin:()=>{const v=prompt('Your program is asking for input:');return v===null?'':v}});
   py.runPython('import _bbrt');return py});
