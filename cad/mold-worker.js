@@ -1,4 +1,4 @@
-import {shaveBody} from './mold.js?v=4';
+import {shaveBody} from './mold.js?v=5';
 
 self.onmessage = ({data}) => {
   try { self.postMessage({body:shaveBody(data.body, data.stroke)}); }

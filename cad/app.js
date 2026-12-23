@@ -1,9 +1,11 @@
 import {THREE, OrbitControls, TransformControls} from './vendor/engine.js';
-import {createBody, createTextBody, normalizeBodyParameters, buildMesh, cloneBody, combineBodies, calculateBounds, estimateVolume, serializeProject, parseProject, exportSTL} from './model.js';
+import {createBody, createTextBody, updateCurvedText, normalizeBodyParameters, buildMesh, cloneBody, combineBodies, calculateBounds, estimateVolume, serializeProject, parseProject, exportSTL} from './model.js';
 import {moldCutters, moldCapacity} from './mold.js';
 import {MEMORY_LIMITS, trimHistory} from './memory.js';
 import {startMoldTask} from './mold-task.js';
 import {alignBodies, distributeBodies, mirrorBodies, linearPattern, radialPattern, importSTL, summarizeBodies} from './operations.js';
+import {starPoints} from './award.js';
+import {createAwardPanel} from './award-panel.js';
 
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -24,6 +26,7 @@ const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 let pointerStart = null;
 let moldStroke = null, moldBusy = false, moldGroup, moldCursor, moldHover = null;
 let textPreviewGroup = null, textPreviewTimer, textEditingId = null;
+let awardPanel = null, awardHidden = false, untouchedExample = false;
 let moldBatchStrokes = 0, moldTask = null, moldPreviewFrame = null, moldPreviewAt = 0, projectRevision = 0;
 
 function message(text, persistent = false) {
@@ -208,8 +211,8 @@ function openText() {
   textEditingId = editing?.id || null;
   if (editing) textTargetId = null;
   $('text-content').value = editing?.text || '';
-  $('text-height').value = editing?.dimensions[1] || 10;
-  $('text-depth').value = editing?.dimensions[2] || 2;
+  $('text-height').value = Number((editing?.params?.height || editing?.dimensions[1] || 10).toFixed(2));
+  $('text-depth').value = Number((editing?.params?.depth || editing?.dimensions[2] || 2).toFixed(2));
   $('text-action').value = textTargetId ? 'raised' : 'standalone';
   $('text-fit').checked = true;
   $('text-fit-field').hidden = !textTargetId;
@@ -228,6 +231,8 @@ function textDraft() {
   if (textEditingId) {
     const existing = project.bodies.find(b => b.id === textEditingId);
     if (!existing || existing.locked || existing.visible === false) throw Error('Select visible, unlocked text to edit.');
+    // Curved award lettering keeps following its surface when words change.
+    if (existing.params) return {body:{...updateCurvedText(existing, {text:content, height, depth}), name:content}, target, action};
     Object.assign(body, {id:existing.id, color:existing.color, position:existing.position.slice(), rotation:existing.rotation.slice()});
     const normal = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(...existing.rotation.map(THREE.MathUtils.degToRad)));
     body.position = new THREE.Vector3(...existing.position).addScaledVector(normal, (depth - existing.dimensions[2]) / 2).toArray();
@@ -338,7 +343,7 @@ function refresh() {
   all('[data-mirror]').forEach(button => { button.disabled = bodies.length === 0; });
   $('pattern-start').disabled = bodies.length === 0;
   scheduleMeasurements(); refreshGuide(); refreshMoldBudget();
-  renderBodyList();
+  renderBodyList(); refreshAward();
   updateOutline();
   if (bodies.length === 1 && !bodies[0].locked && ['move', 'rotate', 'scale'].includes(mode) && !sketch) {
     transform.setMode({move: 'translate', rotate: 'rotate', scale: 'scale'}[mode]);
@@ -399,6 +404,7 @@ function mutate(action, text) {
   if (moldBusy) return false;
   if (moldStroke) cancelMoldStroke();
   const before = snapshot();
+  untouchedExample = false;
   try {
     action();
     for (const body of project.bodies) normalizeBodyParameters(body);
@@ -447,11 +453,17 @@ function addShape(type) {
   if (moldBusy) return;
   if (mode === 'mold') setMode('select');
   if (sketch) cancelSketch();
-  const count = project.bodies.filter(b => b.type === type).length;
-  const names = {box: 'Box', cylinder: 'Cylinder', sphere: 'Sphere', cone: 'Cone', torus: 'Ring', roundedbox: 'Rounded box', tube: 'Tube', wedge: 'Wedge'};
-  const dimensions = type === 'torus' ? [36, 36, 10] : type === 'roundedbox' ? [40, 30, 20] : [30, 30, 30];
+  const star = type === 'star', count = project.bodies.filter(b => star ? /^Star \d+$/.test(b.name) : b.type === type).length;
+  const names = {box: 'Box', cylinder: 'Cylinder', sphere: 'Sphere', cone: 'Cone', torus: 'Ring', roundedbox: 'Rounded box', tube: 'Tube', wedge: 'Wedge', flame: 'Flame', star: 'Star'};
+  const dimensions = type === 'flame' ? [16, 16, 38] : type === 'star' ? [24, 24 * 0.951, 6] : type === 'torus' ? [36, 36, 10] : type === 'roundedbox' ? [40, 30, 20] : [30, 30, 30];
   const offset = Math.min(project.bodies.length, 10) * 6;
-  const body = createBody(type, {name: `${names[type]} ${count + 1}`, dimensions, position: [offset, offset, dimensions[2] / 2], color: palette[project.bodies.length % palette.length]});
+  let position = [offset, offset, dimensions[2] / 2];
+  if (project.award && project.bodies.length) {
+    // Beside the award, where a new part is easy to see and move.
+    const bounds = calculateBounds(project.bodies);
+    position = [bounds.max[0] + dimensions[0] / 2 + 6, bounds.min[1] + dimensions[1] / 2, dimensions[2] / 2];
+  }
+  const body = createBody(star ? 'extrusion' : type, {...(star && {points: starPoints()}), name: `${names[type]} ${count + 1}`, dimensions, position, color: palette[project.bodies.length % palette.length]});
   if (!mutate(() => { project.bodies.push(body); selected = new Set([body.id]); }, `${names[type]} added. Set exact dimensions in the inspector.`)) return;
   $('welcome-card').hidden = true;
   setMode('move');
@@ -495,8 +507,9 @@ function boolean(operation) {
 function fit(view = 'iso') {
   const bounds = calculateBounds(project.bodies.filter(b => b.visible !== false));
   const center = bounds.empty ? new THREE.Vector3(0, 0, 10) : new THREE.Vector3(...bounds.center);
-  const radius = Math.max(45, ...bounds.size) * 1.9;
-  const directions = {iso: [1, -1.35, 1.05], top: [0, -0.00001, 1.7], front: [0, -1.7, 0.03], right: [1.7, 0, 0.03]};
+  const radius = Math.max(45, ...bounds.size) * (project.award && viewport.clientWidth > viewport.clientHeight ? 1.65 : 1.9);
+  // An award faces front, so start where its lettering reads.
+  const directions = {iso: project.award ? [0.3, -1.3, 0.62] : [1, -1.35, 1.05], top: [0, -0.00001, 1.7], front: [0, -1.7, 0.03], right: [1.7, 0, 0.03]};
   camera.up.set(0, 0, 1);
   camera.position.copy(center).add(new THREE.Vector3(...directions[view]).multiplyScalar(radius));
   camera.near = 0.1;
@@ -562,7 +575,7 @@ function confirmChange(title, text, action) {
 function newProject() {
   const create = () => {
     cancelSketch();
-    mutate(() => { project = {version: 1, units: 'mm', name: 'Untitled design', bodies: []}; selected.clear(); }, 'Empty workspace ready. Add a shape or sketch a profile.');
+    mutate(() => { project = {version: 1, units: 'mm', name: 'Untitled design', bodies: []}; selected.clear(); awardHidden = false; }, 'Empty workspace ready. Add a shape or sketch a profile.');
     $('welcome-card').hidden = false; fit();
   };
   if (project.bodies.length) confirmChange('Start a new design?', 'This replaces the browser’s autosaved design. Download your current project first if you want a separate copy. You can also undo this change.', create);
@@ -590,6 +603,7 @@ function example(kind, initial = false) {
       }
       body.name = name;
       if (!initial) remember();
+      untouchedExample = initial;
       project = {version: 1, units: 'mm', name, bodies: [body]};
       selected.clear(); rebuild(); persist(); fit();
       if (!initial) { $('welcome-card').hidden = true; message(`${name} loaded. Select the body to make it your own.`); }
@@ -597,6 +611,45 @@ function example(kind, initial = false) {
   };
   if (!initial && project.bodies.length) confirmChange('Load an example?', 'The example replaces your current design. Save a project copy first if needed. You can undo this change.', load);
   else load();
+}
+function refreshAward() {
+  if (!awardPanel) return;
+  const show = Boolean(project.award) && !awardHidden;
+  document.body.classList.toggle('award-open', show); $('award-panel').hidden = !show;
+  $('award-start').setAttribute('aria-pressed', String(show));
+  if (show) awardPanel.render();
+}
+function startAward() {
+  if (moldBusy) return;
+  if (sketch) cancelSketch();
+  if (mode === 'mold') setMode('select');
+  $('welcome-card').hidden = true;
+  if (project.award) { awardHidden = !awardHidden; refresh(); fit(); return; }
+  const load = () => {
+    if (mutate(() => {
+      const fresh = awardPanel.start();
+      project = {version: 1, units: 'mm', name: 'Torch Bearer Award', ...fresh}; selected.clear(); awardHidden = false;
+    }, 'Your award is started. Follow the steps on the left.')) { setMode('select'); fit(); }
+  };
+  if (project.bodies.length && !untouchedExample) confirmChange('Start a Torch Bearer Award?', 'This replaces your current design. Save a project copy first if you need it. You can undo this change.', load);
+  else load();
+}
+/** A clean picture of the design, for sharing or voting. */
+function savePicture() {
+  const wasGrid = $('grid-enabled').checked, chosen = new Set(selected);
+  selected.clear(); refresh(); $('grid-enabled').checked = false; updateGridVisibility();
+  fit('iso'); renderer.render(scene, camera);
+  renderer.domElement.toBlob(blob => { if (blob) { download(blob, filename() + '.png', 'image/png'); message('Picture saved.'); } else message('The picture could not be saved. Try again.', true); }, 'image/png');
+  $('grid-enabled').checked = wasGrid; updateGridVisibility(); selected = chosen; refresh();
+}
+function bindAward() {
+  awardPanel = createAwardPanel($('award-panel'), {
+    getProject: () => project, change: mutate, quiet: action => { action(); persist(); },
+    selectedIds: () => [...selected], revision: () => projectRevision, select, setMode, addShape, startSketch,
+    exportSTL: exportModel, savePicture, saveProject, confirm: confirmChange,
+    close: () => { awardHidden = true; refresh(); message('Guide closed. Open it again with Torch Bearer.'); $('award-start').focus(); }
+  });
+  $('award-start').addEventListener('click', startAward); $('award-welcome').addEventListener('click', startAward);
 }
 function refreshMoldBudget() {
   $('mold-stroke-count').textContent = `${moldBatchStrokes} / ${MEMORY_LIMITS.moldStrokes} strokes`;
@@ -1089,6 +1142,7 @@ function bindUI() {
   $('body-text').addEventListener('change', () => {
     const body = editableBodies()[0]; if (!body || body.type !== 'text') return;
     mutate(() => {
+      if (body.params) { replaceBodies([updateCurvedText(body, {text:$('body-text').value.trim()})]); return; }
       const updated = createTextBody($('body-text').value.trim(), {height: body.dimensions[1], depth: body.dimensions[2]});
       body.text = updated.text; body.dimensions = updated.dimensions;
     }, 'Lettering updated, preserving letter height and thickness.');
@@ -1208,7 +1262,7 @@ function bindUI() {
 }
 
 try {
-  setupScene(); bindUI();
+  setupScene(); bindUI(); bindAward();
   const options = preferences();
   guideExpanded = options.guideExpanded !== false;
   guideProgress = new Set(Array.isArray(options.guideProgress) ? options.guideProgress.filter(s => ['start', 'size', 'sketch', 'export'].includes(s)) : []);
@@ -1228,6 +1282,8 @@ try {
     }
   } else example('bracket', true);
   setExperience(options.experience, false);
+  // Teachers can link straight to the assignment: /cad/#torch-bearer
+  if (location.hash === '#torch-bearer') { if (project.award) { awardHidden = false; refresh(); fit(); } else startAward(); }
   $('loading').hidden = true;
   document.documentElement.dataset.ready = 'true';
 } catch (error) {

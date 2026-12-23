@@ -1,11 +1,12 @@
+import {normalizeAward} from './award-settings.js';
 import {THREE, Brush, Evaluator, ADDITION, SUBTRACTION, INTERSECTION, STLExporter, FontLoader, TextGeometry, RoundedBoxGeometry, STUDIO_FONT} from './vendor/engine.js';
 
-const TYPES = new Set(['box', 'roundedbox', 'cylinder', 'tube', 'sphere', 'cone', 'torus', 'wedge', 'text', 'extrusion', 'custom']);
+const TYPES = new Set(['box', 'roundedbox', 'cylinder', 'tube', 'sphere', 'cone', 'torus', 'wedge', 'text', 'extrusion', 'custom', 'flame', 'cup']);
 const MAX_BODIES = 100;
 const MAX_VERTICES = 150000;
 const MAX_PROJECT_VERTICES = 300000;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const DEFAULT_NAMES = {box:'Box', roundedbox:'Rounded box', cylinder:'Cylinder', tube:'Tube', sphere:'Sphere', cone:'Cone', torus:'Ring', wedge:'Wedge', text:'Text', extrusion:'Extruded sketch', custom:'Combined body'};
+const DEFAULT_NAMES = {box:'Box', roundedbox:'Rounded box', cylinder:'Cylinder', tube:'Tube', sphere:'Sphere', cone:'Cone', torus:'Ring', wedge:'Wedge', text:'Text', extrusion:'Extruded sketch', custom:'Combined body', flame:'Flame', cup:'Torch cup'};
 const studioFont = new FontLoader().parse(STUDIO_FONT);
 
 function check(condition, message) {
@@ -93,6 +94,17 @@ function positiveParameter(value, label, allowZero = false) {
   return value;
 }
 
+const FLAME_STYLES = new Set(['swirl', 'smooth', 'gem']);
+
+/** Curved lettering is a row of upright letters around a vertical cylinder. */
+function validateCurve(params) {
+  return {
+    radius:positiveParameter(params.radius, 'Curve radius'),
+    height:positiveParameter(params.height, 'Letter height'),
+    depth:positiveParameter(params.depth, 'Text thickness')
+  };
+}
+
 /** Clamp valid shape parameters after an explicit resize; imports remain strict. */
 export function normalizeBodyParameters(body) {
   const dimensions = vector(body.dimensions, 'Dimensions', 0.01, 100000);
@@ -139,13 +151,21 @@ function validateBody(raw) {
     check(wall < Math.min(body.dimensions[0], body.dimensions[1]) / 2, 'Wall thickness must leave an open center in the tube.');
     body.params = {wall};
   }
-  if (body.type === 'text') body.text = validateText(raw.text);
+  if (body.type === 'text') {
+    body.text = validateText(raw.text);
+    if (raw.params) body.params = validateCurve(raw.params);
+  }
+  if (body.type === 'flame') {
+    const style = raw.params?.style ?? 'swirl';
+    check(FLAME_STYLES.has(style), 'Choose a swirl, smooth, or gem flame.');
+    body.params = {style};
+  }
   return body;
 }
 
 export function createBody(type, options = {}) {
   if (type === 'text' && !options.dimensions) return createTextBody(options.text ?? 'Text', options);
-  const dimensions = type === 'torus' ? [40, 40, 10] : type === 'extrusion' ? [40, 30, 12] : [30, 30, 30];
+  const dimensions = type === 'flame' ? [16, 16, 38] : type === 'cup' ? [18, 18, 12] : type === 'torus' ? [40, 40, 10] : type === 'extrusion' ? [40, 30, 12] : [30, 30, 30];
   return validateBody({
     id:identifier(), name:DEFAULT_NAMES[type] || 'Body', type, color:'#df9b64', dimensions,
     position:[0, 0, (options.dimensions || dimensions)[2] / 2], rotation:[0, 0, 0], visible:true, locked:false,
@@ -166,6 +186,114 @@ export function createTextBody(text, options = {}) {
     check(size.x > 0 && size.y > 0, 'The text must contain visible letters.');
     return createBody('text', {name:text.slice(0, 80).trim(), dimensions:[size.x / size.y * height, height, depth], ...bodyOptions, text});
   } finally { geometry.dispose(); }
+}
+
+// Capital-letter height as a share of the font size, so “height” means what a
+// student would measure on the print, even when a line contains g, y or |.
+const CAP_RATIO = (() => {
+  const glyph = new TextGeometry('H', {font:studioFont, size:1, depth:1, curveSegments:1, bevelEnabled:false});
+  glyph.computeBoundingBox();
+  const ratio = glyph.boundingBox.max.y; glyph.dispose();
+  return ratio;
+})();
+const advance = character => (STUDIO_FONT.glyphs[character]?.ha || 0) / STUDIO_FONT.resolution;
+
+/** Width of a line of lettering, measured along the surface it follows. */
+export function curvedTextLength(text, height) {
+  return [...text].reduce((sum, character) => sum + advance(character), 0) * height / CAP_RATIO;
+}
+
+/** Local frame: X right, Y up, Z out. The origin is the middle of the baseline. */
+function curvedTextGeometry(text, {radius, height, depth}) {
+  const size = height / CAP_RATIO, positions = [];
+  let cursor = -curvedTextLength(text, height) / 2;
+  for (const character of text) {
+    const width = advance(character) * size;
+    if (character.trim()) {
+      const angle = (cursor + width / 2) / radius;
+      const letter = new TextGeometry(character, {font:studioFont, size, depth, curveSegments:4, bevelEnabled:false});
+      letter.translate(-width / 2, 0, 0); letter.rotateY(angle);
+      letter.translate(radius * Math.sin(angle), 0, radius * (Math.cos(angle) - 1));
+      const flat = letter.index ? letter.toNonIndexed() : letter;
+      for (const value of flat.getAttribute('position').array) positions.push(value);
+      if (flat !== letter) flat.dispose();
+      letter.dispose();
+    }
+    cursor += width;
+  }
+  check(positions.length > 0, 'The text must contain visible letters.');
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeBoundingBox();
+  return geometry;
+}
+
+function curvedTextBox(text, params) {
+  const geometry = curvedTextGeometry(text, params);
+  const box = geometry.boundingBox.clone(); geometry.dispose();
+  return {size:box.getSize(new THREE.Vector3()), center:box.getCenter(new THREE.Vector3())};
+}
+
+const eulerOf = rotation => new THREE.Euler(...rotation.map(THREE.MathUtils.degToRad));
+
+/** Lettering whose baseline middle sits at anchor. */
+export function createCurvedText(text, {radius, height, depth, anchor = [0, 0, 0], rotation = [90, 0, 0], ...options}) {
+  validateText(text);
+  const params = validateCurve({radius, height, depth}), box = curvedTextBox(text, params);
+  const position = box.center.applyEuler(eulerOf(rotation)).add(new THREE.Vector3(...anchor)).toArray();
+  return createBody('text', {name:text.slice(0, 80).trim(), ...options, text, params, dimensions:box.size.toArray(), position, rotation});
+}
+
+/** Change words or letter size while curved lettering stays on its surface. */
+export function updateCurvedText(body, {text = body.text, height, depth} = {}) {
+  validateText(text);
+  const params = validateCurve({...body.params, ...(height && {height}), ...(depth && {depth})});
+  const before = curvedTextBox(body.text, body.params), after = curvedTextBox(text, params), rotation = eulerOf(body.rotation);
+  const stretch = new THREE.Vector3(...body.dimensions).divide(before.size);
+  const anchor = new THREE.Vector3(...body.position).sub(before.center.multiply(stretch).applyEuler(rotation));
+  return validateBody({...body, text, params, dimensions:after.size.multiply(stretch).toArray(), position:after.center.multiply(stretch).applyEuler(rotation).add(anchor).toArray()});
+}
+
+/** Closed solid from rings of points stacked upward, capped at both ends. */
+function loft(rings) {
+  const sides = rings[0].length, positions = rings.flat(2), index = [];
+  const base = rings.length * sides;
+  for (const ring of [rings[0], rings.at(-1)]) positions.push(...[0, 1, 2].map(axis => ring.reduce((sum, point) => sum + point[axis], 0) / sides));
+  for (let side = 0; side < sides; side++) {
+    const next = (side + 1) % sides;
+    for (let level = 0; level < rings.length - 1; level++) {
+      const a = level * sides + side, b = level * sides + next;
+      index.push(a, b, b + sides, a, b + sides, a + sides);
+    }
+    index.push(base, next, side, base + 1, base - sides + side, base - sides + next);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setIndex(index);
+  return geometry;
+}
+
+function flameGeometry(style) {
+  const gem = style === 'gem', sides = gem ? 6 : 36, levels = gem ? [0, 0.28, 0.6, 0.97] : Array.from({length:29}, (_, i) => i / 28 * 0.985);
+  const rings = levels.map(t => {
+    const width = t < 0.3 ? 0.58 + 0.42 * Math.sin(t / 0.3 * Math.PI / 2) : Math.pow(Math.cos((t - 0.3) / 0.7 * Math.PI / 2), 1.15);
+    const lean = gem ? 0.1 * t : 0.34 * t * Math.sin(t * Math.PI * 1.55 + 0.35);
+    return Array.from({length:sides}, (_, side) => {
+      const angle = side / sides * Math.PI * 2 + (gem ? t * 0.9 : 0);
+      const ridge = style === 'swirl' ? 1 + 0.17 * Math.sin(Math.PI * t) * Math.cos(3 * angle - 4.6 * t) : 1;
+      return [Math.cos(angle) * width * ridge / 2 + lean, Math.sin(angle) * width * ridge / 2, t * 2.4];
+    });
+  });
+  const geometry = loft(rings);
+  if (!gem) return geometry;
+  const flat = geometry.toNonIndexed(); geometry.dispose();
+  return flat;
+}
+
+function cupGeometry() {
+  const profile = [[0.68, 0], [0.86, 0.6], [1, 0.76], [1, 1]];
+  const geometry = loft(profile.map(([radius, z]) => Array.from({length:48}, (_, i) => [Math.cos(i / 24 * Math.PI) * radius, Math.sin(i / 24 * Math.PI) * radius, z])));
+  const flat = geometry.toNonIndexed(); geometry.dispose();
+  return flat;
 }
 
 export function cloneBody(body, options = {}) {
@@ -224,7 +352,9 @@ export function buildMesh(body) {
       indexed.dispose();
       break;
     }
-    case 'text': geometry = new TextGeometry(valid.text, {font:studioFont, size:1, depth:1, curveSegments:8, bevelEnabled:false}); break;
+    case 'flame': geometry = flameGeometry(valid.params.style); break;
+    case 'cup': geometry = cupGeometry(); break;
+    case 'text': geometry = valid.params ? curvedTextGeometry(valid.text, valid.params) : new TextGeometry(valid.text, {font:studioFont, size:1, depth:1, curveSegments:8, bevelEnabled:false}); break;
     case 'extrusion': {
       const shape = new THREE.Shape(valid.points.map(point => new THREE.Vector2(...point)));
       geometry = new THREE.ExtrudeGeometry(shape, {depth:1, bevelEnabled:false, steps:1});
@@ -389,7 +519,8 @@ export function parseProject(input) {
     vertices += body.geometry?.position.length / 3 || 0;
   }
   check(vertices <= MAX_PROJECT_VERTICES, 'This project contains too many mesh vertices.');
-  return {version:1, units:'mm', name:raw.name.trim(), bodies};
+  const award = normalizeAward(raw.award);
+  return {version:1, units:'mm', name:raw.name.trim(), bodies, ...(award && {award})};
 }
 
 export function serializeProject(bodiesOrProject, name = 'Untitled design') {

@@ -12,7 +12,7 @@ export function startMoldTask(body, stroke, {WorkerClass = globalThis.Worker, ti
     rejectTask = reject;
     try {
       if (!WorkerClass) throw Error('This browser cannot run the eraser. Try a current browser.');
-      worker = new WorkerClass(new URL('./mold-worker.js?v=4', import.meta.url), {type:'module'});
+      worker = new WorkerClass(new URL('./mold-worker.js?v=5', import.meta.url), {type:'module'});
       worker.onmessage = ({data}) => {
         if (settled) return;
         if (data?.error) { fail(Error(data.error)); return; }

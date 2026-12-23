@@ -2,6 +2,12 @@
 
 A static, account-free 3D modeling workspace at `/cad/`. It runs directly on GitHub Pages. All JavaScript, styles, and geometry dependencies are served from this repository; there is no backend, CDN, analytics, or login requirement for this page.
 
+## Torch Bearer Award
+
+**Torch Bearer** in the top bar opens a five-step guide: base, torches, centerpiece, words, and finish. Link students straight to it with `/cad/#torch-bearer`. Each step names one modeling idea and has a short hands-on task that ticks itself off when the design shows it was done. Finish checks that parts overlap, the model sits on the floor, it fits a 180 mm printer, and letters are at least 3 mm tall. It then downloads an STL, a picture, or the editable project.
+
+Every award part is an ordinary body with a steady `award-` id. A new choice rebuilds only the parts it affects, so hand edits elsewhere and added shapes stay. Parts overlap rather than being unioned, and slicers print overlapping shells as one piece. `award.js` builds and checks the bodies, `award-settings.js` holds the options and default wording, and `award-panel.js` draws the guide. Change the default school line in `AWARD_DEFAULTS`.
+
 ## Making a model
 
 - Choose **Beginner** for a short guided workflow, simpler tool names, and fewer precision controls. Choose **Advanced** for alignment, distribution, mirroring, patterns, model measurements, workplanes, and view options. Switching modes preserves the project; the preference is remembered on this device. Beginner exports all visible bodies and uses millimeters for STL import.
@@ -48,9 +54,11 @@ From the repository root:
 node cad/test-model.mjs
 node cad/test-operations.mjs
 node cad/test-mold.mjs
+node cad/test-award.mjs
 node --max-old-space-size=96 cad/test-memory.mjs
 BROWSER_EXECUTABLE=/usr/bin/chromium node cad/test-browser.mjs
 BROWSER_EXECUTABLE=/usr/bin/chromium node cad/test-features.mjs
+BROWSER_EXECUTABLE=/usr/bin/chromium node cad/test-award-browser.mjs
 ```
 
 Browser tests need `playwright` available to Node. The original workflow uses port 8794 and saves proof under `/tmp/form3d-test`; the expanded features suite uses port 8795 and `/tmp/form3d-features-test`. Omit `BROWSER_EXECUTABLE` to use Playwright’s installed Chromium. The cloud environment already has Playwright in `/workspace/node_modules`; other development machines can install it outside the checkout in a parent directory. No production browser dependency installation is required.
