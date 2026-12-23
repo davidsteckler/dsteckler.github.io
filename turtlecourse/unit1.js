@@ -588,6 +588,51 @@ function coilContent(){
   '<div class="mini-note">Experiment with different circle sizes and forward distances. Your drawing can look different from the example. Add a comment describing what your pattern looks like to you.</div>'+
   '<p>Click <strong>Run</strong> to view your creation, then check your program when ready.</p>';
 }
+function coilCommandExamples(){
+  var examples=[
+    {
+      command:"bgcolor",title:"Background color",
+      explanation:"Set the color of the whole Turtle World. Put this command near the top of your program.",
+      samples:[
+        {value:'"white"',background:"white",caption:"White background"},
+        {value:'"lavender"',background:"lavender",caption:"Lavender background"}
+      ]
+    },
+    {
+      command:"color",title:"Pen color",
+      explanation:"Set the color of the lines the turtle draws next. Call it again before a ring to switch colors.",
+      samples:[
+        {value:'"purple"',ink:"purple",caption:"Purple line"},
+        {value:'"teal"',ink:"teal",caption:"Teal line"}
+      ]
+    },
+    {
+      command:"pensize",title:"Line thickness",
+      explanation:"Set the pen width in pixels. The turtle keeps using that width until you change it.",
+      samples:[
+        {value:"2",width:2,caption:"2 pixels wide"},
+        {value:"5",width:5,caption:"5 pixels wide"}
+      ]
+    }
+  ];
+  return examples.map(function(example){
+    var pair=example.samples.map(function(sample){
+      // These style values come from the fixed examples above.
+      var style="--sample-bg:"+(sample.background||"white")+";--sample-ink:"+(sample.ink||"#263747")+
+        ";--sample-width:"+(sample.width||2)+"px";
+      return '<figure class="coil-command-sample">'+
+        '<code>'+example.command+'(<mark>'+escapeHtml(sample.value)+'</mark>)<br>circle(20)</code>'+
+        '<div class="coil-command-world" style="'+style+'" aria-hidden="true"><span></span></div>'+
+        '<figcaption>'+sample.caption+'</figcaption>'+
+      '</figure>';
+    }).join("");
+    return '<section class="coil-command-card">'+
+      '<h4>'+example.title+'</h4><p>'+example.explanation+'</p>'+
+      '<div class="coil-command-pair">'+pair+'</div>'+
+    '</section>';
+  }).join("");
+}
+
 function colorsContent(){
   var demo=[
     'bgcolor("lavender")',
@@ -602,13 +647,11 @@ function colorsContent(){
     "forward(25)"
   ].join("\n");
   return '<h2>Colored Slinky Coil</h2><p>Remix your Slinky Coil Challenge with your own colors, line thickness, and ring pattern.</p>'+
-    '<h3>Try three new commands</h3>'+
-    '<ul class="task-list">'+
-      '<li><span><code>bgcolor("lavender")</code> sets the color of the whole Turtle World. Put it near the top.</span></li>'+
-      '<li><span><code>color("purple")</code> changes the pen color for everything you draw next. Call it again before a ring to switch colors.</span></li>'+
-      '<li><span><code>pensize(5)</code> makes the pen 5 pixels wide. Try <code>pensize(2)</code> for a thinner line. The width stays the same until you change it.</span></li>'+
-    '</ul>'+
-    '<p>Try this two-ring demo in <code>main.py</code>. Color names and hex codes both go in quotes. The number in <code>pensize()</code> goes in without quotes.</p>'+
+    '<h3>What does each command change?</h3>'+
+    '<p>Each example draws the same circle. Compare the two results when you change the highlighted value.</p>'+
+    coilCommandExamples()+
+    '<h3>Try them together</h3>'+
+    '<p>Run this two-ring demo in <code>main.py</code>. Put color names and hex codes in quotes. Use a number without quotes for <code>pensize()</code>.</p>'+
     '<pre class="codebox">'+escapeHtml(demo)+'</pre>'+
     '<h3>Make your own coil</h3>'+
     '<p>Build on the demo or start with your code from 1.1.6. Use the dropdown to explore five ideas. Choose your own colors, spacing, and ring sizes.</p>'+
