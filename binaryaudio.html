@@ -41,7 +41,6 @@
       background: radial-gradient(1200px 700px at 30% 20%, #162347, var(--bg));
       color: var(--text);
       min-height: 100vh;
-      padding: 24px;
     }
 
     .wrap {
@@ -165,12 +164,28 @@
       padding: 12px;
     }
 
+    body.ds-binary-page.ds-binary-audio {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .audio-activities {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-gutter: stable both-edges;
+    }
+
+    body.ds-binary-page > main.audio-activities { margin-top: 0 !important; }
+    .audio-activities > .wrap { margin-top: 20px; }
+
     .audio-visualizer {
-      position: sticky;
-      top: calc(var(--student-nav-height, 0px) + 6px);
-      z-index: 5;
-      justify-self: center;
-      width: min(100%, 720px);
+      flex: none;
+      width: min(calc(100% - 24px), 720px);
+      margin: 6px auto 8px;
       padding: 10px clamp(8px, 2vw, 24px);
       border: 1px solid #cec4b1;
       border-radius: 16px;
@@ -467,7 +482,6 @@
     @media (max-width: 860px) {
       .wrap { grid-template-columns: minmax(0, 1fr); }
       .topRow { grid-template-columns: 1fr; justify-items: start; }
-      body { padding: 16px; }
     }
 
   </style>
@@ -475,7 +489,7 @@
 <link rel="stylesheet" href="shared-site-header.css?v=1"><link rel="stylesheet" href="/learn/student-nav.css?v=2">
 <script defer src="/learn/student-nav.js?v=2"></script>
 </head>
-<body data-student-area="binary" data-student-layout="flow" class="ds-learning-page ds-binary-page">
+<body data-student-area="binary" data-student-layout="flow" class="ds-learning-page ds-binary-page ds-binary-audio">
 <header class="site-header ds-global-nav">
   <div class="wrap topbar">
     <a class="brand ds-brand" href="index.html">
@@ -494,6 +508,15 @@
     </nav>
   </div>
 </header>
+<section class="audio-visualizer" aria-labelledby="audioVisualizerTitle">
+  <div class="audio-visualizer-header">
+    <span class="audio-visualizer-title" id="audioVisualizerTitle">Binary Bulbs</span>
+    <button id="stopBtn" class="danger audio-stop">Stop sound</button>
+  </div>
+  <div class="audio-bulbs" id="audioBulbs" role="img" aria-label="Byte 00000000"></div>
+  <div class="audio-byte-caption" id="audioByteCaption">Play a note to see its byte</div>
+</section>
+<main class="audio-activities" aria-label="Binary audio activities" tabindex="0">
 <div class="ds-pathbar">
   <div class="ds-path-head">
     <div>
@@ -535,15 +558,6 @@
 </div>
 
   <div class="wrap">
-    <section class="audio-visualizer full" aria-labelledby="audioVisualizerTitle">
-      <div class="audio-visualizer-header">
-        <span class="audio-visualizer-title" id="audioVisualizerTitle">Binary Bulbs</span>
-        <button id="stopBtn" class="danger audio-stop">Stop sound</button>
-      </div>
-      <div class="audio-bulbs" id="audioBulbs" role="img" aria-label="Byte 00000000"></div>
-      <div class="audio-byte-caption" id="audioByteCaption">Play a note to see its byte</div>
-    </section>
-
     <!-- Card 1 -->
     <div class="card">
       <div class="topRow">
@@ -645,6 +659,7 @@
       <div class="controls">
         <button id="clearSeqBtn" class="danger">Clear sequence</button>
         <button id="playSeqBtn" class="secondary">Play sequence</button>
+        <button id="stopSeqBtn" class="danger" disabled>Stop sequence</button>
       </div>
 
       <div class="binaryBox" style="margin-top: 14px;">
@@ -689,6 +704,12 @@
       <div class="paletteGrid" id="paletteGrid" aria-label="Binary palette grid"></div>
     </div>
   </div>
+
+  <div class="ds-step-footer">
+    <a class="ds-next-card ds-prev" href="binarygraphics.html"><small>← Previous</small><strong>Binary 9 · Graphics & Animation</strong><span>See how computers draw shapes and create motion from frames.</span></a>
+    <a class="ds-next-card ds-next" href="course.html"><small>Finished →</small><strong>Binary sequence complete</strong><span>Go back to the course and choose what you want to work on next.</span></a>
+  </div>
+</main>
 
   <script>
     // ============================================================
@@ -1436,6 +1457,7 @@
     const restBtn = document.getElementById("restBtn");
     const clearSeqBtn = document.getElementById("clearSeqBtn");
     const playSeqBtn = document.getElementById("playSeqBtn");
+    const stopSeqBtn = document.getElementById("stopSeqBtn");
     const sequence = document.getElementById("sequence");
     const binKeys = document.querySelectorAll(".binKey");
 
@@ -1592,6 +1614,7 @@
       if (makerHold) { endMakerHold(); }
       stopPlayback();
       const playback = sequencePlayback;
+      stopSeqBtn.disabled = false;
 
       for (const item of userSequence) {
         if (playback !== sequencePlayback) return;
@@ -1609,10 +1632,16 @@
         stopTone(tone);
         await new Promise(r => setTimeout(r, 20));
       }
+
+      if (playback === sequencePlayback) stopSeqBtn.disabled = true;
     }
 
     clearSeqBtn.addEventListener("click", clearSequence);
     playSeqBtn.addEventListener("click", playSequence);
+    stopSeqBtn.addEventListener("click", () => {
+      stopPlayback();
+      showAudioByte(0, "Sequence stopped");
+    });
 
     updateSequenceDisplay();
 
@@ -1635,6 +1664,7 @@
 
     function stopPlayback() {
       sequencePlayback += 1;
+      stopSeqBtn.disabled = true;
       pauseAll();
       stopTone(activeTone);
       stepHold = null;
@@ -1734,10 +1764,6 @@
     resetStepper(true);
     buildPalette();
   </script>
-<div class="ds-step-footer">
-    <a class="ds-next-card ds-prev" href="binarygraphics.html"><small>← Previous</small><strong>Binary 9 · Graphics & Animation</strong><span>See how computers draw shapes and create motion from frames.</span></a>
-    <a class="ds-next-card ds-next" href="course.html"><small>Finished →</small><strong>Binary sequence complete</strong><span>Go back to the course and choose what you want to work on next.</span></a>
-  </div>
 <script>
 (function(){
   const b=document.querySelector('.ds-menu-toggle');
