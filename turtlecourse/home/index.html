@@ -116,6 +116,15 @@
     .legend-dot svg{width:10px;height:10px}
 
     .empty{padding:30px;text-align:center;color:var(--muted)}
+    .course-backup{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 16px;padding:12px 14px;background:var(--paper-2);border:1px solid var(--line);border-radius:12px;scroll-margin-top:66px}
+    .course-backup h2{margin:0 0 4px;font:600 15px var(--head)}
+    .course-backup p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+    .course-backup-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .course-backup-actions button{min-height:40px;padding:8px 12px;border:1px solid var(--teal-dark);border-radius:8px;background:#fff;color:var(--teal-dark);font-weight:750;font-size:12px;cursor:pointer}
+    .course-backup-actions button:first-child{background:var(--teal-dark);color:#fff}
+    .course-backup-actions button:hover{box-shadow:0 0 0 2px #8ec7cb}
+    .course-backup-actions button:disabled{opacity:.6;cursor:wait}
+    #courseBackupStatus:not(:empty){flex-basis:100%;color:var(--ink)}
     footer{max-width:1120px;margin:0 auto;padding:0 18px 30px;color:#9a9488;font-size:11.5px}
     mark{background:#fff0b8;border-radius:3px;padding:0 1px}
 
@@ -163,6 +172,19 @@
         <a class="next-title" id="nextTitle" href="/turtlecourse/#1.1.1">1.1.1 Intro to Python with the Turtle</a>
       </div>
       <div class="next-legend" id="legend" aria-label="Activity types"></div>
+    </section>
+
+    <section class="course-backup" id="course-backup" aria-labelledby="courseBackupTitle">
+      <div>
+        <h2 id="courseBackupTitle">Take your work with you</h2>
+        <p>Save your code, answers, and progress in one file. Open it on another device to keep working.</p>
+      </div>
+      <div class="course-backup-actions">
+        <button type="button" id="saveCourseBackup">Save Course Backup</button>
+        <button type="button" id="openCourseBackup">Open Course Backup</button>
+        <input type="file" id="courseBackupFile" accept=".json,application/json" hidden>
+      </div>
+      <p id="courseBackupStatus" role="status"></p>
     </section>
 
     <div class="search">
@@ -234,24 +256,27 @@ var KEY="dsteckler-turtlecourse-unit1-v1",UI_KEY="dsteckler-turtlecourse-home-v1
   moves.forEach(function(m){keys.forEach(function(k){if(k.indexOf(pre+m[0])===0){localStorage.setItem(pre+m[1]+k.slice((pre+m[0]).length),localStorage.getItem(k));localStorage.removeItem(k)}});keys=keys.map(function(k){return k.indexOf(pre+m[0])===0?pre+m[1]+k.slice((pre+m[0]).length):k})});
   localStorage.setItem("dsteckler-turtlecourse-ids-v2","1");
 }catch(e){}})();
-var done={};try{var st=JSON.parse(localStorage.getItem(KEY)||"null");if(st&&st.done)done=st.done}catch(e){}
+var done={},next;
 var ui={open:{"u1":true,"l1.1":true}};try{var u=JSON.parse(localStorage.getItem(UI_KEY)||"null");if(u&&u.open)ui=u}catch(e){}
 function saveUi(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui))}catch(e){}}
 function esc(x){return String(x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function href(a){return a.url||"/turtlecourse/#"+a.id}
 
-try{var practice=JSON.parse(localStorage.getItem("dsteckler-pythoncourse-progress-v3-unit1")||"{}")||{};COURSE.forEach(function(u){u.lessons.forEach(function(l){l.acts.forEach(function(a){if(a.pythonId&&practice[a.pythonId])done[a.id]=true;});});});}catch(e){}
 var all=[];COURSE.forEach(function(u){u.lessons.forEach(function(l){l.acts.forEach(function(a){all.push(a)})})});
-var next=all.filter(function(a){return !done[a.id]})[0];
-
-// Next assignment + legend
-if(next){
-  document.getElementById("nextLabel").textContent=all.some(function(a){return done[a.id]})?"Next assignment":"Start here";
-  document.getElementById("nextTitle").textContent=next.id+" "+next.name;
-  document.getElementById("nextTitle").href=document.getElementById("nextPlay").href=href(next);
-}else{
-  document.getElementById("nextLabel").textContent="All available activities complete";
-  document.getElementById("nextTitle").textContent="Review Unit 1";
+function refreshProgress(){
+  done={};
+  try{var st=JSON.parse(localStorage.getItem(KEY)||"null");if(st&&st.done)done=st.done}catch(e){}
+  try{
+    var practice=JSON.parse(localStorage.getItem("dsteckler-pythoncourse-progress-v3-unit1")||"{}")||{};
+    all.forEach(function(a){if(a.pythonId&&practice[a.pythonId])done[a.id]=true});
+  }catch(e){}
+  next=all.find(function(a){return !done[a.id]});
+  var label=document.getElementById("nextLabel"),title=document.getElementById("nextTitle"),play=document.getElementById("nextPlay");
+  label.textContent=next?(all.some(function(a){return done[a.id]})?"Next assignment":"Start here"):"All available activities complete";
+  title.textContent=next?next.id+" "+next.name:"Review Unit 1";
+  title.href=play.href=href(next||all[0]);
+  play.setAttribute("aria-label",next?"Start next assignment":"Review Unit 1");
+  render(document.getElementById("search").value);
 }
 document.getElementById("legend").innerHTML=Object.keys(KIND).map(function(t){return '<span class="type-'+t+'"><i class="legend-dot">'+ICON[t]+'</i>'+KIND[t]+'</span>'}).join("");
 
@@ -302,7 +327,9 @@ function render(q){
   document.getElementById("units").innerHTML=html;
   document.getElementById("empty").hidden=!q||shown>0;
 }
-render();
+refreshProgress();
+document.addEventListener("course-backup-restored",refreshProgress);
+window.addEventListener("pageshow",function(e){if(e.persisted)refreshProgress()});
 
 document.getElementById("units").addEventListener("click",function(e){
   var uh=e.target.closest(".unit-head"),lh=e.target.closest(".lesson-head");
@@ -317,6 +344,7 @@ document.getElementById("expandAll").addEventListener("click",function(){
 });
 })();
 </script>
+<script defer src="/turtlecourse/course-backup.js?v=1"></script>
 <script defer src="/turtlecourse/language.js?v=4-shared"></script>
 </body>
 </html>
