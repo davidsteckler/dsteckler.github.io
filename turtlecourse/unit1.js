@@ -163,7 +163,7 @@ var saveState=document.getElementById("saveState");
 var currentIndex=0,editorReady=false,pendingCheck=null,finishView=false;
 function el(id){return document.getElementById(id)}
 function escapeHtml(x){return String(x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}window.dispatchEvent(new Event("turtlecourse-progress"))}
 function answers(){var id=LESSONS[currentIndex].id;if(!state.draft[id])state.draft[id]={};return state.draft[id]}
 function doneCount(){return LESSONS.filter(function(l){return !!state.done[l.id]}).length}
 function updateProgress(){
@@ -1308,7 +1308,7 @@ window.addEventListener("message",function(event){
   if(data.type==="pythoncourse-run-complete"){
     if(id==="1.1.2"&&typeof data.code==="string"){
       var steps=state.experiments[id]||{};
-      var firstLine=data.code.split(/\r?\n/).map(function(line){return line.trim()}).find(function(line){return !!line&&line.charAt(0)!=="#"})||"";
+      var firstLine=data.code.split(/\r?\n/).map(function(line){return line.trim()}).find(function(line){return !!line&&!/^(#|from\s|import\s)/.test(line)})||"";
       var executed=(data.runtime&&Array.isArray(data.runtime.calls))?data.runtime.calls:[];
       if(firstLine==="circle(35)"&&data.run&&data.run.ok&&executed.filter(function(op){return op.name==="circle"}).length===5){
         steps.original=true;
@@ -1357,9 +1357,9 @@ function resetActivity(id,silent){
 }
 window.TurtleCourseReset=function(scope){
   if(scope==="all"){
-    if(!confirm("Reset ALL Unit 1 progress on this browser? This clears every activity's answers, scores, video progress and saved code."))return false;
+    if(!confirm("Reset ALL Unit 1 progress on this browser? This clears every activity's answers, scores, video progress, saved code, achievements and skins."))return false;
     LESSONS.forEach(function(l){resetActivity(l.id,true)});
-    try{localStorage.removeItem("dsteckler-turtlecourse-home-v1")}catch(e){}
+    try{localStorage.removeItem("dsteckler-turtlecourse-home-v1");localStorage.removeItem("dsteckler-turtlecourse-rewards-v1")}catch(e){}
   }else{
     var l=LESSONS[currentIndex];if(finishView)return false;
     if(!confirm("Reset "+l.id+" "+l.short+"? This clears its answers, score/progress and saved code so it looks brand new."))return false;

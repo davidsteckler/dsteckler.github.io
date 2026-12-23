@@ -7,17 +7,20 @@
   const format = "dsteckler-turtle-course";
   const maxBytes = 16 * 1024 * 1024;
   const courseState = "dsteckler-turtlecourse-unit1-v1";
+  const rewards = "dsteckler-turtlecourse-rewards-v1";
   const pythonPrefix = "dsteckler-pythoncourse-";
   const practiceProgress = pythonPrefix + "progress-v3-unit1";
   const practiceResume = pythonPrefix + "last-lesson";
   const stateGroups = ["done", "draft", "checks", "ran", "validatedCode", "experiments"];
   const activityId = /^\d+\.\d+\.\d+$/;
-  const draftKey = /^dsteckler-pythoncourse-turtlecourse-(\d+\.\d+\.\d+)$/;
+  // main.py, the list of extra tabs, and each extra tab's code.
+  const draftKey = /^dsteckler-pythoncourse-turtlecourse-(\d+\.\d+\.\d+)(?:-files-v1|-file-[a-z0-9]+)?$/;
   const practiceIds = (window.PYTHON_COURSE?.units || [])
     .flatMap(unit => unit.lessons.map(lesson => lesson.id));
 
   function keyType(key) {
-    if (key === courseState || key === practiceProgress) return "object";
+    if (key === courseState || key === practiceProgress || key === rewards) return "object";
+    if (draftKey.test(key) && key.endsWith("-files-v1")) return "object";
     if (key === practiceResume || draftKey.test(key)) return "text";
     if (!key.startsWith(pythonPrefix)) return null;
 
@@ -137,6 +140,13 @@
     const currentProgress = localStorage.getItem(practiceProgress);
     if (currentProgress && entries[practiceProgress]) {
       changes[practiceProgress] = JSON.stringify({ ...readObject(currentProgress), ...readObject(entries[practiceProgress]) });
+    }
+
+    const currentRewards = localStorage.getItem(rewards);
+    if (currentRewards && entries[rewards]) {
+      const current = readObject(currentRewards);
+      const incomingRewards = readObject(entries[rewards]);
+      changes[rewards] = JSON.stringify({ ...current, ...incomingRewards, earned: { ...current.earned, ...incomingRewards.earned } });
     }
 
     const previous = [];

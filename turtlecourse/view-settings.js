@@ -10,6 +10,7 @@
   if(!toggle||!panel)return;
   var storageKey="dsteckler-turtlecourse-view-v3";
   var controls=[
+    {group:"Screen",key:"brightness",label:"Brightness",min:40,max:100,step:5,initial:100,unit:"%"},
     {group:"Layout",key:"split",label:"Instructions",min:15,max:65,step:1,initial:40,unit:"%"},
     {key:"sidebar",label:"Lesson list",min:200,max:340,step:10,initial:236,unit:"px"},
     {group:"Text",key:"lesson",label:"Lesson text",min:85,max:140,step:5,initial:100,unit:"%"},
@@ -68,6 +69,7 @@
       document.getElementById("tc-"+c.key+"-value").textContent=settings[c.key]+(c.unit==="px"?" px":"%");
     });
     root.style.setProperty("--tc-split",settings.split+"%");
+    root.style.setProperty("--tc-dim",String((100-settings.brightness)/100));
     px("--tc-side-width",settings.sidebar);
     var m=settings.menu/100,l=settings.lesson/100,u=settings.interface/100;
     px("--tc-nav-title",12.5*m);px("--tc-nav-type",11*m);px("--tc-side-title",17*m);
