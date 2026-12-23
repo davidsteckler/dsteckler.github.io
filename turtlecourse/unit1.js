@@ -8,7 +8,7 @@ var LESSONS=[
   {id:"1.1.4",name:"Stretched Slinky",short:"Stretched Slinky",kind:"Assignment",type:"assignment",subtitle:"Write the commands yourself and compare your output with the instructions.",editor:true},
   {id:"1.1.5",name:"Sequencing with Trace Tables",short:"Trace tables",kind:"Assignment · Trace table",type:"assignment",subtitle:"Read a program one instruction at a time and record the order.",editor:false},
   {id:"1.1.6",name:"Slinky Coil Challenge",short:"Slinky Coil Challenge",kind:"Project · Challenge",type:"project",subtitle:"Practice writing a longer sequence of circle and forward commands.",editor:true},
-  {id:"1.1.7",name:"Color & Background Color",short:"Color & background",kind:"Assignment",type:"assignment",subtitle:"Give the drawing a new background and use different pen colors.",editor:true},
+  {id:"1.1.7",name:"Colored Slinky Coil",short:"Colored Slinky Coil",kind:"Assignment",type:"assignment",subtitle:"Remix your coil with pen colors, a background, and different line thicknesses.",editor:true},
   {"id":"1.2.1","name":"Programming Languages","short":"Programming Languages","kind":"Video","type":"video","subtitle":"Compare high- and low-level languages, and compiled and interpreted execution.","editor":false},
   {"id":"1.2.2","name":"Programming Languages","short":"Programming Languages","kind":"Quiz","type":"quiz","subtitle":"Check your understanding of programming languages.","editor":false},
   {"id":"1.2.3","name":"Programming Language Hierarchy","short":"Language Hierarchy","kind":"Interactive notes","type":"notes","subtitle":"Arrange programming languages by their level of abstraction.","editor":false},
@@ -44,7 +44,7 @@ var STARTERS={
   "1.1.2":SLINKY,
   "1.1.4":"",
   "1.1.6":"",
-  "1.1.7":"color(\"red\")\ncircle(50)\nforward(50)\n\ncircle(50)\nforward(50)"
+  "1.1.7":""
 };
 var TRACE=["forward(100)","circle(10)","forward(10)","circle(20)","circle(30)","forward(30)"];
 var QUIZ=[
@@ -139,6 +139,15 @@ try{
     ["done","draft","checks","ran","validatedCode","experiments"].forEach(function(k){
       if(stored[k] && typeof stored[k]==="object")state[k]=stored[k];
     });
+  }
+}catch(e){}
+// The old two-circle check cannot validate the new assignment. Keep saved code and completion.
+try{
+  if(!localStorage.getItem("dsteckler-turtlecourse-colored-coil")){
+    delete state.checks["1.1.7"];
+    delete state.validatedCode["1.1.7"];
+    persist();
+    localStorage.setItem("dsteckler-turtlecourse-colored-coil","1");
   }
 }catch(e){}
 var menu=document.getElementById("lessonMenu");
@@ -479,36 +488,45 @@ var COIL_EXAMPLES=[
   }).join("\n");
   return pattern;
 });
-var coilExampleIndex=0;
-var EXAMPLE_PROGRAMS={
-  stretched:Array(5).fill("circle(35)\nforward(40)").join("\n"),
-  coil:COIL_EXAMPLES[0].code,
-  colors:[
-    'bgcolor("#27A9E1")',
-    'color("blue")',
-    "circle(50)","forward(50)",
-    'color("#E6E6FA")',
-    "circle(50)","forward(50)"
-  ].join("\n")
+var COLORED_COIL_STYLES=[
+  {name:"Sunset",background:"#281638",colors:["#FF6B81","#FFD166"],sizes:[3,5]},
+  {name:"Ocean",background:"#E0F7FA",colors:["#007C91","#3446A7"],sizes:[2,5]},
+  {name:"Candy",background:"#FFF0F5",colors:["#A02D83","#EE465E"],sizes:[5,3]},
+  {name:"Arcade",background:"#12243A",colors:["#60EFFF","#FF80BE"],sizes:[2,6]},
+  {name:"Citrus",background:"#FFF8D7",colors:["#238454","#C35514"],sizes:[3,5]}
+];
+var COIL_PATTERNS={
+  coil:COIL_EXAMPLES,
+  colors:COIL_EXAMPLES.map(function(pattern,index){
+    var style=COLORED_COIL_STYLES[index];
+    var commands=pattern.radii.map(function(radius,i){
+      var choice=i%2;
+      return 'color("'+style.colors[choice]+'")\npensize('+style.sizes[choice]+')\ncircle('+radius+')\nforward('+(pattern.steps?pattern.steps[i]:27)+')';
+    });
+    var label=pattern.label+" · "+style.name;
+    return {label:label,description:style.name+" palette. "+pattern.description,
+      code:'bgcolor("'+style.background+'")\n'+commands.join("\n")};
+  })
 };
+var selectedCoilPattern={coil:0,colors:0};
+var EXAMPLE_PROGRAMS={stretched:Array(5).fill("circle(35)\nforward(40)").join("\n")};
 var EXAMPLE_FOR_LESSON={
   "1.1.4":"stretched",
   "1.1.6":"coil",
   "1.1.7":"colors"
 };
+function selectedPattern(kind){
+  return COIL_PATTERNS[kind]&&COIL_PATTERNS[kind][selectedCoilPattern[kind]];
+}
 function exampleImage(kind){
-  var descriptions={
-    stretched:"Five circles, radius 35, moving forward 40 after each ring.",
-    colors:"Two circles in blue and lavender on a #27A9E1 background."
-  };
-  var coil=kind==="coil"?COIL_EXAMPLES[coilExampleIndex]:null;
-  var picker=coil?'<select id="coilExample" aria-label="Slinky pattern">'+COIL_EXAMPLES.map(function(pattern,i){
-    return '<option value="'+i+'"'+(i===coilExampleIndex?' selected':'')+'>'+escapeHtml(pattern.label)+'</option>';
+  var pattern=selectedPattern(kind);
+  var picker=pattern?'<select id="coilExample" aria-label="Slinky pattern">'+COIL_PATTERNS[kind].map(function(option,i){
+    return '<option value="'+i+'"'+(i===selectedCoilPattern[kind]?' selected':'')+'>'+escapeHtml(option.label)+'</option>';
   }).join("")+'</select>':"";
-  var code=coil?coil.code:EXAMPLE_PROGRAMS[kind];
-  var description=coil?coil.description:descriptions[kind];
+  var code=pattern?pattern.code:EXAMPLE_PROGRAMS[kind];
+  var description=pattern?pattern.description:"Five circles, radius 35, moving forward 40 after each ring.";
   return '<figure class="example-figure">'+
-    '<div class="example-figure-head"><strong>Goal drawing</strong>'+picker+'</div>'+
+    '<div class="example-figure-head"><strong>'+(kind==="colors"?"Example drawing":"Goal drawing")+'</strong>'+picker+'</div>'+
     '<div class="example-live-stage">'+
       '<canvas class="example-world-canvas" width="400" height="400" data-example-kind="'+escapeHtml(kind)+'" data-example-code="'+encodeURIComponent(code)+'" role="img" aria-label="'+escapeHtml(description)+'"></canvas>'+
     '</div>'+
@@ -517,18 +535,20 @@ function exampleImage(kind){
 }
 
 function syncCoilOverlay(){
-  if(activeId()!=="1.1.6"||!frame.contentWindow)return;
+  var id=activeId(),pattern=selectedPattern(EXAMPLE_FOR_LESSON[id]);
+  if(!pattern||!frame.contentWindow)return;
   frame.contentWindow.postMessage({
     type:"turtlecourse-example-overlay",
-    lesson:"turtlecourse-1.1.6",
-    code:COIL_EXAMPLES[coilExampleIndex].code
+    lesson:"turtlecourse-"+id,
+    code:pattern.code
   },window.location.origin);
 }
 body.addEventListener("change",function(event){
   if(event.target.id!=="coilExample")return;
-  var index=Number(event.target.value),pattern=COIL_EXAMPLES[index];
+  var kind=EXAMPLE_FOR_LESSON[activeId()],index=Number(event.target.value);
+  var pattern=COIL_PATTERNS[kind]&&COIL_PATTERNS[kind][index];
   if(!pattern)return;
-  coilExampleIndex=index;
+  selectedCoilPattern[kind]=index;
   var figure=event.target.closest("figure");
   var canvas=figure.querySelector(".example-world-canvas");
   canvas.dataset.exampleCode=encodeURIComponent(pattern.code);
@@ -569,10 +589,38 @@ function coilContent(){
   '<p>Click <strong>Run</strong> to view your creation, then check your program when ready.</p>';
 }
 function colorsContent(){
-  return '<h2>Color &amp; Background Color</h2><p>You start with two red circles. Change the background and draw the circles with two new pen colors.</p>'+
-  '<div class="example-row"><div><strong>Change these three things</strong><ul class="task-list"><li><span>Add <code>bgcolor("#27A9E1")</code> near the top to change the background.</span></li><li><span>Change <code>color("red")</code> to another built-in color, like <code>"blue"</code>.</span></li><li><span>Add a new <code>color("#...")</code> before the second circle, using a six-digit hex color.</span></li></ul></div>'+exampleImage('colors')+'</div>'+
-  '<div class="mini-note">The second <code>color()</code> should come before the second <code>circle(50)</code>. Keep the two circles and their forward movements in your program.</div>'+
-  '<div class="resource-links"><a href="/hex/" target="_blank" rel="noopener">Hex color picker ↗</a><a href="/turtle/" target="_blank" rel="noopener">Command reference ↗</a></div>';
+  var demo=[
+    'bgcolor("lavender")',
+    'color("purple")',
+    "pensize(2)",
+    "circle(24)",
+    "forward(25)",
+    "",
+    'color("#007F8B")',
+    "pensize(5)",
+    "circle(36)",
+    "forward(25)"
+  ].join("\n");
+  return '<h2>Colored Slinky Coil</h2><p>Remix your Slinky Coil Challenge with your own colors, line thickness, and ring pattern.</p>'+
+    '<h3>Try three new commands</h3>'+
+    '<ul class="task-list">'+
+      '<li><span><code>bgcolor("lavender")</code> sets the color of the whole Turtle World. Put it near the top.</span></li>'+
+      '<li><span><code>color("purple")</code> changes the pen color for everything you draw next. Call it again before a ring to switch colors.</span></li>'+
+      '<li><span><code>pensize(5)</code> makes the pen 5 pixels wide. Try <code>pensize(2)</code> for a thinner line. The width stays the same until you change it.</span></li>'+
+    '</ul>'+
+    '<p>Try this two-ring demo in <code>main.py</code>. Color names and hex codes both go in quotes. The number in <code>pensize()</code> goes in without quotes.</p>'+
+    '<pre class="codebox">'+escapeHtml(demo)+'</pre>'+
+    '<h3>Make your own coil</h3>'+
+    '<p>Build on the demo or start with your code from 1.1.6. Use the dropdown to explore five ideas. Choose your own colors, spacing, and ring sizes.</p>'+
+    '<div class="example-row"><div><strong>Requirements</strong><ul class="task-list">'+
+      '<li><span>Draw at least <strong>6 circles</strong> with at least <strong>2 different radii</strong>.</span></li>'+
+      '<li><span>Use <code>forward()</code> at least <strong>6 times</strong> to space out the rings.</span></li>'+
+      '<li><span>Use <code>color()</code> to draw the rings in at least <strong>2 different colors</strong>.</span></li>'+
+      '<li><span>Set one background color with <code>bgcolor()</code>.</span></li>'+
+      '<li><span>Use <code>pensize()</code> at least <strong>once</strong>.</span></li>'+
+    '</ul></div>'+exampleImage("colors")+'</div>'+
+    '<p>Click <strong>Run</strong> to see your coil, then click <strong>Check my work</strong>.</p>'+
+    '<div class="resource-links"><a href="/hex/" target="_blank" rel="noopener">Hex color picker ↗</a><a href="/turtle/" target="_blank" rel="noopener">Command reference ↗</a></div>';
 }
 
 /* Section 1.2 · student activities, using the shared course state. */
@@ -1003,7 +1051,8 @@ function render(){
   editorReady=false;pendingCheck=null;
   if(l.editor){
     var referenceKind=EXAMPLE_FOR_LESSON[l.id];
-    var referenceCode=referenceKind?EXAMPLE_PROGRAMS[referenceKind]:"";
+    var pattern=selectedPattern(referenceKind);
+    var referenceCode=pattern?pattern.code:EXAMPLE_PROGRAMS[referenceKind]||"";
     var url="/turtle/workbench.html?embed=course&ui=unit1-console-v2&rev=unit1-overlay-v2&lesson="+encodeURIComponent("turtlecourse-"+l.id)+"&code="+encodeURIComponent(STARTERS[l.id]||"")+(referenceCode?"&overlay="+encodeURIComponent(referenceCode):"");
     if(frame.getAttribute("src")!==url)frame.setAttribute("src",url);
     else editorReady=!!frame.contentWindow;
@@ -1054,23 +1103,58 @@ function traceCheck(){
   if(bad.length===0){state.checks["1.1.5"]=true;persist();refreshAction();makeFeedback(true,"All six steps are correct. Save and continue.",[]);celebrate("Trace table complete!")}
   else{state.checks["1.1.5"]=false;persist();refreshAction();makeFeedback(false,"Check your line numbers and commands.",bad)}
 }
+function canonicalColor(context,value){
+  if(typeof value!=="string"||!value.trim())return null;
+  // Invalid colors leave fillStyle as-is. Try a second starting value when needed.
+  context.fillStyle="#000000";
+  context.fillStyle=value;
+  if(context.fillStyle!=="#000000")return context.fillStyle;
+  context.fillStyle="#ffffff";
+  context.fillStyle=value;
+  return context.fillStyle==="#ffffff"?null:context.fillStyle;
+}
 function checkCommands(data,id){
   if(!data.run || !data.run.ok)return {ok:false,detail:[data.run&&data.run.error?data.run.error:"Your program did not finish running."]};
   var calls=(data.runtime&&Array.isArray(data.runtime.calls)?data.runtime.calls:[]);
   if(id==="1.1.7"){
-    var colors=calls.filter(function(c){return c.name==="color" && typeof c.str==="string"}).map(function(c){return c.str});
-    var backs=calls.filter(function(c){return c.name==="bgcolor"});
-    var circles=calls.filter(function(c){return c.name==="circle"});
-    var named=colors.some(function(c){return /^[a-z]+$/i.test(c) && c.toLowerCase()!=="red"});
-    var hex=colors.some(function(c){return /^#[0-9a-f]{6}$/i.test(c)});
-    var checks=[
-      {pass:backs.some(function(c){return String(c.str||"").toUpperCase()==="#27A9E1"}),msg:'Use bgcolor("#27A9E1").'},
-      {pass:named,msg:"Change the first pen to a different named color."},
-      {pass:hex,msg:"Use a six-digit hex color for the second pen."},
-      {pass:circles.length===2,msg:"Keep exactly two circles."},
-      {pass:calls.filter(function(c){return c.name==="forward"}).length===2,msg:"Keep the two forward commands."}
+    var penColors=new Set(),circleSizes=new Set();
+    var colorContext=document.createElement("canvas").getContext("2d");
+    var penColor=null,penDown=true,ringCount=0,forwardCount=0;
+    var hasBackground=false,hasPenSize=false;
+    calls.forEach(function(call){
+      switch(call.name){
+        case "color":
+        case "pencolor":
+          penColor=canonicalColor(colorContext,call.str);
+          return;
+        case "bgcolor":
+          hasBackground=!!canonicalColor(colorContext,call.str)||hasBackground;
+          return;
+        case "pensize":
+          hasPenSize=(Number.isFinite(call.num)&&call.num>0)||hasPenSize;
+          return;
+        case "penup":case "up":case "pu":penDown=false;return;
+        case "pendown":case "down":case "pd":penDown=true;return;
+        case "forward":
+          if(Number.isFinite(call.num)&&call.num!==0)forwardCount++;
+          return;
+        case "circle":
+          if(!penDown||!Number.isFinite(call.num)||call.num===0)return;
+          ringCount++;
+          circleSizes.add(Math.abs(call.num));
+          if(penColor)penColors.add(penColor);
+          return;
+      }
+    });
+    var tests=[
+      {ok:ringCount>=6,msg:"Draw at least 6 circles. Found "+ringCount+"."},
+      {ok:forwardCount>=6,msg:"Use forward() at least 6 times. Found "+forwardCount+"."},
+      {ok:circleSizes.size>=2,msg:"Draw at least 2 different circle sizes. Found "+circleSizes.size+"."},
+      {ok:penColors.size>=2,msg:"Set at least 2 different pen colors before drawing circles. Found "+penColors.size+"."},
+      {ok:hasBackground,msg:"Set a background color with bgcolor()."},
+      {ok:hasPenSize,msg:"Set a positive pen width with pensize() at least once."}
     ];
-    return {ok:checks.every(function(c){return c.pass}),detail:checks.map(function(c){return (c.pass?"✓ ":"• ")+c.msg})};
+    return {ok:tests.every(function(test){return test.ok}),detail:tests.map(function(test){return (test.ok?"✓ ":"• ")+test.msg})};
   }
   if(id==="1.1.6"){
     var rings=calls.filter(function(c){return c.name==="circle"});

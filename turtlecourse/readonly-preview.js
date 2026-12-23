@@ -70,6 +70,7 @@ function run(canvas,code,kind,options){
     var n=Number(op.value);
     if(op.name==="color" && typeof op.value==="string"){state.color=op.value;return}
     if(op.name==="bgcolor")return;
+    if(op.name==="pensize" && Number.isFinite(n) && n>0){state.size=n;return;}
     if(op.name==="penup"){state.down=false;return}
     if(op.name==="pendown"){state.down=true;return}
     if(op.name==="left"){if(Number.isFinite(n))state.heading+=n;return}
