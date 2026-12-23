@@ -467,16 +467,22 @@ body.addEventListener("click",function(e){if(e.target.closest("#quizRetake"))qui
 body.addEventListener("change",function(e){if(isQuiz()&&e.target.name&&e.target.name.indexOf("quiz-")===0)setTimeout(quizPaint,0)});
 el("headRetake").addEventListener("click",quizRetake);
 // Both the small reference and the overlay use the exact same example commands.
+var COIL_EXAMPLES=[
+  {label:"Original coil",description:"Six circles of mixed sizes.",radii:[22,35,26,40,30,20],steps:[18,30,20,25,24,18]},
+  {label:"Small to big",description:"Six circles that get bigger from left to right.",radii:[14,20,26,32,38,44]},
+  {label:"Big to small",description:"Six circles that get smaller from left to right.",radii:[44,38,32,26,20,14]},
+  {label:"Small, big, repeat",description:"Three repeating pairs of small and big circles.",radii:[18,40,18,40,18,40]},
+  {label:"Grow then shrink",description:"Six circles that grow toward the middle and get smaller at the end.",radii:[16,26,42,42,26,16]}
+].map(function(pattern){
+  pattern.code=pattern.radii.map(function(radius,i){
+    return "circle("+radius+")\nforward("+(pattern.steps?pattern.steps[i]:27)+")";
+  }).join("\n");
+  return pattern;
+});
+var coilExampleIndex=0;
 var EXAMPLE_PROGRAMS={
   stretched:Array(5).fill("circle(35)\nforward(40)").join("\n"),
-  coil:[
-    "circle(22)","forward(18)",
-    "circle(35)","forward(30)",
-    "circle(26)","forward(20)",
-    "circle(40)","forward(25)",
-    "circle(30)","forward(24)",
-    "circle(20)","forward(18)"
-  ].join("\n"),
+  coil:COIL_EXAMPLES[0].code,
   colors:[
     'bgcolor("#27A9E1")',
     'color("blue")',
@@ -493,17 +499,43 @@ var EXAMPLE_FOR_LESSON={
 function exampleImage(kind){
   var descriptions={
     stretched:"Five circles, radius 35, moving forward 40 after each ring.",
-    coil:"One possible coil using six circles of different sizes.",
     colors:"Two circles in blue and lavender on a #27A9E1 background."
   };
+  var coil=kind==="coil"?COIL_EXAMPLES[coilExampleIndex]:null;
+  var picker=coil?'<select id="coilExample" aria-label="Slinky pattern">'+COIL_EXAMPLES.map(function(pattern,i){
+    return '<option value="'+i+'"'+(i===coilExampleIndex?' selected':'')+'>'+escapeHtml(pattern.label)+'</option>';
+  }).join("")+'</select>':"";
+  var code=coil?coil.code:EXAMPLE_PROGRAMS[kind];
+  var description=coil?coil.description:descriptions[kind];
   return '<figure class="example-figure">'+
-    '<div class="example-figure-head"><strong>Goal drawing</strong></div>'+
+    '<div class="example-figure-head"><strong>Goal drawing</strong>'+picker+'</div>'+
     '<div class="example-live-stage">'+
-      '<canvas class="example-world-canvas" width="400" height="400" data-example-kind="'+escapeHtml(kind)+'" data-example-code="'+encodeURIComponent(EXAMPLE_PROGRAMS[kind]||"")+'" role="img" aria-label="'+escapeHtml(descriptions[kind])+'"></canvas>'+
+      '<canvas class="example-world-canvas" width="400" height="400" data-example-kind="'+escapeHtml(kind)+'" data-example-code="'+encodeURIComponent(code)+'" role="img" aria-label="'+escapeHtml(description)+'"></canvas>'+
     '</div>'+
     '<figcaption>Tip: click <strong>Show example</strong> above Turtle World to lay this over your drawing.</figcaption>'+
   '</figure>';
 }
+
+function syncCoilOverlay(){
+  if(activeId()!=="1.1.6"||!frame.contentWindow)return;
+  frame.contentWindow.postMessage({
+    type:"turtlecourse-example-overlay",
+    lesson:"turtlecourse-1.1.6",
+    code:COIL_EXAMPLES[coilExampleIndex].code
+  },window.location.origin);
+}
+body.addEventListener("change",function(event){
+  if(event.target.id!=="coilExample")return;
+  var index=Number(event.target.value),pattern=COIL_EXAMPLES[index];
+  if(!pattern)return;
+  coilExampleIndex=index;
+  var figure=event.target.closest("figure");
+  var canvas=figure.querySelector(".example-world-canvas");
+  canvas.dataset.exampleCode=encodeURIComponent(pattern.code);
+  canvas.setAttribute("aria-label",pattern.description);
+  if(window.TurtleCourseExamples)window.TurtleCourseExamples.render(figure);
+  syncCoilOverlay();
+});
 
 function stretchedContent(){
   return '<h2>Make a stretched-out slinky</h2><p>Write your own program in <code>main.py</code>. Click <strong>Run</strong> to see the drawing, then <strong>Check my work</strong>.</p>'+
@@ -972,7 +1004,7 @@ function render(){
   if(l.editor){
     var referenceKind=EXAMPLE_FOR_LESSON[l.id];
     var referenceCode=referenceKind?EXAMPLE_PROGRAMS[referenceKind]:"";
-    var url="/turtle/workbench.html?embed=course&ui=unit1-console-v2&rev=unit1-overlay-v1&lesson="+encodeURIComponent("turtlecourse-"+l.id)+"&code="+encodeURIComponent(STARTERS[l.id]||"")+(referenceCode?"&overlay="+encodeURIComponent(referenceCode):"");
+    var url="/turtle/workbench.html?embed=course&ui=unit1-console-v2&rev=unit1-overlay-v2&lesson="+encodeURIComponent("turtlecourse-"+l.id)+"&code="+encodeURIComponent(STARTERS[l.id]||"")+(referenceCode?"&overlay="+encodeURIComponent(referenceCode):"");
     if(frame.getAttribute("src")!==url)frame.setAttribute("src",url);
     else editorReady=!!frame.contentWindow;
   }else{
@@ -1127,7 +1159,7 @@ el("activityFeedback").addEventListener("click",function(e){if(e.target.closest(
 el("showInstructionsBtn").addEventListener("click",function(){setFocusEditor(false);expandEditorBtn.focus()});
 previous.addEventListener("click",function(){if(finishView)gotoIndex(LESSONS.length-1);else gotoIndex(currentIndex-1)});
 action.addEventListener("click",handleAction);
-frame.addEventListener("load",function(){editorReady=true});
+frame.addEventListener("load",function(){editorReady=true;syncCoilOverlay()});
 window.addEventListener("message",function(event){
   if(event.origin!==window.location.origin||event.source!==frame.contentWindow)return;
   var data=event.data||{},id=LESSONS[currentIndex].id;

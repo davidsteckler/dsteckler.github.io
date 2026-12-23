@@ -4064,6 +4064,14 @@ function mazeBackground(c,grid){
       if(window.TurtleCourseExamples.run(overlayCanvas,EXAMPLE_OVERLAY_CODE,"",{overlay:true})){
         overlayButton.hidden=false;
         overlayCanvas.hidden=true;
+        if(COURSE_LESSON==="turtlecourse-1.1.6"){
+          window.addEventListener("message",function(event){
+            if(event.origin!==window.location.origin||event.source!==window.parent)return;
+            var data=event.data||{};
+            if(data.type!=="turtlecourse-example-overlay"||data.lesson!==COURSE_LESSON||typeof data.code!=="string")return;
+            window.TurtleCourseExamples.run(overlayCanvas,data.code,"",{overlay:true});
+          });
+        }
         var overlayVisible=false;
         overlayButton.addEventListener("click",function(){
           overlayVisible=!overlayVisible;
